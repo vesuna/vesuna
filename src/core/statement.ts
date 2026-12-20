@@ -43,7 +43,7 @@ const big = (value: unknown): bigint => BigInt(value as string);
 /** Rebuilds the statement from the journal alone, so the report cannot drift from the recorded decisions. */
 export function foldEvents(events: LedgerEvent[]): Statement {
   const first = events[0];
-  if (!first || first.type !== 'job.created') throw new Error('Journal must start with job.created.');
+  if (first?.type !== 'job.created') throw new Error('Journal must start with job.created.');
 
   const lines = new Map<string, StatementLine>();
   const statement: Statement = {

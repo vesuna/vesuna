@@ -8,8 +8,7 @@ import { at, clock, counts, NOW, openDb, request, world } from './helpers.ts';
 const db = openDb();
 after(() => db.end());
 
-const isError = (kind: string, reason: string) => (error: unknown) =>
-  error instanceof LedgerError && error.kind === kind && error.reason === reason;
+const isError = (kind: string, reason: string) => (error: unknown) => error instanceof LedgerError && error.kind === kind && error.reason === reason;
 
 test('C16 an operator cannot approve a new limit, and the old limit stays', async () => {
   const w = await world(db, 100_000n);
@@ -65,7 +64,12 @@ test('C18 an owner approval raises the limit, and the next request gets a fresh 
   const approved = (await listEvents(db, w.owner, w.job.id)).find((event) => event.type === 'amendment.approved')!;
   assert.equal(approved.actorId, 'owner-1');
   assert.deepEqual(
-    { old: approved.payload.oldLimitMicros, new: approved.payload.newLimitMicros, from: approved.payload.oldPolicyVersion, to: approved.payload.newPolicyVersion },
+    {
+      old: approved.payload.oldLimitMicros,
+      new: approved.payload.newLimitMicros,
+      from: approved.payload.oldPolicyVersion,
+      to: approved.payload.newPolicyVersion,
+    },
     { old: '100000', new: '300000', from: 1, to: 2 },
   );
   const statement = await getStatement(db, w.owner, w.job.id);
@@ -116,7 +120,10 @@ test('C19 another workspace cannot read or change a job, and learns nothing abou
     }
   }
   // An outside owner holds the right role, but in the wrong workspace.
-  await assert.rejects(decideAmendment(db, theirs.owner, amendment.id, { approve: true, expectedPolicyVersion: 1 }, NOW), isError('not_found', 'amendment_not_found'));
+  await assert.rejects(
+    decideAmendment(db, theirs.owner, amendment.id, { approve: true, expectedPolicyVersion: 1 }, NOW),
+    isError('not_found', 'amendment_not_found'),
+  );
 
   assert.deepEqual(await counts(db, mine.job.id), before);
   assert.equal(theirs.model.calls.length, 0);

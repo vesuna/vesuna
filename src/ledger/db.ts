@@ -27,9 +27,7 @@ export async function tx<T>(pool: pg.Pool, fn: (client: pg.PoolClient) => Promis
 }
 
 export async function migrate(pool: pg.Pool): Promise<number> {
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())',
-  );
+  await pool.query('CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   const files = (await readdir(MIGRATIONS_DIR)).filter((name) => /^\d+_.+\.sql$/.test(name)).sort();
   let version = 0;
   for (const file of files) {

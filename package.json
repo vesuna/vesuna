@@ -9,16 +9,20 @@
   },
   "scripts": {
     "db": "node scripts/with-db.ts --hold",
+    "dev": "node scripts/with-db.ts node src/api/main.ts",
     "replay": "node scripts/with-db.ts node src/cli.ts replay",
     "test": "node scripts/with-db.ts node --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
     "embedded-postgres": "18.7.0-beta.19",
     "pg": "8.23.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "typescript": "7.1.2"

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
-import { ProviderDouble, type Behavior } from '../src/adapters/double.ts';
+import { type Behavior, ProviderDouble } from '../src/adapters/double.ts';
 import { CURRENCY } from '../src/core/money.ts';
 import type { Actor, Job, OperationRequest } from '../src/core/types.ts';
 import { connect } from '../src/ledger/db.ts';
-import { createJob, createWorkspace, type CreateJobInput } from '../src/ledger/ledger.ts';
+import { type CreateJobInput, createJob, createWorkspace } from '../src/ledger/ledger.ts';
 
 export const NOW = new Date('2026-01-15T12:00:00.000Z');
 export const LATER = new Date('2026-01-15T13:00:00.000Z');
@@ -30,25 +30,34 @@ export async function world(
   options: { job?: Partial<CreateJobInput>; prices?: Record<string, bigint>; behaviors?: Record<string, Behavior> } = {},
 ): Promise<World> {
   const workspaceId = `test-${randomUUID()}`;
-  await createWorkspace(db, {
-    id: workspaceId,
-    name: 'Test workspace',
-    members: [
-      { actorId: 'owner-1', role: 'owner' },
-      { actorId: 'operator-1', role: 'operator' },
-    ],
-  }, NOW);
+  await createWorkspace(
+    db,
+    {
+      id: workspaceId,
+      name: 'Test workspace',
+      members: [
+        { actorId: 'owner-1', role: 'owner' },
+        { actorId: 'operator-1', role: 'operator' },
+      ],
+    },
+    NOW,
+  );
   const owner = { workspaceId, actorId: 'owner-1' };
   const operator = { workspaceId, actorId: 'operator-1' };
-  const job = await createJob(db, operator, {
-    clientRef: 'client-a',
-    currency: CURRENCY,
-    limitMicros,
-    approvedProviders: ['model'],
-    allowedTools: ['call'],
-    dataClass: 'public',
-    ...options.job,
-  }, NOW);
+  const job = await createJob(
+    db,
+    operator,
+    {
+      clientRef: 'client-a',
+      currency: CURRENCY,
+      limitMicros,
+      approvedProviders: ['model'],
+      allowedTools: ['call'],
+      dataClass: 'public',
+      ...options.job,
+    },
+    NOW,
+  );
   return { owner, operator, job, model: new ProviderDouble('model', options.prices ?? { call: 100_000n }, options.behaviors) };
 }
 
@@ -56,7 +65,10 @@ export function request(key: string, maxMicros: bigint | null, overrides: Partia
   return { clientKey: key, label: `Request ${key}`, provider: 'model', tool: 'call', currency: CURRENCY, maxMicros, quoteExpiresAt: LATER, ...overrides };
 }
 
-export const clock = (date: Date = NOW) => () => date;
+export const clock =
+  (date: Date = NOW) =>
+  () =>
+    date;
 
 export async function counts(db: pg.Pool, jobId: string): Promise<{ operations: number; events: number }> {
   const result = await db.query(

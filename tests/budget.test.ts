@@ -10,8 +10,7 @@ import { clock, counts, NOW, openDb, request, world } from './helpers.ts';
 const db = openDb();
 after(() => db.end());
 
-const isError = (kind: string, reason: string) => (error: unknown) =>
-  error instanceof LedgerError && error.kind === kind && error.reason === reason;
+const isError = (kind: string, reason: string) => (error: unknown) => error instanceof LedgerError && error.kind === kind && error.reason === reason;
 
 test('C01 reserve 200000, settle 180000: 180000 confirmed, 20000 released, 320000 available', async () => {
   const w = await world(db, 500_000n);
@@ -33,7 +32,10 @@ test('C01 reserve 200000, settle 180000: 180000 confirmed, 20000 released, 32000
 
 test('C02 the $0.50 replay blocks the third request with 70000 left and zero dispatches', async () => {
   const replay = await replayMarketBrief(db, 500_000n, NOW);
-  assert.deepEqual(replay.steps.map((step) => step.outcome), ['settled', 'settled', 'denied']);
+  assert.deepEqual(
+    replay.steps.map((step) => step.outcome),
+    ['settled', 'settled', 'denied'],
+  );
   const blocked = replay.steps[2]!;
   assert.equal(blocked.reason, 'over_limit');
   assert.equal(blocked.availableAfterDecisionMicros, 70_000n);
@@ -49,7 +51,10 @@ test('C03 the $0.53 replay lets the same request through: one dispatch, zero ava
   const first = await replayMarketBrief(db, 500_000n, NOW);
   const second = await replayMarketBrief(db, 530_000n, NOW);
   assert.notEqual(first.jobId, second.jobId);
-  assert.deepEqual(second.steps.map((step) => step.outcome), ['settled', 'settled', 'settled']);
+  assert.deepEqual(
+    second.steps.map((step) => step.outcome),
+    ['settled', 'settled', 'settled'],
+  );
   assert.equal(second.steps[2]!.dispatches, 1);
   assert.equal(second.steps[2]!.confirmedMicros, 100_000n);
   assert.equal(second.totalDispatches, 3);
@@ -61,15 +66,24 @@ test('C03 the $0.53 replay lets the same request through: one dispatch, zero ava
 
 test('replays at $0.44, $0.60 and $0.30 follow the ledger, not a script', async () => {
   const tight = await replayMarketBrief(db, 440_000n, NOW);
-  assert.deepEqual(tight.steps.map((step) => step.outcome), ['settled', 'settled', 'denied']);
+  assert.deepEqual(
+    tight.steps.map((step) => step.outcome),
+    ['settled', 'settled', 'denied'],
+  );
   assert.equal(tight.statement.availableMicros, 10_000n);
 
   const roomy = await replayMarketBrief(db, 600_000n, NOW);
-  assert.deepEqual(roomy.steps.map((step) => step.outcome), ['settled', 'settled', 'settled']);
+  assert.deepEqual(
+    roomy.steps.map((step) => step.outcome),
+    ['settled', 'settled', 'settled'],
+  );
   assert.equal(roomy.statement.availableMicros, 70_000n);
 
   const early = await replayMarketBrief(db, 300_000n, NOW);
-  assert.deepEqual(early.steps.map((step) => step.outcome), ['settled', 'denied', 'not_attempted']);
+  assert.deepEqual(
+    early.steps.map((step) => step.outcome),
+    ['settled', 'denied', 'not_attempted'],
+  );
   assert.equal(early.steps[1]!.label, 'Market data');
   assert.equal(early.steps[1]!.availableAfterDecisionMicros, 120_000n);
   assert.equal(early.totalDispatches, 1);
@@ -109,7 +123,10 @@ test('C06 invalid amounts and currencies are rejected without touching the ledge
     request('', 100_000n),
   ];
   for (const item of bad) {
-    await assert.rejects(runOperation(db, w.operator, w.job.id, item, w.model, clock()), (error) => error instanceof LedgerError && error.kind === 'validation');
+    await assert.rejects(
+      runOperation(db, w.operator, w.job.id, item, w.model, clock()),
+      (error) => error instanceof LedgerError && error.kind === 'validation',
+    );
   }
   assert.deepEqual(await counts(db, w.job.id), before);
   assert.equal(w.model.calls.length, 0);

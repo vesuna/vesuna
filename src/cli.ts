@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { LedgerError } from './core/errors.ts';
 import { formatUsd, parseUsd } from './core/money.ts';
-import { MARKET_BRIEF, replayMarketBrief, type Replay } from './fixtures/market-brief.ts';
+import { MARKET_BRIEF, type Replay, replayMarketBrief } from './fixtures/market-brief.ts';
 import { connect, migrate, schemaVersion } from './ledger/db.ts';
 
 const USAGE = `Usage: npm run replay -- --cap <usd> [--json]
@@ -15,7 +15,9 @@ Prices are simulated and no request leaves this machine.
 
 function buildId(): string {
   try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
   } catch {
     return 'uncommitted';
   }
