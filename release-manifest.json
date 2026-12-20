@@ -1,6 +1,7 @@
 {
   "name": "job-budget",
-  "workingTitle": true,
+  "brand": "Vesuna",
+  "workingTitle": false,
   "schemaVersion": 3,
   "environment": "local",
   "commit": null,

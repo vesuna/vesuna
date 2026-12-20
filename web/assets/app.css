@@ -136,10 +136,19 @@ button:disabled {
 .home {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 44px;
   color: var(--heading);
   font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+.home img {
+  display: block;
+  width: 28px;
+  height: 28px;
 }
 
 .site-nav {

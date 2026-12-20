@@ -15,6 +15,8 @@ const ASSETS: Record<string, string> = {
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
+  'mark.svg': 'image/svg+xml',
+  'favicon.svg': 'image/svg+xml',
 };
 
 /** Files are read per request. The set is fixed by the table above, so a path can never reach outside web/. */

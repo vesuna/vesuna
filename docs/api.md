@@ -148,7 +148,7 @@ Query: `format=json` or `format=csv`. Itemized by operation with a reconciliatio
 
 ## Pages
 
-`GET /`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of six files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
+`GET /`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of eight files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 

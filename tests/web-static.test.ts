@@ -84,3 +84,20 @@ test('the figures written into the two headlines are the ones the fixtures produ
   assert.match(compare, /Each run here is a separate job with its own limit\. Nothing is approved or raised on this page\./);
   assert.match(review, /inside one disposable sandbox job/);
 });
+
+test('every page carries the one brand name, its mark and its tab icon, and the images are plain SVG', async () => {
+  for (const path of ['/', '/review', '/proof', '/status']) {
+    const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
+    assert.match(html, /<a class="home" href="\/"><img src="\/assets\/mark\.svg" alt="" width="28" height="28" \/>Vesuna<\/a>/, path);
+    assert.match(html, /<link rel="icon" href="\/assets\/favicon\.svg" type="image\/svg\+xml" \/>/, path);
+    assert.match(html, /<title>[^<]*Vesuna[^<]*<\/title>/, path);
+    assert.doesNotMatch(html, /Job budget\b(?!s for AI agents)/, path);
+  }
+  for (const name of ['mark.svg', 'favicon.svg']) {
+    const image = await fetch(`${app.url}/assets/${name}`);
+    assert.equal(image.status, 200, name);
+    assert.equal(image.headers.get('content-type'), 'image/svg+xml', name);
+    const svg = await image.text();
+    assert.doesNotMatch(svg, /<script|href=|<image|<foreignObject|\son[a-z]+=/i, `${name} holds shapes only`);
+  }
+});

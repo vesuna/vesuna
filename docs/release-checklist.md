@@ -17,7 +17,8 @@ Three gates. A box is ticked only from an observed result, with the commit it wa
 
 Needs the owner's approval for each item marked (owner).
 
-- [ ] Product name approved (owner). The working title is replaced everywhere
+- [x] Product name chosen by the owner: Vesuna. Package name, cookie names and API fields keep their technical identifiers
+- [ ] Trademark, domain and account availability for the name confirmed (owner)
 - [ ] License chosen (owner) and `LICENSE` added
 - [ ] `SECURITY.md` has a monitored contact address (owner)
 - [ ] Commit author identity decided (owner). The local history uses a placeholder identity

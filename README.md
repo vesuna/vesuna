@@ -1,8 +1,8 @@
-# Job budget
+# Vesuna
 
-Working title. A cost controller for one client job.
+Job budgets for AI agents: a cost controller for one client job.
 
-An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Job budget gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
+An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
 
 ## Status
 
