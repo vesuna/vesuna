@@ -21,9 +21,10 @@ Needs the owner's approval for each item marked (owner).
 - [ ] Trademark, domain and account availability for the name confirmed (owner)
 - [x] License chosen by the owner: MIT. `LICENSE` added
 - [x] `SECURITY.md` names the reporting channel: GitHub private vulnerability reporting
-- [ ] Private vulnerability reporting is switched on in the repository settings, right after the repository becomes public (GitHub does not offer it on private repositories)
+- [x] Private vulnerability reporting is switched on in the repository settings
 - [x] Commit author identity decided by the owner: commits are made by the organization's bot
-- [x] Repository pushed to a private GitHub repository and CI has passed there on Linux
+- [x] Repository pushed to GitHub and CI has passed there on Linux
+- [x] Repository made public (owner decision)
 - [ ] Repository made public (owner)
 - [ ] Hosting chosen (owner)
 - [ ] Container image built and the staging compose file started once, following `docs/deployment.md`

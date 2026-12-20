@@ -10,8 +10,6 @@ Report privately through GitHub: open the repository's **Security** tab and choo
 
 Do not open a public issue for a security problem.
 
-GitHub offers private reporting on public repositories only. While this repository is private, report problems directly to the repository owner.
-
 When you report, include the commit, the steps, and what you expected. Do not include real credentials or client documents.
 
 ## What counts
