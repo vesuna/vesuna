@@ -86,7 +86,8 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
   const shortfall = preferred.maxMicros - (start - used);
 
   const compare = await (await fetch(`${app.url}/`)).text();
-  assert.ok(compare.includes(`<h1>Your agent can spend. <em>It can’t raise its own limit.</em></h1>`));
+  assert.ok(compare.includes('<h1>Give AI autonomy. <em>Keep the authority.</em></h1>'));
+  assert.ok(compare.includes('<p class="lede">Your agent can spend. It can’t raise its own limit.</p>'));
   assert.ok(compare.includes(`Two calls use ${usd(used)} of a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
   assert.ok(compare.includes(`type="submit">Test the ${usd(start)} limit</button>`));
 

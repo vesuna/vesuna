@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vesuna · Job budgets for AI agents</title>
-    <meta name="description" content="Your agent can spend. It can’t raise its own limit. Compare two job budgets and inspect each decision in a sandbox with simulated prices." />
+    <meta name="description" content="Give AI autonomy. Keep the authority. Your agent can spend. It can’t raise its own limit. Test a job budget in the Vesuna sandbox with simulated prices." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Vesuna · Job budgets for AI agents" />
-    <meta property="og:description" content="Your agent can spend. It can’t raise its own limit. Compare two job budgets and inspect each decision in a sandbox with simulated prices." />
+    <meta property="og:description" content="Give AI autonomy. Keep the authority. Your agent can spend. It can’t raise its own limit. Test a job budget in the Vesuna sandbox with simulated prices." />
     <meta property="og:url" content="{{origin}}/" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -39,8 +39,8 @@
     <main id="main">
       <section class="intro">
         <p class="eyebrow">AI agent budgets</p>
-        <h1>Your agent can spend. <em>It can’t raise its own limit.</em></h1>
-        <p class="lede">Two calls use $0.43 of a $0.50 budget. The next call needs $0.10. Change the limit and see which calls go through.</p>
+        <h1>Give AI autonomy. <em>Keep the authority.</em></h1>
+        <p class="lede">Your agent can spend. It can’t raise its own limit.</p>
         <form class="composer" id="composer" novalidate>
           <div class="composer-row">
             <div class="amount" id="amount">
@@ -79,6 +79,7 @@
       <div class="help-row">
         <details>
           <summary>How the limit works</summary>
+          <p>Two calls use $0.43 of a $0.50 budget. The next call needs $0.10. Change the limit and see which calls go through.</p>
           <p>Before each request, the service sets aside the most that request can cost. If that amount is more than what is left, the request is blocked and nothing is sent. Once the provider confirms the real charge, the unused part returns to the budget.</p>
           <p>The limit covers requests routed through this service. A call made with a separate provider key is outside it.</p>
           <p>Each run here is a separate job with its own limit. Nothing is approved or raised on this page.</p>
