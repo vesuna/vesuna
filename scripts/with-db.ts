@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -29,10 +30,12 @@ if (!hold && args.length === 0) {
 
 const dir = await mkdtemp(join(tmpdir(), 'job-budget-db-'));
 const port = await freePort();
+// The database lives for one command, so its password is made up each time and never written down.
+const databasePassword = randomBytes(18).toString('hex');
 const server = new EmbeddedPostgres({
   databaseDir: join(dir, 'data'),
   user: 'postgres',
-  password: 'local-disposable',
+  password: databasePassword,
   port,
   persistent: false,
   onLog: () => {},
@@ -52,7 +55,7 @@ try {
   await server.initialise();
   await server.start();
   await server.createDatabase('job_budget');
-  const databaseUrl = `postgres://postgres:local-disposable@127.0.0.1:${port}/job_budget`;
+  const databaseUrl = `postgres://postgres:${databasePassword}@127.0.0.1:${port}/job_budget`;
   const db = connect(databaseUrl, 1);
   await migrate(db);
   await db.end();
