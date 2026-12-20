@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import { buildExport, exportToCsv, publicReason, SANDBOX_NOTICE, toJson } from '../core/export.ts';
 import { parseMicros } from '../core/money.ts';
 import { MARKET_BRIEF, minimumLimitToComplete, type Replay, replayMarketBrief } from '../fixtures/market-brief.ts';
+import { tx } from '../ledger/db.ts';
 import { getStatement } from '../ledger/ledger.ts';
 import type { AppState } from './app.ts';
 import { randomToken, sha256 } from './auth.ts';
@@ -24,6 +25,9 @@ function cookieValue(req: IncomingMessage): string | null {
   }
   return null;
 }
+
+/** Derived from the cookie, which page scripts and other sites cannot read. Only its hash is stored. */
+const csrfFor = (cookie: string): string => sha256(`jb-csrf:${cookie}`);
 
 async function currentSession(app: AppState, ctx: Context): Promise<Session | null> {
   const value = cookieValue(ctx.req);
@@ -57,13 +61,14 @@ function requireCsrf(app: AppState, ctx: Context, session: Session): void {
 
 async function openSession(app: AppState, ctx: Context): Promise<Reply> {
   app.limiter.take(`session:${ctx.ip}`, app.limits.sessionsPerMinute, 60_000, ctx.now);
-  const csrfToken = randomToken();
   const existing = await currentSession(app, ctx);
   if (existing) {
-    await app.db.query('UPDATE sandbox_sessions SET csrf_hash = $2 WHERE session_hash = $1', [existing.hash, sha256(csrfToken)]);
+    // Same token every time, so a second tab or a reload cannot invalidate the first one's token.
+    const csrfToken = csrfFor(cookieValue(ctx.req)!);
     return { status: 200, json: { mode: 'sandbox', csrfToken, expiresAt: existing.expiresAt.toISOString() }, headers: PRIVATE };
   }
   const value = randomToken();
+  const csrfToken = csrfFor(value);
   const expiresAt = new Date(ctx.now.getTime() + app.limits.sessionTtlMs);
   await app.db.query('INSERT INTO sandbox_sessions (session_hash, csrf_hash, created_at, expires_at) VALUES ($1, $2, $3, $4)', [
     sha256(value),
@@ -169,16 +174,25 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   const stored = await earlier();
   if (stored) return stored;
 
-  const used = await app.db.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
-  if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
-    throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
-  }
-  // The claim row is what makes two requests with one key produce one job.
-  const claim = await app.db.query(
-    'INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
-    [session.hash, key, fingerprint, ctx.now],
-  );
-  if (!claim.rowCount) return (await earlier())!;
+  // The session row is locked while the quota is counted and the key is claimed, so parallel requests cannot all
+  // see the same count. The claim row is what makes two requests with one key produce one job.
+  const claimed = await tx(app.db, async (client) => {
+    await client.query('SELECT 1 FROM sandbox_sessions WHERE session_hash = $1 FOR UPDATE', [session.hash]);
+    const taken = await client.query('SELECT 1 FROM sandbox_runs WHERE session_hash = $1 AND idempotency_key = $2', [session.hash, key]);
+    if (taken.rowCount) return false;
+    const used = await client.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
+    if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
+      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
+    }
+    await client.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, created_at) VALUES ($1, $2, $3, $4)', [
+      session.hash,
+      key,
+      fingerprint,
+      ctx.now,
+    ]);
+    return true;
+  });
+  if (!claimed) return (await earlier())!;
 
   try {
     const replay = await replayMarketBrief(app.db, limitMicros, ctx.now);

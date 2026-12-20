@@ -50,6 +50,8 @@ export interface AppOptions {
   allowedOrigins?: string[];
   /** File written by the evidence run. Without it the proof route reports that checks are pending. */
   evidencePath?: string;
+  /** Build of the tree as it is right now. Pages are read from disk per request, so the proof must not use a startup value. */
+  currentBuild?: () => string;
   limits?: Partial<Limits>;
 }
 
@@ -126,7 +128,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         raw = '';
       }
     }
-    return { status: 200, json: evaluateProof(raw, app.build, CASES), headers: { 'cache-control': 'no-store' } };
+    return { status: 200, json: evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES), headers: { 'cache-control': 'no-store' } };
   };
 
   const pages = staticRoutes();
@@ -136,7 +138,6 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     const started = performance.now();
     const requestId = randomUUID();
     const notes: Record<string, unknown> = {};
-    const url = new URL(req.url ?? '/', 'http://local');
     let template = 'unmatched';
 
     const send = (reply: Reply) => {
@@ -153,6 +154,12 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     };
 
     const run = async (): Promise<Reply> => {
+      let url: URL;
+      try {
+        url = new URL(req.url ?? '/', 'http://local');
+      } catch {
+        throw new HttpError(400, 'bad_request', 'The request target is not a valid URL.');
+      }
       const onPath = routes.filter((r) => r.pattern.test(url.pathname));
       if (onPath.length === 0) throw new HttpError(404, 'not_found', 'No such route.');
       const matched = onPath.find((r) => r.method === req.method);

@@ -252,3 +252,28 @@ test('status, proof and error responses are honest and carry security headers', 
   const wrongMethod = await fetch(`${app.url}/status`, { method: 'DELETE' });
   assert.deepEqual([wrongMethod.status, wrongMethod.headers.get('allow')], [405, 'GET']);
 });
+
+test('twenty parallel runs cannot exceed a session quota of five', async () => {
+  const quota = await startApp(db, { limits: { sandboxRunsPerSession: 5 } });
+  try {
+    const visitor = new Visitor(quota);
+    await visitor.open();
+    const answers = await Promise.all(Array.from({ length: 20 }, () => visitor.run('530000')));
+    assert.equal(answers.filter((a) => a.status === 201).length, 5);
+    assert.equal(answers.filter((a) => a.status === 429 && a.json.error.code === 'sandbox_quota_reached').length, 15);
+  } finally {
+    await quota.close();
+  }
+});
+
+test('asking for the session again returns the same CSRF token, so a second tab does not break the first', async () => {
+  const visitor = new Visitor(app);
+  const first = await visitor.open();
+  const token = first.json.csrfToken;
+  const second = await visitor.open();
+  assert.equal(second.status, 200);
+  assert.equal(second.json.csrfToken, token);
+  assert.equal((await visitor.run('500000', key(), { headers: { 'x-csrf-token': token } })).status, 201);
+  const other = new Visitor(app);
+  assert.notEqual((await other.open()).json.csrfToken, token);
+});

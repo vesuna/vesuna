@@ -14,6 +14,7 @@ const KNOWN_REASONS = new Set([
   'worker_interrupted',
   'provider_rejected',
   'earlier_step_stopped',
+  'never_dispatched',
 ]);
 const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
 
@@ -24,6 +25,12 @@ const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|re
 export function publicReason(reason: string | null, fallback = 'provider_reported_failure'): string | null {
   if (reason === null) return null;
   return KNOWN_REASONS.has(reason) || KNOWN_PATTERN.test(reason) ? reason : fallback;
+}
+
+/** The provider chooses this value. If it is anything other than a plain identifier it is withheld, since it could echo content. */
+export function publicProviderId(id: string | null): string | null {
+  if (id === null) return null;
+  return /^[A-Za-z0-9._:-]{1,128}$/.test(id) ? id : 'withheld';
 }
 
 export const OMISSIONS = [
@@ -121,7 +128,7 @@ export function buildExport(
       heldMicros: line.heldMicros,
       releasedMicros: line.releasedMicros,
       dispatches: meta.observedDispatches?.[line.operationId] ?? line.dispatchAttempts,
-      providerRequestId: line.providerRequestId,
+      providerRequestId: publicProviderId(line.providerRequestId),
       reason: publicReason(line.reason),
     })),
     omissions: OMISSIONS,

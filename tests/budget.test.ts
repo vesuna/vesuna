@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { LedgerError } from '../src/core/errors.ts';
-import { ceilMicros } from '../src/core/money.ts';
+import { ceilMicros, parseMicros, parseUsd } from '../src/core/money.ts';
 import { replayMarketBrief } from '../src/fixtures/market-brief.ts';
 import { beginDispatch, getStatement, requestOperation, settle, tableBalance } from '../src/ledger/ledger.ts';
 import { runOperation } from '../src/runner.ts';
@@ -113,6 +113,9 @@ test('C05 an estimate of 70000.1 becomes a 70001 maximum and is denied against 7
 test('C06 invalid amounts and currencies are rejected without touching the ledger', async () => {
   const w = await world(db, 500_000n);
   const before = await counts(db, w.job.id);
+  // Excess precision as text, the way a caller would send it: a seventh decimal of a dollar, a fraction of a microdollar.
+  for (const text of ['0.0000001', '0.5000001']) assert.throws(() => parseUsd(text), LedgerError);
+  for (const text of ['1.5', '70000.1', '-1', '1e3']) assert.throws(() => parseMicros(text), LedgerError);
   const bad = [
     request('negative', -1n),
     request('zero', 0n),

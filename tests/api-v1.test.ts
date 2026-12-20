@@ -234,6 +234,7 @@ test('C21 the export carries no secret, no provider failure text and no live for
   assert.equal(failed.json.state, 'released');
   assert.equal(failed.json.reason, 'provider_reported_failure');
   assert.ok(!failed.text.includes(SECRET));
+  app.data.requestIdNote = ` echo ${SECRET}`;
   await operator.operate(jobId, 'dataset-lookup', key(), '@SUM(1+1)');
   await operator.operate(jobId, 'follow-up', key(), '-2+3');
 
@@ -249,6 +250,8 @@ test('C21 the export carries no secret, no provider failure text and no live for
     assert.ok(!body.includes(operator.token));
   }
   assert.equal(json.json.operations[0].label, formula);
+  assert.equal(json.json.operations[1].providerRequestId, 'withheld', 'a provider id that is not a plain identifier is withheld');
+  assert.equal(json.json.operations[2].providerRequestId, 'sandbox-model-2');
   assert.equal(json.json.operations[0].reconciliation, 'released_no_charge');
   assert.ok(json.json.omissions.includes('Credentials'));
 
@@ -363,4 +366,51 @@ test('the request log, the ledger and the adapter call log agree', async (t) => 
       'status',
       'workspaceId',
     ]);
+});
+
+test('an amendment cannot go above the policy maximum, even with an owner ready to approve', async (t) => {
+  t.after(done);
+  const { owner, operator } = await team(db, app);
+  const jobId = await operator.job('100000000');
+  const before = await eventCount(jobId);
+
+  const over = await operator.post(`/v1/jobs/${jobId}/amendments`, { limitMicros: '100000001' });
+  assert.deepEqual([over.status, over.json.error.code], [422, 'limit_above_policy_maximum']);
+  const huge = await owner.post(`/v1/jobs/${jobId}/amendments`, { limitMicros: '900000000000000' });
+  assert.equal(huge.status, 422);
+  assert.equal(await eventCount(jobId), before);
+  assert.equal((await operator.get(`/v1/jobs/${jobId}/statement`)).json.limitMicros, '100000000');
+});
+
+test('a deadline must be a full ISO instant, and inherited names are not accepted as fields', async (t) => {
+  t.after(done);
+  const { operator } = await team(db, app);
+  const base = { policyId: 'sandbox-market-brief', clientRef: 'client-a', limitMicros: '500000' };
+  for (const deadline of ['1', '2020', 'March 7', 'yesterday', '2027-01-31']) {
+    const refused = await operator.post('/v1/jobs', { ...base, deadline });
+    assert.deepEqual([refused.status, refused.json.error.code], [400, 'field_invalid'], deadline);
+  }
+  assert.equal((await operator.post('/v1/jobs', { ...base, deadline: '2027-01-31T17:00:00Z' })).status, 201);
+  for (const name of ['toString', 'constructor', 'hasOwnProperty']) {
+    const refused = await operator.post('/v1/jobs', { ...base, [name]: 'x' });
+    assert.deepEqual([refused.status, refused.json.error.code], [400, 'field_unknown'], name);
+  }
+});
+
+test('a request line that is not a URL gets a 400 and the server keeps answering', async (t) => {
+  t.after(done);
+  const { connect } = await import('node:net');
+  const port = Number(new URL(app.url).port);
+  const reply = await new Promise<string>((resolve, reject) => {
+    const socket = connect(port, '127.0.0.1', () => socket.write('GET //[ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n'));
+    let text = '';
+    socket.on('data', (chunk) => {
+      text += chunk;
+    });
+    socket.on('end', () => resolve(text));
+    socket.on('error', reject);
+  });
+  assert.match(reply, /^HTTP\/1\.1 400 /);
+  assert.match(reply, /bad_request/);
+  assert.equal((await fetch(`${app.url}/status`)).status, 200);
 });

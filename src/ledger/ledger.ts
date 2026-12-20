@@ -518,6 +518,31 @@ export async function confirmNoCharge(db: Db, actor: Actor, operationId: string,
   });
 }
 
+/**
+ * Releases a reservation that never got a dispatch permit. Nothing was sent, so there is nothing to wait for.
+ * An operation in any other state is returned unchanged.
+ */
+export async function releaseUndispatched(db: Db, actor: Actor, operationId: string, reason: string, now = new Date()): Promise<Operation> {
+  text(reason, 'reason');
+  const jobId = await jobIdOfOperation(db, actor, operationId);
+  return tx(db, async (client) => {
+    const job = await lockJob(client, actor, jobId);
+    const operation = await lockOperation(client, job, operationId);
+    if (operation.state !== 'reserved') return operation;
+    const released = await updateOperation(client, operation.id, { state: 'released', reason, released_micros: operation.reservedMicros }, now);
+    await append(
+      client,
+      job,
+      operation.id,
+      'operation.released',
+      actor.actorId,
+      { reason, releasedMicros: operation.reservedMicros.toString(), dispatched: false },
+      now,
+    );
+    return released;
+  });
+}
+
 export async function cancelJob(db: Db, actor: Actor, jobId: string, reason: string, now = new Date()): Promise<Job> {
   text(reason, 'reason');
   return tx(db, async (client) => {
@@ -660,19 +685,39 @@ export interface AwaitingOutcome {
   jobId: string;
   workspaceId: string;
   provider: string;
-  state: 'dispatching' | 'unknown';
+  state: 'reserved' | 'dispatching' | 'unknown';
+  updatedAt: Date;
+}
+
+export interface AwaitingCursor {
+  updatedAt: Date;
+  operationId: string;
 }
 
 /**
  * Operations whose provider outcome is still open: every unknown one, plus dispatches that have been in flight
  * longer than a live request could be, which means the process that started them is gone.
  */
-export async function listAwaitingOutcome(db: Db, staleBefore: Date, workspaceId: string | null = null, limit = 100): Promise<AwaitingOutcome[]> {
+export async function listAwaitingOutcome(
+  db: Db,
+  staleBefore: Date,
+  workspaceId: string | null = null,
+  limit = 100,
+  after: AwaitingCursor | null = null,
+): Promise<AwaitingOutcome[]> {
   const result = await db.query(
-    `SELECT id, job_id, workspace_id, provider, state FROM operations
-      WHERE (state = 'unknown' OR (state = 'dispatching' AND updated_at < $1)) AND ($3::text IS NULL OR workspace_id = $3)
-      ORDER BY updated_at LIMIT $2`,
-    [staleBefore, limit, workspaceId],
+    `SELECT id, job_id, workspace_id, provider, state, updated_at FROM operations
+      WHERE (state = 'unknown' OR (state IN ('dispatching', 'reserved') AND updated_at < $1)) AND ($3::text IS NULL OR workspace_id = $3)
+        AND ($4::timestamptz IS NULL OR (updated_at, id) > ($4, $5))
+      ORDER BY updated_at, id LIMIT $2`,
+    [staleBefore, limit, workspaceId, after?.updatedAt ?? null, after?.operationId ?? null],
   );
-  return result.rows.map((row) => ({ operationId: row.id, jobId: row.job_id, workspaceId: row.workspace_id, provider: row.provider, state: row.state }));
+  return result.rows.map((row) => ({
+    operationId: row.id,
+    jobId: row.job_id,
+    workspaceId: row.workspace_id,
+    provider: row.provider,
+    state: row.state,
+    updatedAt: row.updated_at,
+  }));
 }

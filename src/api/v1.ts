@@ -1,7 +1,7 @@
 import { buildExport, exportToCsv, publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
-import { createJob, decideAmendment, getOperation, getStatement, requestAmendment, tableBalance } from '../ledger/ledger.ts';
+import { createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, tableBalance } from '../ledger/ledger.ts';
 import { POLICIES } from '../policies.ts';
 import { reconcile, runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
@@ -42,6 +42,8 @@ async function operationView(app: AppState, who: Caller, jobId: string, operatio
   };
 }
 
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
 async function postJob(app: AppState, ctx: Context): Promise<Reply> {
   const who = await caller(app, ctx);
   const body = shape(await readJson(ctx.req), {
@@ -55,8 +57,10 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
   if (!policy) throw new HttpError(422, 'policy_unknown', 'Unknown policy.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > policy.maxLimitMicros) throw new HttpError(422, 'limit_above_policy_maximum', 'The limit is above what this policy allows.');
+  const invalidDeadline = new HttpError(400, 'field_invalid', 'deadline must be an ISO 8601 date and time with a zone, such as 2027-01-31T17:00:00Z.');
+  if (body.deadline !== undefined && !ISO_INSTANT.test(body.deadline)) throw invalidDeadline;
   const deadline = body.deadline === undefined ? null : new Date(body.deadline);
-  if (deadline && Number.isNaN(deadline.getTime())) throw new HttpError(400, 'field_invalid', 'deadline must be an ISO 8601 date.');
+  if (deadline && Number.isNaN(deadline.getTime())) throw invalidDeadline;
 
   const job = await createJob(
     app.db,
@@ -138,12 +142,18 @@ async function postAmendment(app: AppState, ctx: Context): Promise<Reply> {
   const body = shape(await readJson(ctx.req), { limitMicros: 'string', expiresInSeconds: 'integer?' });
   const seconds = body.expiresInSeconds ?? 3600;
   if (seconds < 60 || seconds > 86_400) throw new HttpError(400, 'field_invalid', 'expiresInSeconds must be between 60 and 86400.');
+  const limitMicros = parseMicros(body.limitMicros);
+  const job = await getJob(app.db, who, ctx.params.jobId!);
+  const policy = job.policyId && Object.hasOwn(POLICIES, job.policyId) ? POLICIES[job.policyId]! : null;
+  // A job with no known policy has no ceiling to check against, so it cannot be raised over HTTP at all.
+  if (!policy || limitMicros > policy.maxLimitMicros)
+    throw new HttpError(422, 'limit_above_policy_maximum', "The requested limit is above what this job's policy allows.");
   const amendment = await requestAmendment(
     app.db,
     who,
     ctx.params.jobId!,
     {
-      limitMicros: parseMicros(body.limitMicros),
+      limitMicros,
       expiresAt: new Date(ctx.now.getTime() + seconds * 1000),
     },
     ctx.now,

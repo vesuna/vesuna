@@ -19,6 +19,8 @@ export class ProviderDouble implements ProviderAdapter {
   /** Tests change these between calls to script a failure. */
   readonly behaviors: Record<string, Behavior>;
   failureReason = 'provider_rejected';
+  /** Appended to the request id. Lets a test play a provider that echoes content into its own identifier. */
+  requestIdNote = '';
   quoteTtlMs = 5 * 60_000;
   private readonly prices: Record<string, bigint>;
   private readonly tariffs: Record<string, bigint | null>;
@@ -49,7 +51,7 @@ export class ProviderDouble implements ProviderAdapter {
 
     let outcome = this.accepted.get(request.idempotencyKey);
     if (!outcome) {
-      const providerRequestId = `${this.name}-${this.accepted.size + 1}`;
+      const providerRequestId = `${this.name}-${this.accepted.size + 1}${this.requestIdNote}`;
       outcome =
         behavior === 'fail_no_charge'
           ? { kind: 'no_charge', providerRequestId, reason: this.failureReason }

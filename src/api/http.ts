@@ -78,7 +78,7 @@ type Shaped<S extends Record<string, FieldKind>> = {
 /** Accepts exactly the listed fields. An unknown field is an error, so nothing unreviewed can ride along into storage. */
 export function shape<S extends Record<string, FieldKind>>(body: Record<string, unknown>, spec: S): Shaped<S> {
   for (const key of Object.keys(body)) {
-    if (!(key in spec)) throw new HttpError(400, 'field_unknown', `Unknown field: ${key.slice(0, 40)}.`);
+    if (!Object.hasOwn(spec, key)) throw new HttpError(400, 'field_unknown', `Unknown field: ${key.slice(0, 40)}.`);
   }
   const out: Record<string, unknown> = {};
   for (const [key, kind] of Object.entries(spec)) {
