@@ -11,6 +11,7 @@ export interface Job {
   id: string;
   workspaceId: string;
   clientRef: string;
+  policyId: string | null;
   mode: 'sandbox';
   currency: string;
   limitMicros: bigint;
@@ -58,6 +59,8 @@ export interface OperationRequest {
   /** null means the provider gave no upper bound. Such a request is never reserved. */
   maxMicros: bigint | null;
   quoteExpiresAt: Date;
+  /** Set by a caller that owns the quote itself, so a retry matches even though the quote was fetched again. */
+  fingerprint?: string;
 }
 
 export interface LedgerEvent {

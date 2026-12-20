@@ -11,11 +11,21 @@ type Client = pg.PoolClient;
 
 const HOLDING = ['reserved', 'dispatching', 'unknown'];
 
+/** Data class of a job whose material may only be processed by a local runner. No hosted provider is allowed. */
+export const LOCAL_ONLY = 'local_only';
+
+const SYSTEM_PREFIX = 'system:';
+const RECONCILER = `${SYSTEM_PREFIX}reconciler`;
+
+/** Identity of the background reconciler. No token can carry it, because tokens only exist for member rows. */
+export const systemActor = (workspaceId: string): Actor => ({ workspaceId, actorId: RECONCILER });
+
 function toJob(row: any): Job {
   return {
     id: row.id,
     workspaceId: row.workspace_id,
     clientRef: row.client_ref,
+    policyId: row.policy_id,
     mode: row.mode,
     currency: row.currency,
     limitMicros: BigInt(row.limit_micros),
@@ -92,10 +102,8 @@ export function fingerprint(request: OperationRequest): string {
 }
 
 async function roleOf(client: Client | Db, actor: Actor): Promise<Role | null> {
-  const result = await client.query('SELECT role FROM members WHERE workspace_id = $1 AND actor_id = $2', [
-    actor.workspaceId,
-    actor.actorId,
-  ]);
+  if (actor.actorId === RECONCILER) return 'operator';
+  const result = await client.query('SELECT role FROM members WHERE workspace_id = $1 AND actor_id = $2', [actor.workspaceId, actor.actorId]);
   return result.rows[0]?.role ?? null;
 }
 
@@ -105,10 +113,7 @@ async function roleOf(client: Client | Db, actor: Actor): Promise<Role | null> {
  */
 async function lockJob(client: Client, actor: Actor, jobId: string): Promise<Job> {
   if (!(await roleOf(client, actor))) throw notFound('job_not_found');
-  const result = await client.query('SELECT * FROM jobs WHERE id = $1 AND workspace_id = $2 FOR UPDATE', [
-    jobId,
-    actor.workspaceId,
-  ]);
+  const result = await client.query('SELECT * FROM jobs WHERE id = $1 AND workspace_id = $2 FOR UPDATE', [jobId, actor.workspaceId]);
   if (!result.rows[0]) throw notFound('job_not_found');
   return toJob(result.rows[0]);
 }
@@ -120,10 +125,7 @@ async function lockOperation(client: Client, job: Job, operationId: string): Pro
 }
 
 async function jobIdOfOperation(db: Db, actor: Actor, operationId: string): Promise<string> {
-  const result = await db.query('SELECT job_id FROM operations WHERE id = $1 AND workspace_id = $2', [
-    operationId,
-    actor.workspaceId,
-  ]);
+  const result = await db.query('SELECT job_id FROM operations WHERE id = $1 AND workspace_id = $2', [operationId, actor.workspaceId]);
   if (!result.rows[0]) throw notFound('operation_not_found');
   return result.rows[0].job_id;
 }
@@ -149,10 +151,15 @@ async function append(
   payload: Record<string, unknown>,
   now: Date,
 ): Promise<void> {
-  await client.query(
-    'INSERT INTO events (job_id, workspace_id, operation_id, type, actor_id, payload, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-    [job.id, job.workspaceId, operationId, type, actorId, JSON.stringify(payload), now],
-  );
+  await client.query('INSERT INTO events (job_id, workspace_id, operation_id, type, actor_id, payload, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [
+    job.id,
+    job.workspaceId,
+    operationId,
+    type,
+    actorId,
+    JSON.stringify(payload),
+    now,
+  ]);
 }
 
 async function updateOperation(client: Client, id: string, fields: Record<string, unknown>, now: Date): Promise<Operation> {
@@ -168,6 +175,7 @@ export async function createWorkspace(
   input: { id: string; name: string; members: { actorId: string; role: Role }[] },
   now = new Date(),
 ): Promise<void> {
+  if (input.members.some((member) => member.actorId.startsWith(SYSTEM_PREFIX))) throw invalid('field_invalid', 'Reserved actor id.');
   await tx(db, async (client) => {
     await client.query('INSERT INTO workspaces (id, name, created_at) VALUES ($1, $2, $3)', [input.id, input.name, now]);
     for (const member of input.members) {
@@ -185,6 +193,7 @@ export interface CreateJobInput {
   dataClass: string;
   deadline?: Date | null;
   clientFeeMicros?: bigint | null;
+  policyId?: string | null;
 }
 
 export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now = new Date()): Promise<Job> {
@@ -199,8 +208,8 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
     if (!(await roleOf(client, actor))) throw forbidden('not_a_member');
     const result = await client.query(
       `INSERT INTO jobs (id, workspace_id, client_ref, mode, currency, limit_micros, deadline, approved_providers,
-                         allowed_tools, data_class, operator_id, client_fee_micros, created_at)
-       VALUES ($1, $2, $3, 'sandbox', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+                         allowed_tools, data_class, operator_id, client_fee_micros, created_at, policy_id)
+       VALUES ($1, $2, $3, 'sandbox', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
       [
         randomUUID(),
         actor.workspaceId,
@@ -214,16 +223,25 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
         actor.actorId,
         fee === null ? null : fee.toString(),
         now,
+        input.policyId ?? null,
       ],
     );
     const job = toJob(result.rows[0]);
-    await append(client, job, null, 'job.created', actor.actorId, {
-      mode: job.mode,
-      currency: job.currency,
-      limitMicros: limit.toString(),
-      policyVersion: job.policyVersion,
-      clientFeeMicros: fee === null ? null : fee.toString(),
-    }, now);
+    await append(
+      client,
+      job,
+      null,
+      'job.created',
+      actor.actorId,
+      {
+        mode: job.mode,
+        currency: job.currency,
+        limitMicros: limit.toString(),
+        policyVersion: job.policyVersion,
+        clientFeeMicros: fee === null ? null : fee.toString(),
+      },
+      now,
+    );
     return job;
   });
 }
@@ -254,7 +272,7 @@ export async function requestOperation(db: Db, actor: Actor, jobId: string, requ
   date(request.quoteExpiresAt, 'quoteExpiresAt');
   if (request.maxMicros === null) throw invalid('quote_unbounded', 'A request without an upper bound cannot be reserved.');
   const max = assertAmount(request.maxMicros, { allowZero: false });
-  const print = fingerprint(request);
+  const print = request.fingerprint ?? fingerprint(request);
 
   return tx(db, async (client) => {
     const job = await lockJob(client, actor, jobId);
@@ -271,6 +289,7 @@ export async function requestOperation(db: Db, actor: Actor, jobId: string, requ
     let reason: string | null = null;
     if (job.status !== 'open') reason = `job_${job.status}`;
     else if (job.deadline && now > job.deadline) reason = 'deadline_passed';
+    else if (job.dataClass === LOCAL_ONLY) reason = 'local_runner_unavailable';
     else if (!job.approvedProviders.includes(request.provider)) reason = 'provider_not_approved';
     else if (!job.allowedTools.includes(request.tool)) reason = 'tool_not_allowed';
     else if (now >= request.quoteExpiresAt) reason = 'quote_expired';
@@ -302,12 +321,20 @@ export async function requestOperation(db: Db, actor: Actor, jobId: string, requ
     const operation = toOperation(inserted.rows[0]);
     const shared = { label: request.label, provider: request.provider, tool: request.tool, maxMicros: max.toString(), policyVersion: job.policyVersion };
     if (denied) {
-      await append(client, job, operation.id, 'operation.denied', actor.actorId, {
-        ...shared,
-        reason,
-        availableMicros: available.toString(),
-        limitMicros: job.limitMicros.toString(),
-      }, now);
+      await append(
+        client,
+        job,
+        operation.id,
+        'operation.denied',
+        actor.actorId,
+        {
+          ...shared,
+          reason,
+          availableMicros: available.toString(),
+          limitMicros: job.limitMicros.toString(),
+        },
+        now,
+      );
       return { outcome: 'denied', replayed: false, operation, availableMicros: available };
     }
     await append(client, job, operation.id, 'operation.reserved', actor.actorId, shared, now);
@@ -341,11 +368,19 @@ export async function beginDispatch(db: Db, actor: Actor, operationId: string, n
     if (stop) {
       const reason = `${stop}_before_dispatch`;
       const released = await updateOperation(client, operation.id, { state: 'released', reason, released_micros: operation.reservedMicros }, now);
-      await append(client, job, operation.id, 'operation.released', actor.actorId, {
-        reason,
-        releasedMicros: operation.reservedMicros.toString(),
-        dispatched: false,
-      }, now);
+      await append(
+        client,
+        job,
+        operation.id,
+        'operation.released',
+        actor.actorId,
+        {
+          reason,
+          releasedMicros: operation.reservedMicros.toString(),
+          dispatched: false,
+        },
+        now,
+      );
       return { go: false, reason, operation: released };
     }
 
@@ -405,25 +440,46 @@ export async function settle(
 
     const overcharged = charged > operation.reservedMicros;
     const released = overcharged ? 0n : operation.reservedMicros - charged;
-    const settled = await updateOperation(client, operation.id, {
-      state: 'settled',
-      reason: overcharged ? 'overcharge' : null,
-      confirmed_micros: charged,
-      released_micros: released,
-      provider_request_id: bill.providerRequestId,
-    }, now);
-    await append(client, job, operation.id, 'operation.settled', actor.actorId, {
-      providerRequestId: bill.providerRequestId,
-      chargedMicros: charged.toString(),
-      releasedMicros: released.toString(),
-    }, now);
+    const settled = await updateOperation(
+      client,
+      operation.id,
+      {
+        state: 'settled',
+        reason: overcharged ? 'overcharge' : null,
+        confirmed_micros: charged,
+        released_micros: released,
+        provider_request_id: bill.providerRequestId,
+      },
+      now,
+    );
+    await append(
+      client,
+      job,
+      operation.id,
+      'operation.settled',
+      actor.actorId,
+      {
+        providerRequestId: bill.providerRequestId,
+        chargedMicros: charged.toString(),
+        releasedMicros: released.toString(),
+      },
+      now,
+    );
 
     if (overcharged) {
-      await append(client, job, operation.id, 'incident.overcharge', actor.actorId, {
-        reservedMicros: operation.reservedMicros.toString(),
-        chargedMicros: charged.toString(),
-        excessMicros: (charged - operation.reservedMicros).toString(),
-      }, now);
+      await append(
+        client,
+        job,
+        operation.id,
+        'incident.overcharge',
+        actor.actorId,
+        {
+          reservedMicros: operation.reservedMicros.toString(),
+          chargedMicros: charged.toString(),
+          excessMicros: (charged - operation.reservedMicros).toString(),
+        },
+        now,
+      );
       if (job.status === 'open') {
         await client.query("UPDATE jobs SET status = 'frozen', status_reason = 'overcharge' WHERE id = $1", [job.id]);
         await append(client, job, operation.id, 'job.frozen', actor.actorId, { reason: 'overcharge' }, now);
@@ -445,11 +501,19 @@ export async function confirmNoCharge(db: Db, actor: Actor, operationId: string,
       throw conflict('not_awaiting_settlement', `Operation is ${operation.state}.`);
     }
     const released = await updateOperation(client, operation.id, { state: 'released', reason, released_micros: operation.reservedMicros }, now);
-    await append(client, job, operation.id, 'operation.released', actor.actorId, {
-      reason,
-      releasedMicros: operation.reservedMicros.toString(),
-      dispatched: true,
-    }, now);
+    await append(
+      client,
+      job,
+      operation.id,
+      'operation.released',
+      actor.actorId,
+      {
+        reason,
+        releasedMicros: operation.reservedMicros.toString(),
+        dispatched: true,
+      },
+      now,
+    );
     return released;
   });
 }
@@ -483,13 +547,21 @@ export async function requestAmendment(
       [randomUUID(), job.id, job.workspaceId, actor.actorId, limit.toString(), job.policyVersion, input.expiresAt, now],
     );
     const amendment = toAmendment(result.rows[0]);
-    await append(client, job, null, 'amendment.requested', actor.actorId, {
-      amendmentId: amendment.id,
-      requestedLimitMicros: limit.toString(),
-      currentLimitMicros: job.limitMicros.toString(),
-      policyVersion: job.policyVersion,
-      expiresAt: input.expiresAt.toISOString(),
-    }, now);
+    await append(
+      client,
+      job,
+      null,
+      'amendment.requested',
+      actor.actorId,
+      {
+        amendmentId: amendment.id,
+        requestedLimitMicros: limit.toString(),
+        currentLimitMicros: job.limitMicros.toString(),
+        policyVersion: job.policyVersion,
+        expiresAt: input.expiresAt.toISOString(),
+      },
+      now,
+    );
     return amendment;
   });
 }
@@ -509,11 +581,11 @@ export async function decideAmendment(
   db: Db,
   actor: Actor,
   amendmentId: string,
-  input: { approve: boolean; expectedPolicyVersion: number },
+  input: { approve: boolean; expectedPolicyVersion: number; jobId?: string },
   now = new Date(),
 ): Promise<AmendmentDecision> {
   const lookup = await db.query('SELECT job_id FROM amendments WHERE id = $1 AND workspace_id = $2', [amendmentId, actor.workspaceId]);
-  if (!lookup.rows[0]) throw notFound('amendment_not_found');
+  if (!lookup.rows[0] || (input.jobId && lookup.rows[0].job_id !== input.jobId)) throw notFound('amendment_not_found');
 
   return tx(db, async (client) => {
     const job = await lockJob(client, actor, lookup.rows[0].job_id);
@@ -544,11 +616,7 @@ export async function decideAmendment(
     }
 
     const newVersion = job.policyVersion + 1;
-    await client.query('UPDATE jobs SET limit_micros = $2, policy_version = $3 WHERE id = $1', [
-      job.id,
-      amendment.requestedLimitMicros.toString(),
-      newVersion,
-    ]);
+    await client.query('UPDATE jobs SET limit_micros = $2, policy_version = $3 WHERE id = $1', [job.id, amendment.requestedLimitMicros.toString(), newVersion]);
     const approved = await close('approved', 'amendment.approved', {
       oldLimitMicros: job.limitMicros.toString(),
       newLimitMicros: amendment.requestedLimitMicros.toString(),
@@ -581,4 +649,30 @@ export async function getStatement(db: Db, actor: Actor, jobId: string): Promise
 /** Totals straight from the operation rows. Tests compare this with the journal-derived statement. */
 export async function tableBalance(db: Db, actor: Actor, jobId: string): Promise<{ confirmed: bigint; held: bigint; available: bigint }> {
   return tx(db, async (client) => balance(client, await lockJob(client, actor, jobId)));
+}
+
+export async function getOperation(db: Db, actor: Actor, jobId: string, operationId: string): Promise<Operation> {
+  return tx(db, async (client) => lockOperation(client, await lockJob(client, actor, jobId), operationId));
+}
+
+export interface AwaitingOutcome {
+  operationId: string;
+  jobId: string;
+  workspaceId: string;
+  provider: string;
+  state: 'dispatching' | 'unknown';
+}
+
+/**
+ * Operations whose provider outcome is still open: every unknown one, plus dispatches that have been in flight
+ * longer than a live request could be, which means the process that started them is gone.
+ */
+export async function listAwaitingOutcome(db: Db, staleBefore: Date, workspaceId: string | null = null, limit = 100): Promise<AwaitingOutcome[]> {
+  const result = await db.query(
+    `SELECT id, job_id, workspace_id, provider, state FROM operations
+      WHERE (state = 'unknown' OR (state = 'dispatching' AND updated_at < $1)) AND ($3::text IS NULL OR workspace_id = $3)
+      ORDER BY updated_at LIMIT $2`,
+    [staleBefore, limit, workspaceId],
+  );
+  return result.rows.map((row) => ({ operationId: row.id, jobId: row.job_id, workspaceId: row.workspace_id, provider: row.provider, state: row.state }));
 }

@@ -1,4 +1,4 @@
-import { ProviderTimeout, type DispatchRequest, type ProviderAdapter, type ProviderOutcome } from './provider.ts';
+import { type DispatchRequest, type ProviderAdapter, type ProviderOutcome, ProviderTimeout, type Quote } from './provider.ts';
 
 export type Behavior = 'ok' | 'accept_then_timeout' | 'fail_no_charge';
 
@@ -16,14 +16,26 @@ export interface DoubleCall {
 export class ProviderDouble implements ProviderAdapter {
   readonly name: string;
   readonly calls: DoubleCall[] = [];
+  /** Tests change these between calls to script a failure. */
+  readonly behaviors: Record<string, Behavior>;
+  failureReason = 'provider_rejected';
+  quoteTtlMs = 5 * 60_000;
   private readonly prices: Record<string, bigint>;
-  private readonly behaviors: Record<string, Behavior>;
+  private readonly tariffs: Record<string, bigint | null>;
   private readonly accepted = new Map<string, ProviderOutcome>();
 
-  constructor(name: string, prices: Record<string, bigint>, behaviors: Record<string, Behavior> = {}) {
+  /** prices are what gets billed. tariffs are the quoted maximums and default to the prices. */
+  constructor(name: string, prices: Record<string, bigint>, behaviors: Record<string, Behavior> = {}, tariffs: Record<string, bigint | null> = prices) {
     this.name = name;
     this.prices = prices;
     this.behaviors = behaviors;
+    this.tariffs = tariffs;
+  }
+
+  async quote(tool: string, now: Date): Promise<Quote | null> {
+    const maxMicros = this.tariffs[tool];
+    if (maxMicros === undefined) return null;
+    return { maxMicros, expiresAt: new Date(now.getTime() + this.quoteTtlMs) };
   }
 
   async dispatch(request: DispatchRequest): Promise<ProviderOutcome> {
@@ -40,7 +52,7 @@ export class ProviderDouble implements ProviderAdapter {
       const providerRequestId = `${this.name}-${this.accepted.size + 1}`;
       outcome =
         behavior === 'fail_no_charge'
-          ? { kind: 'no_charge', providerRequestId, reason: 'provider_rejected' }
+          ? { kind: 'no_charge', providerRequestId, reason: this.failureReason }
           : { kind: 'charged', providerRequestId, chargedMicros: price };
       this.accepted.set(request.idempotencyKey, outcome);
     }

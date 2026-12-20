@@ -5,7 +5,7 @@ import { CURRENCY } from '../core/money.ts';
 import type { Statement } from '../core/statement.ts';
 import type { Actor } from '../core/types.ts';
 import { createJob, createWorkspace, getStatement } from '../ledger/ledger.ts';
-import { runOperation, type RunOutcome } from '../runner.ts';
+import { type RunOutcome, runOperation } from '../runner.ts';
 
 export interface PlannedStep {
   key: string;
@@ -27,6 +27,32 @@ export const MARKET_BRIEF = {
   ] satisfies PlannedStep[],
 };
 
+/**
+ * Smallest limit at which every step completes. It can be computed only because the sandbox charges are fixed.
+ * Each step must fit its full maximum on top of what earlier steps were actually billed.
+ */
+export function minimumLimitToComplete(): bigint {
+  let billed = 0n;
+  let needed = 0n;
+  for (const step of MARKET_BRIEF.steps) {
+    if (billed + step.maxMicros > needed) needed = billed + step.maxMicros;
+    billed += step.simulatedChargeMicros;
+  }
+  return needed;
+}
+
+/** One set of doubles per call, so separate runs and separate servers never share a call log. */
+export function sandboxDoubles(): Map<string, ProviderDouble> {
+  const doubles = new Map<string, ProviderDouble>();
+  for (const step of MARKET_BRIEF.steps) {
+    const mine = MARKET_BRIEF.steps.filter((s) => s.provider === step.provider);
+    const prices = Object.fromEntries(mine.map((s) => [s.tool, s.simulatedChargeMicros]));
+    const tariffs = Object.fromEntries(mine.map((s) => [s.tool, s.maxMicros]));
+    if (!doubles.has(step.provider)) doubles.set(step.provider, new ProviderDouble(step.provider, prices, {}, tariffs));
+  }
+  return doubles;
+}
+
 export interface ReplayStep {
   key: string;
   label: string;
@@ -45,6 +71,7 @@ export interface ReplayStep {
 export interface Replay {
   mode: 'sandbox';
   scenario: string;
+  workspaceId: string;
   jobId: string;
   startedAt: string;
   steps: ReplayStep[];
@@ -59,29 +86,34 @@ export interface Replay {
 export async function replayMarketBrief(db: pg.Pool, limitMicros: bigint, now = new Date()): Promise<Replay> {
   const workspaceId = `sandbox-${randomUUID()}`;
   const actor: Actor = { workspaceId, actorId: 'sandbox-operator' };
-  await createWorkspace(db, {
-    id: workspaceId,
-    name: 'Sandbox replay',
-    members: [
-      { actorId: 'sandbox-owner', role: 'owner' },
-      { actorId: 'sandbox-operator', role: 'operator' },
-    ],
-  }, now);
+  await createWorkspace(
+    db,
+    {
+      id: workspaceId,
+      name: 'Sandbox replay',
+      members: [
+        { actorId: 'sandbox-owner', role: 'owner' },
+        { actorId: 'sandbox-operator', role: 'operator' },
+      ],
+    },
+    now,
+  );
 
-  const doubles = new Map<string, ProviderDouble>();
-  for (const step of MARKET_BRIEF.steps) {
-    const prices = Object.fromEntries(MARKET_BRIEF.steps.filter((s) => s.provider === step.provider).map((s) => [s.tool, s.simulatedChargeMicros]));
-    if (!doubles.has(step.provider)) doubles.set(step.provider, new ProviderDouble(step.provider, prices));
-  }
+  const doubles = sandboxDoubles();
 
-  const job = await createJob(db, actor, {
-    clientRef: 'sandbox-client',
-    currency: CURRENCY,
-    limitMicros,
-    approvedProviders: [...doubles.keys()],
-    allowedTools: MARKET_BRIEF.steps.map((step) => step.tool),
-    dataClass: 'public',
-  }, now);
+  const job = await createJob(
+    db,
+    actor,
+    {
+      clientRef: 'sandbox-client',
+      currency: CURRENCY,
+      limitMicros,
+      approvedProviders: [...doubles.keys()],
+      allowedTools: MARKET_BRIEF.steps.map((step) => step.tool),
+      dataClass: 'public',
+    },
+    now,
+  );
 
   const quoteExpiresAt = new Date(now.getTime() + 15 * 60_000);
   const steps: ReplayStep[] = [];
@@ -90,20 +122,36 @@ export async function replayMarketBrief(db: pg.Pool, limitMicros: bigint, now = 
     const double = doubles.get(step.provider)!;
     if (stopped) {
       steps.push({
-        key: step.key, label: step.label, provider: step.provider, outcome: 'not_attempted', reason: 'earlier_step_stopped', operationId: null,
-        quotedMaxMicros: step.maxMicros, confirmedMicros: null, releasedMicros: 0n, dispatches: 0, availableAfterDecisionMicros: null,
+        key: step.key,
+        label: step.label,
+        provider: step.provider,
+        outcome: 'not_attempted',
+        reason: 'earlier_step_stopped',
+        operationId: null,
+        quotedMaxMicros: step.maxMicros,
+        confirmedMicros: null,
+        releasedMicros: 0n,
+        dispatches: 0,
+        availableAfterDecisionMicros: null,
       });
       continue;
     }
-    const result = await runOperation(db, actor, job.id, {
-      clientKey: step.key,
-      label: step.label,
-      provider: step.provider,
-      tool: step.tool,
-      currency: CURRENCY,
-      maxMicros: step.maxMicros,
-      quoteExpiresAt,
-    }, double, () => now);
+    const result = await runOperation(
+      db,
+      actor,
+      job.id,
+      {
+        clientKey: step.key,
+        label: step.label,
+        provider: step.provider,
+        tool: step.tool,
+        currency: CURRENCY,
+        maxMicros: step.maxMicros,
+        quoteExpiresAt,
+      },
+      double,
+      () => now,
+    );
     steps.push({
       key: step.key,
       label: step.label,
@@ -123,6 +171,7 @@ export async function replayMarketBrief(db: pg.Pool, limitMicros: bigint, now = 
   return {
     mode: 'sandbox',
     scenario: MARKET_BRIEF.id,
+    workspaceId,
     jobId: job.id,
     startedAt: now.toISOString(),
     steps,

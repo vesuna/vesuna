@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { ProviderTimeout, type ProviderAdapter } from './adapters/provider.ts';
+import { type ProviderAdapter, ProviderTimeout } from './adapters/provider.ts';
 import type { Actor, Operation, OperationRequest } from './core/types.ts';
 import { beginDispatch, confirmNoCharge, markUnknown, requestOperation, settle } from './ledger/ledger.ts';
 
@@ -58,7 +58,13 @@ export async function runOperation(
 }
 
 /** Resolves an unknown outcome from the provider's own record. It never sends the request again. */
-export async function reconcile(db: pg.Pool, actor: Actor, operation: Operation, adapter: ProviderAdapter, clock: () => Date = () => new Date()): Promise<Operation> {
+export async function reconcile(
+  db: pg.Pool,
+  actor: Actor,
+  operation: Operation,
+  adapter: ProviderAdapter,
+  clock: () => Date = () => new Date(),
+): Promise<Operation> {
   const record = await adapter.lookup(operation.id);
   if (!record) return operation;
   if (record.kind === 'no_charge') return confirmNoCharge(db, actor, operation.id, record.reason, clock());
