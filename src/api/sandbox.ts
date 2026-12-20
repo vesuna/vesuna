@@ -228,8 +228,26 @@ export async function purgeExpiredSandbox(app: Pick<AppState, 'db'>, now = new D
   return result.rowCount ?? 0;
 }
 
+/** What the scenario will try, before any run. The page shows these as planned steps and never hard-codes them. */
+async function scenario(app: AppState): Promise<Reply> {
+  return {
+    status: 200,
+    json: {
+      mode: 'sandbox',
+      notice: SANDBOX_NOTICE,
+      build: app.build,
+      id: MARKET_BRIEF.id,
+      name: MARKET_BRIEF.name,
+      currency: 'USD',
+      maxLimitMicros: app.limits.sandboxMaxLimitMicros,
+      steps: MARKET_BRIEF.steps.map((step) => ({ label: step.label, provider: step.provider, quotedMaxMicros: step.maxMicros })),
+    },
+  };
+}
+
 export function sandboxRoutes(app: AppState): Route[] {
   return [
+    route('GET', '/api/sandbox/scenario', () => scenario(app)),
     route('GET', '/api/sandbox/session', (ctx) => openSession(app, ctx)),
     route('POST', '/api/sandbox/jobs', (ctx) => createRun(app, ctx)),
     route('GET', '/api/sandbox/jobs/:jobId/statement', (ctx) => runStatement(app, ctx)),

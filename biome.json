@@ -8,5 +8,17 @@
       "style": { "noNonNullAssertion": "off" }
     }
   },
-  "overrides": [{ "includes": ["src/ledger/ledger.ts"], "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } } }]
+  "overrides": [
+    {
+      "includes": ["web/assets/app.css"],
+      "linter": {
+        "rules": {
+          "style": { "noDescendingSpecificity": "off" },
+          "complexity": { "noImportantStyles": "off" },
+          "suspicious": { "noDuplicateProperties": "off" }
+        }
+      }
+    },
+    { "includes": ["src/ledger/ledger.ts"], "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } } }
+  ]
 }

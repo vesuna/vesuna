@@ -8,7 +8,7 @@
     "ledger": "local, tested against a disposable Postgres",
     "cliReplay": "local, sandbox scenario with simulated prices",
     "httpApi": "local, tested over loopback against a disposable Postgres",
-    "webSandbox": "not built",
+    "webSandbox": "local, served by the same app, checked in a browser at five widths",
     "statementExport": "local, JSON and CSV with redaction",
     "liveProviders": "not built",
     "hostedDeployment": "none",

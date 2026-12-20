@@ -7,6 +7,7 @@ import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
 import { type Context, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
 import { sandboxRoutes } from './sandbox.ts';
+import { staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
 
 export interface Limits {
@@ -89,6 +90,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
   const app: AppState = { ...rest, limits: { ...DEFAULT_LIMITS, ...limits }, limiter: new RateLimiter() };
 
   const status = async (ctx: Context): Promise<Reply> => {
+    if (wantsHtml(ctx.req)) return pages.status();
     const database = await app.db.query('SELECT 1').then(
       () => 'ok',
       () => 'unavailable',
@@ -106,7 +108,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
         limitations: STATUS_LIMITATIONS,
       },
-      headers: { 'cache-control': 'no-store' },
+      headers: { 'cache-control': 'no-store', vary: 'accept' },
     };
   };
 
@@ -117,7 +119,8 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     headers: { 'cache-control': 'no-store' },
   });
 
-  const routes: Route[] = [...sandboxRoutes(app), ...v1Routes(app), route('GET', '/status', status), route('GET', '/api/proof', proof)];
+  const pages = staticRoutes();
+  const routes: Route[] = [...pages.routes, ...sandboxRoutes(app), ...v1Routes(app), route('GET', '/status', status), route('GET', '/api/proof', proof)];
 
   return (req, res) => {
     const started = performance.now();
