@@ -695,7 +695,7 @@ h3 {
 
 .compare tr.differs th::after {
   content: " · differs";
-  color: var(--action);
+  color: var(--heading);
 }
 
 .compare .downloads {

@@ -166,7 +166,7 @@ for (const size of WIDTHS) {
     }
 
     assert.equal(new Set(jobs).size, 4);
-    assert.doesNotMatch(await page.locator('main').innerText(), /\b(null|undefined|NaN)\b/, 'no empty value leaks into the page as text');
+    assert.doesNotMatch(await page.locator('main').innerText(), /\[object|\b(null|undefined|NaN)\b/, 'no empty value leaks into the page as text');
     assert.equal(await page.locator('#sandbox-note').innerText(), 'Sandbox · Simulated prices · No external charges');
     assert.match(await page.locator('#paper .paper-mode').innerText(), /^Sandbox\./);
 
@@ -412,8 +412,11 @@ test('the status and proof pages render what their routes report, at phone width
     if (path === '/status') {
       assert.match(text, /Live integrations tested\s+None/);
       assert.match(text, /No live provider integration has been tested\./);
+      assert.match(text, /Web sandbox\s+local/);
+      assert.match(text, /sandbox-model\s+In-process test double/);
       assert.match(text, /test-build/);
     } else assert.doesNotMatch(text, /Every case passed/, 'a test server with no recorded evidence must not show a pass');
+    assert.doesNotMatch(text, /\[object|\b(null|undefined|NaN)\b/, 'no unrendered value leaks into the page as text');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
     if (shots) await page.screenshot({ path: `${shots}${path}-320x640.png`, fullPage: true });
     assert.deepEqual(errors, []);

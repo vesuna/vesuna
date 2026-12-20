@@ -23,7 +23,7 @@
       else if (name === 'onclick') node.addEventListener('click', value);
       else node.setAttribute(name, value === true ? '' : value);
     }
-    for (const child of children.flat()) {
+    for (const child of children.flat(Infinity)) {
       if (child === null || child === undefined || child === false) continue;
       node.append(child);
     }
@@ -32,7 +32,7 @@
 
   /** Replaces a node's children, skipping empty slots. replaceChildren alone would print null as text. */
   function put(node, ...children) {
-    node.replaceChildren(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+    node.replaceChildren(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   }
 
   function utc(iso) {
