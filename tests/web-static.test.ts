@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { MARKET_BRIEF } from '../src/fixtures/market-brief.ts';
+import { OWNER_REVIEW } from '../src/fixtures/owner-review.ts';
 import { openDb } from './helpers.ts';
 import { startApp, type TestApp } from './http-helpers.ts';
 
@@ -15,7 +16,7 @@ after(async () => {
 });
 
 test('pages are served with a policy that allows only their own files', async () => {
-  for (const path of ['/', '/proof']) {
+  for (const path of ['/', '/review', '/proof']) {
     const page = await fetch(`${app.url}${path}`);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type') ?? '', /^text\/html/);
@@ -32,7 +33,7 @@ test('pages are served with a policy that allows only their own files', async ()
 });
 
 test('only the listed assets are served, and API responses keep the strict policy', async () => {
-  for (const name of ['app.css', 'shared.js', 'sandbox.js', 'status.js', 'proof.js']) {
+  for (const name of ['app.css', 'shared.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
     const asset = await fetch(`${app.url}/assets/${name}`);
     assert.equal(asset.status, 200, name);
     assert.doesNotMatch(await asset.text(), /https?:\/\/(?!local)/, `${name} references no other origin`);
@@ -59,4 +60,27 @@ test('the planned steps come from the scenario the server runs', async () => {
     scenario.steps.map((step) => [step.label, step.quotedMaxMicros]),
     MARKET_BRIEF.steps.map((step) => [step.label, step.maxMicros.toString()]),
   );
+});
+
+test('the figures written into the two headlines are the ones the fixtures produce', async () => {
+  const cents = (micros: bigint) => `${micros / 10_000n}¢`;
+  const [model, data, followUp] = MARKET_BRIEF.steps;
+  const used = model!.simulatedChargeMicros + data!.simulatedChargeMicros;
+  const start = OWNER_REVIEW.startLimitMicros;
+  const preferred = OWNER_REVIEW.routes[0]!;
+  assert.deepEqual([preferred.maxMicros, preferred.tool], [followUp!.maxMicros, followUp!.tool]);
+  const shortfall = preferred.maxMicros - (start - used);
+
+  const compare = await (await fetch(`${app.url}/`)).text();
+  assert.ok(compare.includes(`<h1>The first two calls cost ${cents(used)}. <em>Will the third go through?</em></h1>`));
+  assert.ok(compare.includes(`share a ${cents(start)} budget. The next call needs ${cents(preferred.maxMicros)}.`));
+  assert.ok(compare.includes(`type="submit">Test the ${cents(start)} limit</button>`));
+
+  const review = await (await fetch(`${app.url}/review`)).text();
+  assert.ok(review.includes(`<h1>The first ${cents(start)} are approved. <em>The next ${cents(shortfall)} are your call.</em></h1>`));
+  assert.ok(review.includes(`has used ${cents(used)} of a ${cents(start)} budget. Its next call needs ${cents(preferred.maxMicros)}.`));
+  assert.ok(review.includes(`Try the ${cents(shortfall)} decision</button>`));
+  // The two demos say what they are: one compares separate jobs, the other keeps one job.
+  assert.match(compare, /Each run here is a separate job with its own limit\. Nothing is approved or raised on this page\./);
+  assert.match(review, /inside one disposable sandbox job/);
 });

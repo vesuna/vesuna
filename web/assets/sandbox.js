@@ -62,10 +62,13 @@
     input.setAttribute('aria-invalid', text ? 'true' : 'false');
   }
 
+  // The headline example is the default amount. Any other amount gets a label that promises nothing about it.
+  const runLabel = () => (toMicros(input.value) === '500000' ? 'Test the 50¢ limit' : 'Test this limit');
+
   function setBusy(busy) {
     state.busy = busy;
     runButton.disabled = busy;
-    runButton.textContent = busy ? 'Checking' : 'Run budget check';
+    runButton.textContent = busy ? 'Checking' : runLabel();
     for (const button of result.querySelectorAll('button')) button.disabled = busy;
   }
 
@@ -669,6 +672,7 @@
     submit();
   });
   input.addEventListener('input', () => {
+    if (!state.busy) runButton.textContent = runLabel();
     if (!fieldError.hidden) setFieldError(null);
   });
 

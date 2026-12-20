@@ -68,7 +68,7 @@ async function open(options: { width?: number; height?: number; reducedMotion?: 
 
 async function runWith(page: Page, dollars: string, runNumber: number): Promise<void> {
   await page.getByLabel('Budget (USD)').fill(dollars);
-  await page.getByRole('button', { name: 'Run budget check' }).click();
+  await page.locator('#run').click();
   await page.getByRole('heading', { name: `Run ${runNumber} result` }).waitFor();
 }
 
@@ -90,7 +90,7 @@ for (const size of WIDTHS) {
     const { context, page, errors, requests } = await open(size);
 
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('h1').innerText(), 'Will this job finish within budget?');
+    assert.equal(await page.locator('h1').innerText(), 'The first two calls cost 43¢. Will the third go through?');
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
     assert.equal(await page.getByLabel('Budget (USD)').inputValue(), '0.50');
 
@@ -196,6 +196,21 @@ for (const size of WIDTHS) {
   });
 }
 
+test('the headline button names the 50¢ example only while the amount is the example amount', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { context, page } = await open();
+  assert.ok(await page.getByRole('button', { name: 'Test the 50¢ limit' }).isVisible());
+  await page.getByLabel('Budget (USD)').fill('0.61');
+  assert.equal(await page.locator('#run').innerText(), 'Test this limit');
+  await page.locator('#run').click();
+  await page.getByRole('heading', { name: 'Run 1 result' }).waitFor();
+  assert.equal(await page.locator('#run').innerText(), 'Test this limit');
+  assert.equal((await shown(page)).figures[3], '$0.08');
+  await page.getByLabel('Budget (USD)').fill('0.5');
+  assert.equal(await page.locator('#run').innerText(), 'Test the 50¢ limit');
+  await context.close();
+});
+
 test('keyboard only: skip link, typed amount, Enter to run, focus lands on the result, Escape closes the menu', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open({ width: 320, height: 640 });
@@ -237,7 +252,7 @@ test('an amount the page cannot read is refused in place, with no request sent',
     ['10.01', /budgets up to \$10\.00/],
   ] as const) {
     await page.getByLabel('Budget (USD)').fill(typed);
-    await page.getByRole('button', { name: 'Run budget check' }).click();
+    await page.locator('#run').click();
     assert.match(await page.locator('#limit-error').innerText(), message);
     assert.equal(await page.getByLabel('Budget (USD)').getAttribute('aria-invalid'), 'true');
   }
@@ -273,14 +288,14 @@ test('slow, failed and throttled responses say what happened, and a retry repeat
     return route.continue();
   });
 
-  await page.getByRole('button', { name: 'Run budget check' }).click();
+  await page.locator('#run').click();
   await page.getByText('Still checking. The server has not answered yet.').waitFor();
   assert.ok(await page.getByRole('button', { name: 'Checking' }).isDisabled());
   await page.getByRole('heading', { name: 'Run 1 result' }).waitFor();
 
   mode = 'error';
   await page.getByLabel('Budget (USD)').fill('0.53');
-  await page.getByRole('button', { name: 'Run budget check' }).click();
+  await page.locator('#run').click();
   await page.getByText('The server reported an error and the check did not finish.').waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Run 1 result' }).count(), 1, 'the earlier result stays on the page');
 
@@ -302,7 +317,7 @@ test('slow, failed and throttled responses say what happened, and a retry repeat
   assert.equal(new Set(keys.slice(1)).size, 1);
 
   mode = 'quota';
-  await page.getByRole('button', { name: 'Run budget check' }).click();
+  await page.locator('#run').click();
   await page.getByText('This session has used all of its sandbox runs.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Try again' }).count(), 0);
   await context.close();
@@ -394,11 +409,11 @@ test('a scenario that cannot load says so and offers a retry that works', async 
   await page.route('**/api/sandbox/scenario', (route) => (fail ? route.abort('connectionfailed') : route.continue()));
   await page.goto(`${app.url}/`);
   await page.getByText('The planned requests could not be loaded.').waitFor();
-  assert.ok(await page.getByRole('button', { name: 'Run budget check' }).isDisabled());
+  assert.ok(await page.locator('#run').isDisabled());
   fail = false;
   await page.getByRole('button', { name: 'Load again' }).click();
   await page.getByText('Planned', { exact: true }).first().waitFor();
-  assert.ok(await page.getByRole('button', { name: 'Run budget check' }).isEnabled());
+  assert.ok(await page.locator('#run').isEnabled());
   await context.close();
 });
 

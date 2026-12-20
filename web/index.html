@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Job budget sandbox: will this job finish within budget?</title>
-    <meta name="description" content="Set a spending limit for a market brief and see which requests go through. Sandbox with simulated prices and no external charges." />
+    <title>Job budget sandbox: will the third call go through?</title>
+    <meta name="description" content="A model and a data lookup share a 50¢ budget and the next call needs 10¢. Change the limit and compare both statements. Sandbox with simulated prices and no external charges." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/assets/app.css" />
     <script src="/assets/shared.js" defer></script>
@@ -16,6 +16,7 @@
       <a class="home" href="/">Job budget</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/review">Owner review</a>
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
@@ -37,8 +38,8 @@
     </div>
     <main id="main">
       <section class="intro">
-        <h1>Will this job finish <em>within budget?</em></h1>
-        <p class="lede">Set a spending limit for a market brief. See which requests go through.</p>
+        <h1>The first two calls cost 43¢. <em>Will the third go through?</em></h1>
+        <p class="lede">A model and a data lookup share a 50¢ budget. The next call needs 10¢. Change the limit and compare both statements.</p>
         <form class="composer" id="composer" novalidate>
           <p class="scenario-name">Prepare a market brief</p>
           <label for="limit">Budget (USD)</label>
@@ -47,7 +48,7 @@
               <span aria-hidden="true">$</span>
               <input id="limit" name="limit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.50" aria-describedby="limit-error sandbox-note" />
             </div>
-            <button class="primary" id="run" type="submit">Run budget check</button>
+            <button class="primary" id="run" type="submit">Test the 50¢ limit</button>
           </div>
           <p class="field-error" id="limit-error" hidden></p>
           <p class="sandbox-note" id="sandbox-note">Sandbox · Simulated prices · No external charges</p>
@@ -80,14 +81,17 @@
           <summary>How the limit works</summary>
           <p>Before each request, the service sets aside the most that request can cost. If that amount is more than what is left, the request is blocked and nothing is sent. Once the provider confirms the real charge, the unused part returns to the budget.</p>
           <p>The limit covers requests routed through this service. A call made with a separate provider key is outside it.</p>
+          <p>Each run here is a separate job with its own limit. Nothing is approved or raised on this page.</p>
         </details>
+        <a href="/review">Keep one job and let the owner decide</a>
       </div>
       <p class="evidence" id="evidence">Checks pending. <a href="/proof">Open the proof page</a></p>
     </main>
     <footer class="site-footer">
       <div class="rules">
         <div class="footer-links">
-          <a href="/">Sandbox</a>
+          <a href="/">Compare limits</a>
+          <a href="/review">Owner review</a>
           <a href="/proof">Proof</a>
           <a href="/status">Status</a>
           <span class="build">Sandbox only. Build <span data-build>not loaded</span></span>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job budget sandbox: one job, one owner decision</title>
+    <meta name="description" content="An agent job stops three cents short of its next call. Play the owner and see what approving or refusing does. Sandbox with simulated prices and no external charges." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script src="/assets/shared.js" defer></script>
+    <script src="/assets/review.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="/">Job budget</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/review" aria-current="page">Owner review</a>
+        <a href="/proof">Proof</a>
+        <a href="/status">Status</a>
+      </nav>
+    </header>
+    <div class="contour">
+      <svg viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true">
+          <polyline class="ridge" points="0,100 150,42 330,86 470,54 720,72 960,50 1110,90 1290,38 1440,94" />
+          <polyline class="ridge" points="0,162 150,107 330,148 470,116 720,134 960,112 1110,152 1290,102 1440,156" />
+          <polyline class="ridge" points="0,224 150,172 330,210 470,178 720,196 960,174 1110,214 1290,166 1440,218" />
+          <polyline class="ridge" points="0,286 150,237 330,272 470,240 720,258 960,236 1110,276 1290,230 1440,280" />
+          <polyline class="ridge" points="0,348 150,302 330,334 470,302 720,320 960,298 1110,338 1290,294 1440,342" />
+          <polyline class="ridge" points="0,410 150,367 330,396 470,364 720,382 960,360 1110,400 1290,358 1440,404" />
+          <polyline class="ridge" points="0,472 150,432 330,458 470,426 720,444 960,422 1110,462 1290,422 1440,466" />
+          <polyline class="ridge" points="0,534 150,497 330,520 470,488 720,506 960,484 1110,524 1290,486 1440,528" />
+          <polyline class="ridge" points="0,596 150,562 330,582 470,550 720,568 960,546 1110,586 1290,550 1440,590" />
+          <polyline class="cut" points="0,300 150,268 330,318 372,318" />
+          <polyline class="cut" points="1068,318 1110,318 1290,262 1440,312" />
+      </svg>
+    </div>
+    <main id="main">
+      <section class="intro">
+        <h1>The first 50¢ are approved. <em>The next 3¢ are your call.</em></h1>
+        <p class="lede">Your agent has used 43¢ of a 50¢ budget. Its next call needs 10¢. See what happens when the owner says yes or no.</p>
+        <form class="composer" id="start" novalidate>
+          <p class="scenario-name">Prepare a market brief</p>
+          <label for="question">Research question</label>
+          <select id="question" name="question" aria-describedby="dataset-note"></select>
+          <p class="field-note" id="dataset-note">Loading the fixture dataset.</p>
+          <label for="output">Acceptable output</label>
+          <select id="output" name="output"></select>
+          <div class="start-row">
+            <button class="primary" id="begin" type="submit" disabled>Try the 3¢ decision</button>
+          </div>
+          <p class="sandbox-note" id="sandbox-note">Sandbox · Simulated prices · No external charges</p>
+          <noscript><p class="sandbox-note">This page needs JavaScript. The same job runs as an automated test with npm test.</p></noscript>
+        </form>
+      </section>
+
+      <section class="frame" aria-labelledby="frame-title">
+        <div class="frame-head">
+          <h2 id="frame-title">One job, start to finish</h2>
+          <span class="mode">Sandbox job</span>
+        </div>
+        <p class="frame-status" id="status" role="status" aria-live="polite">Loading the example.</p>
+        <div class="notice" id="notice" role="alert" hidden></div>
+        <div class="frame-body" id="result"></div>
+      </section>
+
+      <section class="sheet-wrap" id="sheet" aria-labelledby="sheet-title" hidden>
+        <h2 id="sheet-title" tabindex="-1">Statement</h2>
+        <div class="paper" id="paper"></div>
+      </section>
+
+      <div class="help-row">
+        <details>
+          <summary>What the owner decides</summary>
+          <p>The operator can ask for a higher limit. Asking changes nothing. Only the owner can raise the limit, and raising it sends nothing: the blocked request stays blocked, and the operator has to send a new one, which gets a fresh quote and must fit in full.</p>
+          <p>On this page you play both people, inside one disposable sandbox job. In a workspace the server checks the caller's role, and an operator who tries to approve is refused.</p>
+          <p>A higher limit never widens the data policy. A route the policy excludes stays excluded at any budget.</p>
+        </details>
+        <a href="/">Compare two separate jobs at different limits</a>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="rules">
+        <div class="footer-links">
+          <a href="/">Compare limits</a>
+          <a href="/review">Owner review</a>
+          <a href="/proof">Proof</a>
+          <a href="/status">Status</a>
+          <span class="build">Sandbox only. Build <span data-build>not loaded</span></span>
+        </div>
+      </div>
+      <div class="engraving" aria-hidden="true"></div>
+    </footer>
+  </body>
+</html>

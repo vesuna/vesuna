@@ -978,6 +978,106 @@ h3 {
 }
 
 /* Wide: decision beside the ordered requests. */
+/* Owner review: one job, two people. The owner's panel is the only bordered block, so the handover is visible. */
+.composer select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.375rem;
+  padding: 0 0.875rem;
+  background: var(--canvas);
+  color: var(--heading);
+  border: 1px solid var(--boundary);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.composer select:hover {
+  border-color: var(--text);
+}
+
+.field-note {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.start-row {
+  margin-top: 1rem;
+}
+
+h4 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.role {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(139 128 119 / 0.4);
+}
+
+.role > p,
+.owner-review > p {
+  margin-top: 0.5rem;
+}
+
+.owner-review {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--canvas);
+  border: 1px solid var(--heading);
+  border-radius: 8px;
+}
+
+.role .actions,
+.owner-review .actions {
+  margin-top: 1rem;
+}
+
+.routes {
+  margin: 0.5rem 0 0;
+}
+
+.route {
+  padding: 0.75rem 0;
+  border-top: 1px dashed rgb(139 128 119 / 0.4);
+}
+
+.route:first-child {
+  border-top: 0;
+}
+
+.route-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+}
+
+.route-top strong,
+.route-top span {
+  color: var(--heading);
+}
+
+.route-top strong {
+  font-weight: 600;
+}
+
+.route p {
+  font-size: 0.875rem;
+}
+
+.route button {
+  margin-top: 0.625rem;
+}
+
+.paper h4 {
+  margin-top: 1.25rem;
+  color: var(--ink);
+}
+
 @media (min-width: 900px) {
   .site-header {
     min-height: 64px;
@@ -1056,6 +1156,7 @@ h3 {
   }
 
   .composer .primary,
+  .route button,
   .actions > button {
     width: 100%;
   }
