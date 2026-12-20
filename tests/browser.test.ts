@@ -121,6 +121,14 @@ for (const size of WIDTHS) {
 
       // Server: the page shows what the statement route returns for this job.
       await page.locator('#paper table').waitFor();
+      // The statement opens with the ink mark and the name, and the image really loaded.
+      assert.deepEqual(
+        await page.locator('#paper .paper-brand').evaluate((line) => {
+          const mark = line.querySelector('img');
+          return [line.textContent, mark?.getAttribute('src'), (mark?.naturalWidth ?? 0) > 0, line === line.parentElement?.firstElementChild];
+        }),
+        ['Vesuna', '/assets/mark-ink.svg', true, true],
+      );
       // biome-ignore lint/suspicious/noExplicitAny: the statement is read field by field below.
       const statement: any = await page.evaluate(async (job) => (await fetch(`/api/sandbox/jobs/${job}/statement`)).json(), view.job);
       assert.equal(statement.mode, 'sandbox');

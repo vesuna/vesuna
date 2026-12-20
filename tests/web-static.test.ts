@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { publicOrigin } from '../src/api/static.ts';
 import { MARKET_BRIEF } from '../src/fixtures/market-brief.ts';
 import { OWNER_REVIEW } from '../src/fixtures/owner-review.ts';
 import { openDb } from './helpers.ts';
@@ -100,4 +101,57 @@ test('every page carries the one brand name, its mark and its tab icon, and the 
     const svg = await image.text();
     assert.doesNotMatch(svg, /<script|href=|<image|<foreignObject|\son[a-z]+=/i, `${name} holds shapes only`);
   }
+});
+
+test('every page carries link-preview tags, and the preview image is a 1200 by 630 PNG', async () => {
+  const pages = {
+    '/': 'Vesuna · Job budgets for AI agents',
+    '/review': 'Vesuna sandbox: one job, one owner decision',
+    '/proof': 'Proof: Vesuna sandbox',
+    '/status': 'Status: Vesuna sandbox',
+  };
+  for (const [path, title] of Object.entries(pages)) {
+    const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
+    assert.ok(html.includes(`<title>${title}</title>`), path);
+    assert.ok(html.includes(`<meta property="og:title" content="${title}" />`), `${path} preview title matches the page title`);
+    // No public address is configured in tests, so the tags fall back to paths and no placeholder is left behind.
+    assert.ok(html.includes(`<meta property="og:url" content="${path}" />`), path);
+    assert.ok(html.includes('<meta property="og:image" content="/assets/preview.png" />'), path);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image" />'), path);
+    assert.doesNotMatch(html, /\{\{|\}\}/, path);
+    const description = /<meta property="og:description" content="([^"]+)"/.exec(html)?.[1] ?? '';
+    assert.ok(description.length > 40 && description.length <= 200, `${path} description length ${description.length}`);
+  }
+  const image = await fetch(`${app.url}/assets/preview.png`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  const bytes = Buffer.from(await image.arrayBuffer());
+  assert.deepEqual([...bytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'PNG signature survives the response');
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+  assert.ok(bytes.length < 300_000, 'small enough for preview crawlers');
+});
+
+test('a configured public address makes the preview tags absolute, and anything but a bare origin is refused', async () => {
+  const hosted = await startApp(db, { publicOrigin: 'https://vesuna.test' });
+  try {
+    const html = await (await fetch(`${hosted.url}/review`)).text();
+    assert.ok(html.includes('<meta property="og:url" content="https://vesuna.test/review" />'));
+    assert.ok(html.includes('<meta property="og:image" content="https://vesuna.test/assets/preview.png" />'));
+  } finally {
+    await hosted.close();
+  }
+  for (const bad of ['https://vesuna.test/path', 'javascript:alert(1)', 'https://vesuna.test"><script>', 'vesuna.test']) {
+    assert.throws(() => publicOrigin(bad), bad);
+  }
+  assert.equal(publicOrigin('https://vesuna.test/'), 'https://vesuna.test');
+  assert.equal(publicOrigin(undefined), '');
+});
+
+test('the ink mark for the statement is served as a plain one-color SVG', async () => {
+  const image = await fetch(`${app.url}/assets/mark-ink.svg`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/svg+xml');
+  const svg = await image.text();
+  assert.doesNotMatch(svg, /<script|href=|<image|<foreignObject|\son[a-z]+=|gradient/i);
+  assert.deepEqual([...new Set(svg.match(/fill="[^"]+"/g))], ['fill="#100F0E"']);
 });

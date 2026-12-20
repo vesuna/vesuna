@@ -53,6 +53,8 @@ export interface AppOptions {
   evidencePath?: string;
   /** Build of the tree as it is right now. Pages are read from disk per request, so the proof must not use a startup value. */
   currentBuild?: () => string;
+  /** Public address of this deployment, scheme and host only. Link previews need absolute addresses; without it the pages use paths. */
+  publicOrigin?: string;
   limits?: Partial<Limits>;
 }
 
@@ -132,7 +134,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     return { status: 200, json: evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES), headers: { 'cache-control': 'no-store' } };
   };
 
-  const pages = staticRoutes();
+  const pages = staticRoutes(app.publicOrigin);
   const routes: Route[] = [
     ...pages.routes,
     ...sandboxRoutes(app),
@@ -149,7 +151,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     let template = 'unmatched';
 
     const send = (reply: Reply) => {
-      const body = reply.text ?? toJson(reply.json ?? {});
+      const body = reply.bytes ?? reply.text ?? toJson(reply.json ?? {});
       res.writeHead(reply.status, {
         ...SECURITY_HEADERS,
         'cache-control': 'no-store',

@@ -131,6 +131,14 @@ for (const size of [
 
     // The page shows what the server holds for this job.
     await page.locator('#paper table').first().waitFor();
+    // The statement opens with the ink mark and the name, and the image really loaded.
+    assert.deepEqual(
+      await page.locator('#paper .paper-brand').evaluate((line) => {
+        const mark = line.querySelector('img');
+        return [line.textContent, mark?.getAttribute('src'), (mark?.naturalWidth ?? 0) > 0, line === line.parentElement?.firstElementChild];
+      }),
+      ['Vesuna', '/assets/mark-ink.svg', true, true],
+    );
     const statement = await server(page, `/api/sandbox/jobs/${job}/statement`);
     assert.deepEqual([statement.jobId, statement.mode], [job, 'sandbox']);
     assert.deepEqual(

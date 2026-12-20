@@ -42,6 +42,7 @@ const server = createServer(
     schemaVersion,
     secureCookies: process.env.SECURE_COOKIES === '1',
     currentBuild: buildId,
+    publicOrigin: process.env.PUBLIC_ORIGIN,
     evidencePath: process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url)),
     log: (entry) => console.log(JSON.stringify(entry)),
   }),

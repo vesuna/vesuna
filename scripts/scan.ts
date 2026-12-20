@@ -1,6 +1,7 @@
 // Fails when a tracked file holds something that must not be published: a credential, a path from a private machine,
 // a reference to private planning files, or a character the writing rules ban.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const RULES: { name: string; pattern: RegExp; skip?: RegExp }[] = [
@@ -18,6 +19,13 @@ const RULES: { name: string; pattern: RegExp; skip?: RegExp }[] = [
   { name: 'personal mailbox', pattern: /[A-Za-z0-9._%+-]+@(gmail|yahoo|outlook|hotmail|icloud|proton)\.[a-z.]+/i },
 ];
 
+// Binary files cannot be read line by line, so each one is looked at by hand and recorded here by content hash.
+// A changed or new binary is a finding again until it has been reviewed.
+const REVIEWED_BINARIES: Record<string, string> = {
+  // 1200 by 630 link-preview image. Chunks: IHDR, pHYs, IDAT, IEND. No text or location metadata.
+  'web/assets/preview.png': '064a8456a37e5fac2ffe0b7209265fc0f2f5fa96e7af5be81a41b4ecbbca4a9a',
+};
+
 const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
   .toString()
   .split('\0')
@@ -32,7 +40,8 @@ for (const file of files) {
     continue;
   }
   if (text.includes('\0')) {
-    findings.push(`${file}: binary file, review by hand`);
+    const hash = createHash('sha256').update(readFileSync(file)).digest('hex');
+    if (REVIEWED_BINARIES[file] !== hash) findings.push(`${file}: binary file, review by hand`);
     continue;
   }
   const lines = text.split('\n');

@@ -17,23 +17,41 @@ const ASSETS: Record<string, string> = {
   'proof.js': 'text/javascript; charset=utf-8',
   'mark.svg': 'image/svg+xml',
   'favicon.svg': 'image/svg+xml',
+  'mark-ink.svg': 'image/svg+xml',
+  'preview.png': 'image/png',
 };
 
 /** Files are read per request. The set is fixed by the table above, so a path can never reach outside web/. */
-function file(name: string, contentType: string, headers: Record<string, string> = {}): Reply {
-  return { status: 200, text: readFileSync(new URL(name, WEB), 'utf8'), contentType, headers: { 'cache-control': 'no-cache', ...headers } };
+function file(name: string, contentType: string): Reply {
+  const bytes = readFileSync(new URL(name, WEB));
+  return { status: 200, bytes, contentType, headers: { 'cache-control': 'no-cache' } };
 }
 
-const page = (name: string) => file(name, 'text/html; charset=utf-8', { 'content-security-policy': PAGE_CSP });
+/** Link-preview tags need full addresses. The origin comes from configuration only, never from the request. */
+function page(name: string, origin: string): Reply {
+  const text = readFileSync(new URL(name, WEB), 'utf8').replaceAll('{{origin}}', origin);
+  return { status: 200, text, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-cache', 'content-security-policy': PAGE_CSP } };
+}
+
+/** Accepts only a bare http(s) origin, so nothing else can end up inside the page markup. */
+export function publicOrigin(value: string | undefined): string {
+  if (!value) return '';
+  const url = new URL(value);
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== value.replace(/\/$/, '')) {
+    throw new Error('PUBLIC_ORIGIN must be a scheme and host only, for example https://example.com');
+  }
+  return url.origin;
+}
 
 export const wantsHtml = (req: IncomingMessage): boolean => (req.headers.accept ?? '').includes('text/html');
 
-export function staticRoutes(): { routes: Route[]; status: () => Reply } {
+export function staticRoutes(configuredOrigin?: string): { routes: Route[]; status: () => Reply } {
+  const origin = publicOrigin(configuredOrigin);
   const routes = [
-    route('GET', '/', async () => page('index.html')),
-    route('GET', '/review', async () => page('review.html')),
-    route('GET', '/proof', async () => page('proof.html')),
+    route('GET', '/', async () => page('index.html', origin)),
+    route('GET', '/review', async () => page('review.html', origin)),
+    route('GET', '/proof', async () => page('proof.html', origin)),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, async () => file(`assets/${name}`, type))),
   ];
-  return { routes, status: () => page('status.html') };
+  return { routes, status: () => page('status.html', origin) };
 }

@@ -1,6 +1,6 @@
 // The sandbox page. Every figure shown comes from a server response; this file formats and arranges them.
 (() => {
-  const { usd, el, put, utc, getJson, setBuild } = window.JobBudget;
+  const { usd, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
 
   const form = document.getElementById('composer');
   const input = document.getElementById('limit');
@@ -421,6 +421,7 @@
     const cell = (label, text, numeric) => el('td', { 'data-label': label, class: numeric ? 'num' : null, text });
     put(
       paper,
+      paperBrand(),
       el('h3', { text: `Job statement, run ${entry.number}` }),
       el('p', { class: 'paper-mode', text: s.notice ?? `Mode: ${s.mode}` }),
       el(

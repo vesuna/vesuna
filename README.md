@@ -39,7 +39,7 @@ These amounts are a sandbox illustration with simulated prices. They are not rea
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, `PUBLIC_ORIGIN` to the public address so link previews get absolute addresses, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
 
 ## Checks
 

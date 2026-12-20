@@ -1,7 +1,7 @@
 // The owner-review page: one sandbox job that is blocked, decided on and continued. Every figure and every
 // available action comes from the server's view of that job; this file arranges them and sends the choices back.
 (() => {
-  const { usd, cents, el, put, utc, getJson, setBuild } = window.JobBudget;
+  const { usd, cents, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
 
   const form = document.getElementById('start');
   const question = document.getElementById('question');
@@ -554,6 +554,7 @@
     const cell = (label, text, numeric) => el('td', { 'data-label': label, class: numeric ? 'num' : null, text });
     put(
       paper,
+      paperBrand(),
       el('h3', { text: 'Job statement' }),
       el('p', { class: 'paper-mode', text: s.notice ?? `Mode: ${s.mode}` }),
       el(

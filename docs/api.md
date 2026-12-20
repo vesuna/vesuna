@@ -148,7 +148,7 @@ Query: `format=json` or `format=csv`. Itemized by operation with a reconciliatio
 
 ## Pages
 
-`GET /`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of eight files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
+`GET /`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of ten files, among them the link-preview image and the ink mark used on the statement. Each page carries Open Graph and card tags; set `PUBLIC_ORIGIN` to a bare origin such as `https://example.com` to make their addresses absolute, otherwise they are paths. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 

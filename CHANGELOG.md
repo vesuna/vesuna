@@ -6,6 +6,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- Link-preview tags on every page with a 1200 by 630 image, and the ink mark with the name at the top of the on-screen and printed statement. `PUBLIC_ORIGIN` makes the preview addresses absolute.
 - The name Vesuna on every page, with the Trine mark and a tab icon served from the app. Technical identifiers are unchanged.
 - Owner-review sandbox at `/review`: one job that is blocked three cents short, a limit request, a simulated owner decision and a continuation with a fresh quote, all under one job ID. Covers approval, refusal, a lapsed request, a stale approval, a simulated price change and stopping the job.
 - Route choice on the same job, from labeled fixtures: routes are filtered by the job's data policy, the chosen output and the balance, and the page says when no route is eligible.

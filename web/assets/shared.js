@@ -42,6 +42,11 @@
     node.replaceChildren(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   }
 
+  /** Brand line at the top of the paper statement. The ink mark is an image, so it also prints. */
+  function paperBrand() {
+    return el('p', { class: 'paper-brand' }, el('img', { src: '/assets/mark-ink.svg', alt: '', width: '28', height: '28' }), el('span', { text: 'Vesuna' }));
+  }
+
   function utc(iso) {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return 'unknown';
@@ -87,5 +92,5 @@
     } else engraving.classList.add('shown');
   }
 
-  window.JobBudget = { usd, cents, el, put, utc, getJson, setBuild };
+  window.JobBudget = { usd, cents, el, put, utc, getJson, setBuild, paperBrand };
 })();

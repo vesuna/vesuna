@@ -18,6 +18,8 @@ export interface Reply {
   status: number;
   json?: unknown;
   text?: string;
+  /** Binary body, for the few image files. */
+  bytes?: Uint8Array;
   contentType?: string;
   headers?: Record<string, string | string[]>;
 }

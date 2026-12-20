@@ -20,6 +20,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 
 ## Known gaps in what is built
 
+- Link previews have only been checked locally: the tags and the image are served, but no platform has fetched them because nothing is hosted. Without `PUBLIC_ORIGIN` the tags hold paths, which most platforms will not resolve. The preview image shows the mark and the name only.
 - The name Vesuna is the owner's choice for this build. No trademark search, domain registration or account registration stands behind it, and an unrelated npm package already uses the name. The package here stays `job-budget` and is not published.
 - `POST /v1/jobs` is not idempotent. A retried call creates a second job.
 - There is no HTTP route to cancel a job or to resolve a hold the provider has no record of. A reservation that was never dispatched is released automatically after two minutes; a dispatched request with no provider record stays on hold.
