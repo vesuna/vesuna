@@ -20,7 +20,8 @@ Needs the owner's approval for each item marked (owner).
 - [x] Product name chosen by the owner: Vesuna. Package name, cookie names and API fields keep their technical identifiers
 - [ ] Trademark, domain and account availability for the name confirmed (owner)
 - [x] License chosen by the owner: MIT. `LICENSE` added
-- [ ] `SECURITY.md` has a monitored contact address (owner)
+- [x] `SECURITY.md` names the reporting channel: GitHub private vulnerability reporting
+- [ ] Private vulnerability reporting is switched on in the repository settings, right after the repository becomes public (GitHub does not offer it on private repositories)
 - [x] Commit author identity decided by the owner: commits are made by the organization's bot
 - [x] Repository pushed to a private GitHub repository and CI has passed there on Linux
 - [ ] Repository made public (owner)

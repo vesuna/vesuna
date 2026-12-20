@@ -6,7 +6,11 @@ This is a local sandbox. It holds no real money, no real provider credentials an
 
 ## Reporting a problem
 
-This repository is not published yet and has no public contact address. A monitored address must be added here before publication. Until then, report problems directly to the repository owner.
+Report privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. The report goes to the maintainers only and stays private until a fix is ready. There is no security email address.
+
+Do not open a public issue for a security problem.
+
+GitHub offers private reporting on public repositories only. While this repository is private, report problems directly to the repository owner.
 
 When you report, include the commit, the steps, and what you expected. Do not include real credentials or client documents.
 
