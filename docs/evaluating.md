@@ -54,4 +54,4 @@ Design reasoning is in [decisions](decisions). The threat model lists each contr
 
 ## Known weak points
 
-Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that nothing has run on a host, CI has never executed, the commit history uses a placeholder author, rate limits are per process, and live charges are computed rather than read from an invoice.
+Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that nothing has run on a host, the history was written by one author and pushed by a bot in one day, rate limits are per process, and live charges are computed rather than read from an invoice.

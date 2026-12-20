@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing has been deployed.** This page describes how a staging server is meant to be run, from files in this repository that have not yet been exercised: the container image has never been built, because the machine this was written on has no container runtime, and the compose file has never been started. Treat the first run as a test of this page.
+**Nothing has been deployed.** This page describes how a staging server is meant to be run. The container image builds in CI and starts far enough to refuse a missing database; it has never served a request, and the compose file has never been started. Treat the first run as a test of this page.
 
 ## Shape
 
@@ -68,4 +68,4 @@ A production server needs everything staging needs, plus decisions that have not
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request: dependency audit, lint, repository scan, type check, the replay at two limits, the full suite with evidence, and a build of the container image without pushing it. It has never run, because the repository has not been pushed anywhere. There is no deploy workflow: deploying needs a host, and none is chosen.
+`.github/workflows/ci.yml` runs on every push and pull request: dependency audit, lint, repository scan, type check, the replay at two limits, the full suite with evidence, and a build of the container image without pushing it. Its first run, on the commit that added the license, passed on Linux. There is no deploy workflow: deploying needs a host, and none is chosen.

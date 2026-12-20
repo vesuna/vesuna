@@ -5,7 +5,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 ## Not built
 
 - No live call has been made. A live adapter exists and is tested against a local stand-in only. No real key has been used and no charge has been compared with an invoice. By default every provider is an in-process test double with fixed, simulated prices.
-- No hosted deployment. Nothing has run outside a developer machine. The container image has never been built and the compose file has never been started.
+- No hosted deployment. Nothing has run outside a developer machine. The container image has only been built in CI, where it starts and exits for lack of a database. The compose file has never been started.
 - No customers, no pilot, no measured saving.
 - No external review score of any kind.
 - No sign-up and no login. Workspaces and tokens are created by an operator with a command on the server.
@@ -41,7 +41,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - The `/review` page remembers its job per browser tab. A new tab starts without it, although the session can still reach the job.
 - A limit request that lapses unanswered is shown as lapsed on `/review` but stays `pending` in the exported statement until someone tries to decide it.
 - The page names STIX Two Text and Inter but ships no font files, so most machines show Georgia and the system sans.
-- The disposable database supports macOS on Apple silicon and Linux x64. Only macOS has been run. The CI workflow has never executed.
+- The disposable database supports macOS on Apple silicon and Linux x64. macOS has been run by hand and Linux x64 only in CI.
 - The evidence file records pass, fail and skip per test. It does not record the trial count of the race test or a per-case log link.
 - Evidence is kept for the latest run only. There is no history of earlier runs.
 - The browser tests need an installed Google Chrome.

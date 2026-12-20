@@ -21,8 +21,9 @@ Needs the owner's approval for each item marked (owner).
 - [ ] Trademark, domain and account availability for the name confirmed (owner)
 - [x] License chosen by the owner: MIT. `LICENSE` added
 - [ ] `SECURITY.md` has a monitored contact address (owner)
-- [ ] Commit author identity decided (owner). The local history uses a placeholder identity
-- [ ] Repository published (owner) and CI has passed there, including on Linux
+- [x] Commit author identity decided by the owner: commits are made by the organization's bot
+- [x] Repository pushed to a private GitHub repository and CI has passed there on Linux
+- [ ] Repository made public (owner)
 - [ ] Hosting chosen (owner)
 - [ ] Container image built and the staging compose file started once, following `docs/deployment.md`
 - [ ] TLS, `Secure` cookies, `PUBLIC_ORIGIN` and `TRUSTED_PROXY_HOPS` set and checked on the host
