@@ -102,6 +102,8 @@ available = approved limit - confirmed charges - open reservations
 
 A blocked request has no cost in the ledger. Its quoted maximum is a ceiling on one request, so it is never added to a total and never described as money saved.
 
+Reviewing the code? Start with [docs/evaluating.md](docs/evaluating.md).
+
 More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API](docs/api.md), [threat model](docs/threat-model.md), [limitations](docs/limitations.md), [design decisions](docs/decisions), [configuration](docs/configuration.md), [deployment](docs/deployment.md), [live provider](docs/live-provider.md), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
 
 ## Layout
