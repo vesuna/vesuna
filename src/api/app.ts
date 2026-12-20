@@ -1,0 +1,159 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type pg from 'pg';
+import type { Registry } from '../adapters/registry.ts';
+import { LedgerError } from '../core/errors.ts';
+import { toJson } from '../core/export.ts';
+import { type Context, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
+import { sandboxRoutes } from './sandbox.ts';
+import { v1Routes } from './v1.ts';
+
+export interface Limits {
+  sessionTtlMs: number;
+  sessionsPerMinute: number;
+  sandboxRequestsPerMinute: number;
+  sandboxRunsPerSession: number;
+  sandboxMaxLimitMicros: bigint;
+  v1RequestsPerMinute: number;
+}
+
+const DEFAULT_LIMITS: Limits = {
+  sessionTtlMs: 2 * 60 * 60_000,
+  sessionsPerMinute: 20,
+  sandboxRequestsPerMinute: 60,
+  sandboxRunsPerSession: 50,
+  sandboxMaxLimitMicros: 10_000_000n,
+  v1RequestsPerMinute: 240,
+};
+
+export interface RequestLogEntry {
+  requestId: string;
+  method: string;
+  /** Route template, not the raw path, so identifiers and query strings stay out of the log line. */
+  route: string;
+  status: number;
+  durationMs: number;
+  [field: string]: unknown;
+}
+
+export interface AppOptions {
+  db: pg.Pool;
+  registry: Registry;
+  build: string;
+  schemaVersion: number;
+  clock?: () => Date;
+  log?: (entry: RequestLogEntry) => void;
+  secureCookies?: boolean;
+  allowedOrigins?: string[];
+  limits?: Partial<Limits>;
+}
+
+export interface AppState extends Omit<AppOptions, 'limits' | 'clock' | 'log'> {
+  limits: Limits;
+  limiter: RateLimiter;
+}
+
+const MANIFEST = JSON.parse(readFileSync(new URL('../../release-manifest.json', import.meta.url), 'utf8'));
+
+const STATUS_LIMITATIONS = [
+  'Sandbox only. Prices are simulated and every provider is an in-process test double.',
+  'No live provider integration has been tested.',
+  'The limit covers requests routed through this service. Calls made with a separate provider key are outside it.',
+  'Local-only processing is not available. Jobs under a local-only policy are blocked.',
+  'Rate limits are per process and reset on restart.',
+];
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  'cross-origin-resource-policy': 'same-origin',
+};
+
+const LEDGER_STATUS = { validation: 400, conflict: 409, not_found: 404, forbidden: 403 } as const;
+
+function failure(error: unknown): { reply: Reply; unexpected: boolean } {
+  if (error instanceof HttpError) {
+    return { reply: { status: error.status, json: { error: { code: error.code, message: error.message } }, headers: error.headers }, unexpected: false };
+  }
+  if (error instanceof LedgerError) {
+    // Ledger messages are written for callers and never include stored data.
+    return { reply: { status: LEDGER_STATUS[error.kind], json: { error: { code: error.reason, message: error.message } } }, unexpected: false };
+  }
+  return { reply: { status: 500, json: { error: { code: 'internal_error', message: 'Something went wrong on the server.' } } }, unexpected: true };
+}
+
+export function createApp(options: AppOptions): (req: IncomingMessage, res: ServerResponse) => void {
+  const { limits, clock = () => new Date(), log = () => {}, ...rest } = options;
+  const app: AppState = { ...rest, limits: { ...DEFAULT_LIMITS, ...limits }, limiter: new RateLimiter() };
+
+  const status = async (ctx: Context): Promise<Reply> => {
+    const database = await app.db.query('SELECT 1').then(
+      () => 'ok',
+      () => 'unavailable',
+    );
+    return {
+      status: database === 'ok' ? 200 : 503,
+      json: {
+        mode: 'sandbox',
+        build: app.build,
+        schemaVersion: app.schemaVersion,
+        checkedAt: ctx.now.toISOString(),
+        database,
+        capabilities: MANIFEST.capabilities,
+        testedLiveIntegrations: [],
+        providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
+        limitations: STATUS_LIMITATIONS,
+      },
+      headers: { 'cache-control': 'no-store' },
+    };
+  };
+
+  // The evidence pipeline is not built yet, so this reports that and nothing else. No totals, no badges.
+  const proof = async (): Promise<Reply> => ({
+    status: 200,
+    json: { status: 'pending', message: 'Checks pending', build: app.build, runs: [] },
+    headers: { 'cache-control': 'no-store' },
+  });
+
+  const routes: Route[] = [...sandboxRoutes(app), ...v1Routes(app), route('GET', '/status', status), route('GET', '/api/proof', proof)];
+
+  return (req, res) => {
+    const started = performance.now();
+    const requestId = randomUUID();
+    const notes: Record<string, unknown> = {};
+    const url = new URL(req.url ?? '/', 'http://local');
+    let template = 'unmatched';
+
+    const send = (reply: Reply) => {
+      const body = reply.text ?? toJson(reply.json ?? {});
+      res.writeHead(reply.status, {
+        ...SECURITY_HEADERS,
+        'cache-control': 'no-store',
+        'content-type': reply.contentType ?? 'application/json; charset=utf-8',
+        'x-request-id': requestId,
+        ...reply.headers,
+      });
+      res.end(body);
+      log({ requestId, method: req.method ?? '', route: template, status: reply.status, durationMs: Math.round(performance.now() - started), ...notes });
+    };
+
+    const run = async (): Promise<Reply> => {
+      const onPath = routes.filter((r) => r.pattern.test(url.pathname));
+      if (onPath.length === 0) throw new HttpError(404, 'not_found', 'No such route.');
+      const matched = onPath.find((r) => r.method === req.method);
+      if (!matched) throw new HttpError(405, 'method_not_allowed', 'Method not allowed.', { allow: onPath.map((r) => r.method).join(', ') });
+      template = matched.template;
+      const params = { ...matched.pattern.exec(url.pathname)!.groups };
+      return matched.handler({ req, url, params, now: clock(), ip: req.socket.remoteAddress ?? 'unknown', note: (fields) => Object.assign(notes, fields) });
+    };
+
+    run().then(send, (error) => {
+      const { reply, unexpected } = failure(error);
+      if (unexpected) notes.error = error instanceof Error ? error.name : 'unknown';
+      else notes.code = (reply.json as { error: { code: string } }).error.code;
+      send(reply);
+    });
+  };
+}

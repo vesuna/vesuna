@@ -1,0 +1,58 @@
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { sandboxRegistry } from '../adapters/registry.ts';
+import { connect, migrate } from '../ledger/db.ts';
+import { reconcileOnce } from '../worker/reconciler.ts';
+import { createApp } from './app.ts';
+import { purgeExpiredSandbox } from './sandbox.ts';
+
+function buildId(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'uncommitted';
+  }
+}
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  console.error('DATABASE_URL is not set. Use "npm run dev", which starts a disposable local database first.');
+  process.exit(2);
+}
+
+const db = connect(databaseUrl);
+const schemaVersion = await migrate(db);
+const registry = sandboxRegistry();
+const port = Number(process.env.PORT ?? 8787);
+// Loopback unless told otherwise. Binding wider is a deployment decision, not a default.
+const host = process.env.HOST ?? '127.0.0.1';
+
+const server = createServer(
+  createApp({
+    db,
+    registry,
+    build: buildId(),
+    schemaVersion,
+    secureCookies: process.env.SECURE_COOKIES === '1',
+    log: (entry) => console.log(JSON.stringify(entry)),
+  }),
+);
+server.requestTimeout = 15_000;
+server.headersTimeout = 10_000;
+
+const housekeeping = setInterval(() => {
+  Promise.all([reconcileOnce(db, registry), purgeExpiredSandbox({ db })]).catch((error) =>
+    console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
+  );
+}, 30_000);
+
+server.listen(port, host, () => console.log(JSON.stringify({ listening: `http://${host}:${port}`, mode: 'sandbox' })));
+
+const shutdown = () => {
+  clearInterval(housekeeping);
+  server.close(() => db.end());
+};
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

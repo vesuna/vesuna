@@ -1,0 +1,220 @@
+import { buildExport, exportToCsv, publicReason } from '../core/export.ts';
+import { CURRENCY, parseMicros } from '../core/money.ts';
+import type { Operation } from '../core/types.ts';
+import { createJob, decideAmendment, getOperation, getStatement, requestAmendment, tableBalance } from '../ledger/ledger.ts';
+import { POLICIES } from '../policies.ts';
+import { reconcile, runOperation } from '../runner.ts';
+import type { AppState } from './app.ts';
+import { authenticate, type Caller, sha256 } from './auth.ts';
+import { type Context, format, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
+
+const PRIVATE = { 'cache-control': 'private, no-store' };
+
+async function caller(app: AppState, ctx: Context): Promise<Caller> {
+  const who = await authenticate(app.db, ctx.req);
+  app.limiter.take(`v1:${who.tokenId}`, app.limits.v1RequestsPerMinute, 60_000, ctx.now);
+  ctx.note({ workspaceId: who.workspaceId });
+  return who;
+}
+
+function provider(app: AppState, name: string) {
+  const registered = app.registry.get(name);
+  if (!registered) throw new HttpError(422, 'provider_unknown', 'Unknown provider. Providers are chosen by registered name, never by URL.');
+  return registered;
+}
+
+async function operationView(app: AppState, who: Caller, jobId: string, operation: Operation, extra: Record<string, unknown> = {}) {
+  const balance = await tableBalance(app.db, who, jobId);
+  const registered = app.registry.get(operation.provider);
+  return {
+    operationId: operation.id,
+    decision: operation.state === 'denied' ? 'blocked' : 'allowed',
+    state: operation.state,
+    reason: publicReason(operation.reason),
+    maximumMicros: operation.quoteMaxMicros,
+    confirmedMicros: operation.confirmedMicros,
+    heldMicros: ['reserved', 'dispatching', 'unknown'].includes(operation.state) ? operation.reservedMicros : 0n,
+    releasedMicros: operation.releasedMicros,
+    balance: { confirmedMicros: balance.confirmed, heldMicros: balance.held, availableMicros: balance.available },
+    destination: { provider: operation.provider, kind: registered?.kind ?? null, description: registered?.destination ?? null },
+    policyVersion: operation.policyVersion,
+    ...extra,
+  };
+}
+
+async function postJob(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), {
+    policyId: 'string',
+    clientRef: 'string',
+    limitMicros: 'string',
+    clientFeeMicros: 'string?',
+    deadline: 'string?',
+  });
+  const policy = Object.hasOwn(POLICIES, body.policyId) ? POLICIES[body.policyId]! : null;
+  if (!policy) throw new HttpError(422, 'policy_unknown', 'Unknown policy.');
+  const limitMicros = parseMicros(body.limitMicros);
+  if (limitMicros > policy.maxLimitMicros) throw new HttpError(422, 'limit_above_policy_maximum', 'The limit is above what this policy allows.');
+  const deadline = body.deadline === undefined ? null : new Date(body.deadline);
+  if (deadline && Number.isNaN(deadline.getTime())) throw new HttpError(400, 'field_invalid', 'deadline must be an ISO 8601 date.');
+
+  const job = await createJob(
+    app.db,
+    who,
+    {
+      clientRef: body.clientRef,
+      currency: CURRENCY,
+      limitMicros,
+      approvedProviders: policy.approvedProviders,
+      allowedTools: policy.allowedTools,
+      dataClass: policy.dataClass,
+      deadline,
+      clientFeeMicros: body.clientFeeMicros === undefined ? null : parseMicros(body.clientFeeMicros),
+      policyId: policy.id,
+    },
+    ctx.now,
+  );
+  ctx.note({ jobId: job.id });
+  return {
+    status: 201,
+    json: {
+      jobId: job.id,
+      mode: job.mode,
+      policyId: job.policyId,
+      policyVersion: job.policyVersion,
+      status: job.status,
+      currency: job.currency,
+      budget: { limitMicros: job.limitMicros, confirmedMicros: 0n, heldMicros: 0n, availableMicros: job.limitMicros },
+    },
+    headers: PRIVATE,
+  };
+}
+
+async function postOperation(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const key = idempotencyKey(ctx.req);
+  const body = shape(await readJson(ctx.req), { provider: 'string', tool: 'string', label: 'string' });
+  const registered = provider(app, body.provider);
+  const quote = await registered.adapter.quote(body.tool, ctx.now);
+  if (!quote) throw new HttpError(422, 'tool_unknown', 'This provider does not offer that tool.');
+
+  const result = await runOperation(
+    app.db,
+    who,
+    ctx.params.jobId!,
+    {
+      clientKey: key,
+      label: body.label,
+      provider: body.provider,
+      tool: body.tool,
+      currency: CURRENCY,
+      maxMicros: quote.maxMicros,
+      quoteExpiresAt: quote.expiresAt,
+      // The quote is fetched again on a retry, so the retry is matched on what the caller sent.
+      fingerprint: sha256(JSON.stringify([body.provider, body.tool, body.label])),
+    },
+    registered.adapter,
+    () => ctx.now,
+  );
+
+  const view = await operationView(app, who, ctx.params.jobId!, result.operation, { outcome: result.outcome });
+  ctx.note({ jobId: ctx.params.jobId, operationId: view.operationId, decision: view.decision, state: view.state });
+  return { status: 200, json: view, headers: PRIVATE };
+}
+
+/** Asks the provider what happened to a request whose reply was lost. Safe to call any number of times. */
+async function postReconcile(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const operation = await getOperation(app.db, who, ctx.params.jobId!, ctx.params.operationId!);
+  const registered = app.registry.get(operation.provider);
+  const current = registered && operation.state === 'unknown' ? await reconcile(app.db, who, operation, registered.adapter, () => ctx.now) : operation;
+  const view = await operationView(app, who, ctx.params.jobId!, current);
+  ctx.note({ jobId: ctx.params.jobId, operationId: view.operationId, state: view.state });
+  return { status: 200, json: view, headers: PRIVATE };
+}
+
+async function postAmendment(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), { limitMicros: 'string', expiresInSeconds: 'integer?' });
+  const seconds = body.expiresInSeconds ?? 3600;
+  if (seconds < 60 || seconds > 86_400) throw new HttpError(400, 'field_invalid', 'expiresInSeconds must be between 60 and 86400.');
+  const amendment = await requestAmendment(
+    app.db,
+    who,
+    ctx.params.jobId!,
+    {
+      limitMicros: parseMicros(body.limitMicros),
+      expiresAt: new Date(ctx.now.getTime() + seconds * 1000),
+    },
+    ctx.now,
+  );
+  ctx.note({ jobId: ctx.params.jobId });
+  return {
+    status: 201,
+    json: {
+      amendmentId: amendment.id,
+      state: amendment.state,
+      requestedLimitMicros: amendment.requestedLimitMicros,
+      policyVersion: amendment.policyVersion,
+      expiresAt: amendment.expiresAt.toISOString(),
+    },
+    headers: PRIVATE,
+  };
+}
+
+async function postApproval(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), { amendmentId: 'string', decision: 'string', expectedPolicyVersion: 'integer' });
+  if (body.decision !== 'approve' && body.decision !== 'reject') throw new HttpError(400, 'field_invalid', 'decision must be approve or reject.');
+  const result = await decideAmendment(
+    app.db,
+    who,
+    body.amendmentId,
+    {
+      approve: body.decision === 'approve',
+      expectedPolicyVersion: body.expectedPolicyVersion,
+      jobId: ctx.params.jobId!,
+    },
+    ctx.now,
+  );
+  ctx.note({ jobId: ctx.params.jobId, applied: result.applied });
+  return {
+    status: 200,
+    json: {
+      amendmentId: result.amendment.id,
+      state: result.amendment.state,
+      applied: result.applied,
+      policyVersion: result.job.policyVersion,
+      limitMicros: result.job.limitMicros,
+    },
+    headers: PRIVATE,
+  };
+}
+
+async function getJobStatement(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const kind = format(ctx.url);
+  const statement = await getStatement(app.db, who, ctx.params.jobId!);
+  const data = buildExport(statement, { generatedAt: ctx.now, build: app.build, schemaVersion: app.schemaVersion });
+  ctx.note({ jobId: data.jobId, format: kind });
+  if (kind === 'csv') {
+    return {
+      status: 200,
+      text: exportToCsv(data),
+      contentType: 'text/csv; charset=utf-8',
+      headers: { ...PRIVATE, 'content-disposition': `attachment; filename="statement-${data.jobId}.csv"` },
+    };
+  }
+  return { status: 200, json: data, headers: PRIVATE };
+}
+
+export function v1Routes(app: AppState): Route[] {
+  return [
+    route('POST', '/v1/jobs', (ctx) => postJob(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/operations', (ctx) => postOperation(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/operations/:operationId/reconcile', (ctx) => postReconcile(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/amendments', (ctx) => postAmendment(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/approvals', (ctx) => postApproval(app, ctx)),
+    route('GET', '/v1/jobs/:jobId/statement', (ctx) => getJobStatement(app, ctx)),
+  ];
+}
