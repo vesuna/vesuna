@@ -3,7 +3,7 @@ import test from 'node:test';
 import { openDb } from './helpers.ts';
 import { key, startApp, team } from './http-helpers.ts';
 
-test('three cents on the same job require owner approval and a fresh operation', async (t) => {
+test('C25 three cents on the same job require owner approval and a fresh operation', async (t) => {
   const db = openDb();
   const app = await startApp(db);
   t.after(async () => {

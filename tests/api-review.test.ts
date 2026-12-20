@@ -38,7 +38,7 @@ async function waitingForOwner(v: Visitor, outputId = 'table') {
 const decide = (v: Visitor, view: Answer, requestId: string, decision: string, expectedPolicyVersion: number) =>
   v.post(`${base(view)}/decisions`, { requestId, decision, expectedPolicyVersion });
 
-test('the job stops at its third call: two calls sent, the third refused, three cents short', async () => {
+test('C25 the job stops at its third call: two calls sent, the third refused, three cents short', async () => {
   const v = await visitor();
   const started = await v.review();
   assert.equal(started.status, 201);
@@ -60,7 +60,7 @@ test('the job stops at its third call: two calls sent, the third refused, three 
   assert.equal(j.result, null);
 });
 
-test('approval on the same job: asking and approving send nothing, a fresh key sends the follow-up once', async () => {
+test('C26 approval on the same job: asking and approving send nothing, a fresh key sends the follow-up once', async () => {
   const v = await visitor();
   const { started, asked, request } = await waitingForOwner(v);
   const jobId = started.json.jobId;
@@ -124,7 +124,7 @@ test('approval on the same job: asking and approving send nothing, a fresh key s
   for (const row of csv.slice(1)) assert.equal(row.split(',')[1], 'sandbox');
 });
 
-test('refusal on the same job: the limit stays, nothing is sent, and the refused request cannot be approved later', async () => {
+test('C27 refusal on the same job: the limit stays, nothing is sent, and the refused request cannot be approved later', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   const kept = await decide(v, started, request.requestId, 'reject', 1);
@@ -158,7 +158,7 @@ test('refusal on the same job: the limit stays, nothing is sent, and the refused
   );
 });
 
-test('a request the owner never answers lapses and leaves the limit alone', async () => {
+test('C28 a request the owner never answers lapses and leaves the limit alone', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   const now = app.time.now;
@@ -180,7 +180,7 @@ test('a request the owner never answers lapses and leaves the limit alone', asyn
   }
 });
 
-test('a changed price is refused under the new limit, a stale approval is rejected, and the old key stays blocked', async () => {
+test('C29 a changed price is refused under the new limit, a stale approval is rejected, and the old key stays blocked', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   await decide(v, started, request.requestId, 'approve', 1);
@@ -227,7 +227,7 @@ test('a changed price is refused under the new limit, a stale approval is reject
   ]);
 });
 
-test('route choice: a lower-cost route that fits is offered, sent once, and the limit is never touched', async () => {
+test('C31 route choice: a lower-cost route that fits is offered, sent once, and the limit is never touched', async () => {
   const v = await visitor();
   const started = await v.review('short-answer');
   assert.deepEqual(
@@ -254,7 +254,7 @@ test('route choice: a lower-cost route that fits is offered, sent once, and the 
   assert.deepEqual([done.json.requests, done.json.limitHistory], [[], []]);
 });
 
-test('route choice: no eligible route when none fits, and a higher limit never opens a route the policy excludes', async () => {
+test('C32 route choice: no eligible route when none fits, and a higher limit never opens a route the policy excludes', async () => {
   const v = await visitor();
   const started = await v.review('table');
   assert.deepEqual(
@@ -285,7 +285,7 @@ async function modelCallsTo(provider: string, jobId: string): Promise<number> {
   return (await db.query('SELECT COUNT(*)::int AS n FROM operations WHERE job_id = $1 AND provider = $2', [jobId, provider])).rows[0].n;
 }
 
-test('the operator can stop the job: it is canceled, nothing more can be sent, and the statement says why', async () => {
+test('C33 the operator can stop the job: it is canceled, nothing more can be sent, and the statement says why', async () => {
   const v = await visitor();
   const started = await v.review('short-answer');
   const stopped = await v.post(`${base(started)}/stop`, {});
@@ -297,7 +297,7 @@ test('the operator can stop the job: it is canceled, nothing more can be sent, a
   assert.deepEqual([s.status, s.statusReason, s.totals.confirmedMicros], ['canceled', 'stopped_by_operator', '430000']);
 });
 
-test('asking twice is one request, and starting twice with one key is one job', async () => {
+test('C26 asking twice is one request, and starting twice with one key is one job', async () => {
   const v = await visitor();
   const startKey = key();
   const [a, b] = await Promise.all([v.review('table', startKey), v.review('table', startKey)]);
@@ -319,7 +319,7 @@ test('asking twice is one request, and starting twice with one key is one job', 
   assert.equal((await v.get(base(started))).json.totalDispatches, 2);
 });
 
-test('role isolation: the visitor never holds a token or picks a role, and no one else can reach the job', async () => {
+test('C30 role isolation: the visitor never holds a token or picks a role, and no one else can reach the job', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   const jobId = started.json.jobId;
@@ -375,7 +375,7 @@ test('role isolation: the visitor never holds a token or picks a role, and no on
   );
 });
 
-test('the ledger, not the route, enforces the owner role on the sandbox job', async () => {
+test('C30 the ledger, not the route, enforces the owner role on the sandbox job', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   const { decideAmendment } = await import('../src/ledger/ledger.ts');

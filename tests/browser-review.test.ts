@@ -80,9 +80,12 @@ async function saved(page: Page, label: string): Promise<string> {
 
 for (const size of [
   { width: 1440, height: 960 },
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 },
   { width: 320, height: 640 },
 ]) {
-  test(`owner review at ${size.width}x${size.height}: block, ask, approve and continue on one job, with the statement and both exports for that job`, async (t) => {
+  test(`C34 owner review at ${size.width}x${size.height}: block, ask, approve and continue on one job, with the statement and both exports for that job`, async (t) => {
     if (!browser) return t.skip(unavailable);
     const { context, page, errors, requests } = await open(size.width, size.height);
     assert.equal(await page.locator('h1').innerText(), 'The first 50¢ are approved. The next 3¢ are your call.');
@@ -167,7 +170,7 @@ for (const size of [
   });
 }
 
-test('owner review in the browser: a refusal keeps the 50¢ limit and sends nothing, and the operator can then stop the job', async (t) => {
+test('C34 owner review in the browser: a refusal keeps the 50¢ limit and sends nothing, and the operator can then stop the job', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open();
   const job = await start(page);
@@ -192,7 +195,7 @@ test('owner review in the browser: a refusal keeps the 50¢ limit and sends noth
   await context.close();
 });
 
-test('route choice in the browser: no eligible route for a table, and a lower-cost route finishes the job without touching the limit', async (t) => {
+test('C34 route choice in the browser: no eligible route for a table, and a lower-cost route finishes the job without touching the limit', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open(390, 844);
   await start(page, 'Table with the rows it used');
@@ -232,7 +235,7 @@ test('route choice in the browser: no eligible route for a table, and a lower-co
   await second.context.close();
 });
 
-test('owner review in the browser: a lost reply is retried as the same request, and a job that moved on is shown as it is', async (t) => {
+test('C34 owner review in the browser: a lost reply is retried as the same request, and a job that moved on is shown as it is', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
   const job = await start(page);

@@ -47,7 +47,7 @@ It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST`
 npm run check
 ```
 
-Runs lint, a scan for secrets and private paths, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the 24 acceptance cases in [evidence/cases.json](evidence/cases.json).
+Runs lint, a scan for secrets and private paths, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the 34 acceptance cases in [evidence/cases.json](evidence/cases.json).
 
 The browser tests drive an installed Google Chrome. Without Chrome they are skipped and reported as skipped.
 
@@ -57,7 +57,7 @@ The browser tests drive an installed Google Chrome. Without Chrome they are skip
 npm run evidence
 ```
 
-Runs the suite once more and writes `artifacts/evidence/latest.json` and `latest.md`: one row per test and one result per acceptance case, with the commit they ran on. It needs Chrome and fails without it. The command exits non-zero unless all 24 cases passed.
+Runs the suite once more and writes `artifacts/evidence/latest.json` and `latest.md`: one row per test and one result per acceptance case, with the commit they ran on. It needs Chrome and fails without it. The command exits non-zero unless all 34 cases passed.
 
 `/proof` reads that file. It shows a pass only when the file is for the exact commit the server is running, the working tree is clean now and was clean during the run, every case has exactly one row that matches its test rows, and nothing failed or was skipped. The server checks its own commit and tree on each request, and works out the case results again from the test rows. Otherwise it says pending, stale, incomplete, failed or invalid, and lists why. The file is not committed, because committing it would change the commit it describes. CI uploads it as a build artifact.
 

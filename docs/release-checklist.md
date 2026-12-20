@@ -5,7 +5,7 @@ Three gates. A box is ticked only from an observed result, with the commit it wa
 ## Local candidate
 
 - [ ] `npm ci && npm run check` passes from a clean clone with zero skipped tests
-- [ ] `npm run evidence` reports 24 of 24 cases for the candidate commit
+- [ ] `npm run evidence` reports 34 of 34 cases for the candidate commit
 - [ ] `/proof` on the candidate commit shows the pass, and shows stale after any further commit
 - [ ] The sandbox gives blocked, completed, blocked, completed at $0.50, $0.53, $0.44 and $0.60 at all five widths
 - [ ] Web, command-line replay and statement export agree on every figure

@@ -8,12 +8,13 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 - Owner-review sandbox at `/review`: one job that is blocked three cents short, a limit request, a simulated owner decision and a continuation with a fresh quote, all under one job ID. Covers approval, refusal, a lapsed request, a stale approval, a simulated price change and stopping the job.
 - Route choice on the same job, from labeled fixtures: routes are filtered by the job's data policy, the chosen output and the balance, and the page says when no route is eligible.
+- Acceptance cases C25 to C34 for the owner-review flow, so the proof page reports it. The page's approval flow is now checked at all five widths.
 - Limit requests and their decisions on the statement and in both exports.
 - A same-job HTTP test of the workspace API: block, owner approval, and a fresh operation, with dispatch counts 1, 1, 0, 1.
 - New headline and call to action on the comparison page. The button names the 50¢ example only while the amount is the example amount.
 - Release documents: architecture, threat model, limitations, rollback, release checklist, security and contributing notes.
 - A repository scan for secrets, private paths and banned characters, run as part of `npm run check`.
-- Per-case evidence: `npm run evidence` records every test and all 24 acceptance cases for one commit. `/api/proof` and `/proof` report that record and refuse to show a pass when it is stale, incomplete, duplicated or failing.
+- Per-case evidence: `npm run evidence` records every test and every acceptance case for one commit. `/api/proof` and `/proof` report that record and refuse to show a pass when it is stale, incomplete, duplicated or failing.
 - CI workflow that lints, type-checks, replays the scenario, runs the suite and keeps the evidence file.
 - The signed-out sandbox page, a status page and a proof page, served by the API process.
 - `GET /api/sandbox/scenario`.

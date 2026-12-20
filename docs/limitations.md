@@ -32,6 +32,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - The owner review on `/review` is a simulation. One visitor plays the operator and the owner of a disposable job. It shows what each decision does to the ledger; it does not show two people, sign-in, or a notification reaching an owner.
 - Routes on `/review` are fixtures. The model names are invented, no model runs, the dataset has no rows and the question is never answered. The recommendation is the lowest quoted maximum among routes that fit, and no quality comparison between routes exists.
 - The price change on `/review` is switched on by the visitor. It stands in for a provider changing its quote; no provider is involved.
+- Cases C25 to C34 were written alongside the owner-review code, from the owner's brief for that flow. C01 to C24 came from the original acceptance list.
 - The `/review` page remembers its job per browser tab. A new tab starts without it, although the session can still reach the job.
 - A limit request that lapses unanswered is shown as lapsed on `/review` but stays `pending` in the exported statement until someone tries to decide it.
 - The page names STIX Two Text and Inter but ships no font files, so most machines show Georgia and the system sans.

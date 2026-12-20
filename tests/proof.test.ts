@@ -245,14 +245,14 @@ test('C23 over HTTP: /api/proof follows the evidence file for the served build a
 
     const all = (await import('../src/proof.ts')).foldCases;
     const definitions: CaseDefinition[] = JSON.parse((await import('node:fs')).readFileSync(new URL('../evidence/cases.json', import.meta.url), 'utf8'));
-    assert.equal(definitions.length, 24);
+    assert.equal(definitions.length, 34);
     const tests = definitions.map((d) => ({ name: `${d.id} recorded`, status: 'pass' as const, durationMs: 1 }));
     const complete: EvidenceFile = { ...JSON.parse(evidence()), tests, cases: all(definitions, tests) };
 
     writeFileSync(evidencePath, JSON.stringify(complete));
     const passed = await read();
     assert.equal(passed.status, 'passed');
-    assert.equal(passed.evidence?.totals.cases, 24);
+    assert.equal(passed.evidence?.totals.cases, 34);
 
     writeFileSync(evidencePath, JSON.stringify({ ...complete, commit: 'b'.repeat(40) }));
     assert.equal((await read()).status, 'stale');
