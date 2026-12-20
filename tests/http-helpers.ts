@@ -85,6 +85,22 @@ export class Visitor {
     }).then(answer);
   }
 
+  /** A state-changing sandbox call with this visitor's cookie and CSRF token. */
+  post(path: string, body: unknown, idempotencyKey?: string, headers: Record<string, string> = {}): Promise<Answer> {
+    const all: Record<string, string> = { 'content-type': 'application/json', cookie: this.cookie, 'x-csrf-token': this.csrf, ...headers };
+    if (idempotencyKey) all['idempotency-key'] = idempotencyKey;
+    return fetch(`${this.base}${path}`, { method: 'POST', headers: all, body: JSON.stringify(body) }).then(answer);
+  }
+
+  get(path: string): Promise<Answer> {
+    return fetch(`${this.base}${path}`, { headers: this.cookie ? { cookie: this.cookie } : {} }).then(answer);
+  }
+
+  /** Starts an owner-review job and returns its first view. */
+  review(outputId = 'table', idempotencyKey: string = key()): Promise<Answer> {
+    return this.post('/api/sandbox/reviews', { scenarioId: 'owner-review', questionId: 'fastest-line', outputId }, idempotencyKey);
+  }
+
   statement(jobId: string, format = 'json'): Promise<Answer> {
     return fetch(`${this.base}/api/sandbox/jobs/${jobId}/statement?format=${format}`, { headers: this.cookie ? { cookie: this.cookie } : {} }).then(answer);
   }

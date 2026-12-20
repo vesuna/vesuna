@@ -7,6 +7,7 @@ import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
 import { type CaseDefinition, evaluateProof } from '../proof.ts';
 import { type Context, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
+import { reviewRoutes } from './review.ts';
 import { sandboxRoutes } from './sandbox.ts';
 import { staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
@@ -132,7 +133,14 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
   };
 
   const pages = staticRoutes();
-  const routes: Route[] = [...pages.routes, ...sandboxRoutes(app), ...v1Routes(app), route('GET', '/status', status), route('GET', '/api/proof', proof)];
+  const routes: Route[] = [
+    ...pages.routes,
+    ...sandboxRoutes(app),
+    ...reviewRoutes(app),
+    ...v1Routes(app),
+    route('GET', '/status', status),
+    route('GET', '/api/proof', proof),
+  ];
 
   return (req, res) => {
     const started = performance.now();

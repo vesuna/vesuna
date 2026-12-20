@@ -10,9 +10,9 @@ import { randomToken, sha256 } from './auth.ts';
 import { type Context, format, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
 
 const COOKIE = 'jb_sandbox';
-const PRIVATE = { 'cache-control': 'private, no-store' };
+export const PRIVATE = { 'cache-control': 'private, no-store' };
 
-interface Session {
+export interface Session {
   hash: string;
   csrfHash: string;
   expiresAt: Date;
@@ -38,14 +38,14 @@ async function currentSession(app: AppState, ctx: Context): Promise<Session | nu
   return { hash: row.session_hash, csrfHash: row.csrf_hash, expiresAt: row.expires_at };
 }
 
-async function requireSession(app: AppState, ctx: Context): Promise<Session> {
+export async function requireSession(app: AppState, ctx: Context): Promise<Session> {
   const session = await currentSession(app, ctx);
   if (!session) throw new HttpError(401, 'session_required', 'The sandbox session is missing or has expired. Request a new one.');
   return session;
 }
 
 /** A browser on another site can send the cookie-less request but cannot read the token or set this header. */
-function requireCsrf(app: AppState, ctx: Context, session: Session): void {
+export function requireCsrf(app: AppState, ctx: Context, session: Session): void {
   const origin = ctx.req.headers.origin;
   if (typeof origin === 'string') {
     const allowed = app.allowedOrigins ?? [`http://${ctx.req.headers.host}`, `https://${ctx.req.headers.host}`];
@@ -148,6 +148,30 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
   };
 }
 
+/**
+ * Claims an idempotency key for a new sandbox job. The session row is locked while the quota is counted and the key
+ * is claimed, so parallel requests cannot all see the same count. False means the key was already taken.
+ */
+export async function claimRun(app: AppState, session: Session, key: string, fingerprint: string, now: Date, kind = 'replay'): Promise<boolean> {
+  return tx(app.db, async (client) => {
+    await client.query('SELECT 1 FROM sandbox_sessions WHERE session_hash = $1 FOR UPDATE', [session.hash]);
+    const taken = await client.query('SELECT 1 FROM sandbox_runs WHERE session_hash = $1 AND idempotency_key = $2', [session.hash, key]);
+    if (taken.rowCount) return false;
+    const used = await client.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
+    if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
+      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
+    }
+    await client.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, kind, created_at) VALUES ($1, $2, $3, $4, $5)', [
+      session.hash,
+      key,
+      fingerprint,
+      kind,
+      now,
+    ]);
+    return true;
+  });
+}
+
 async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
   const session = await requireSession(app, ctx);
@@ -174,24 +198,7 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   const stored = await earlier();
   if (stored) return stored;
 
-  // The session row is locked while the quota is counted and the key is claimed, so parallel requests cannot all
-  // see the same count. The claim row is what makes two requests with one key produce one job.
-  const claimed = await tx(app.db, async (client) => {
-    await client.query('SELECT 1 FROM sandbox_sessions WHERE session_hash = $1 FOR UPDATE', [session.hash]);
-    const taken = await client.query('SELECT 1 FROM sandbox_runs WHERE session_hash = $1 AND idempotency_key = $2', [session.hash, key]);
-    if (taken.rowCount) return false;
-    const used = await client.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
-    if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
-      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
-    }
-    await client.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, created_at) VALUES ($1, $2, $3, $4)', [
-      session.hash,
-      key,
-      fingerprint,
-      ctx.now,
-    ]);
-    return true;
-  });
+  const claimed = await claimRun(app, session, key, fingerprint, ctx.now);
   if (!claimed) return (await earlier())!;
 
   try {

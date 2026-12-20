@@ -12,6 +12,7 @@ const ASSETS: Record<string, string> = {
   'app.css': 'text/css; charset=utf-8',
   'shared.js': 'text/javascript; charset=utf-8',
   'sandbox.js': 'text/javascript; charset=utf-8',
+  'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
 };
@@ -28,6 +29,7 @@ export const wantsHtml = (req: IncomingMessage): boolean => (req.headers.accept 
 export function staticRoutes(): { routes: Route[]; status: () => Reply } {
   const routes = [
     route('GET', '/', async () => page('index.html')),
+    route('GET', '/review', async () => page('review.html')),
     route('GET', '/proof', async () => page('proof.html')),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, async () => file(`assets/${name}`, type))),
   ];

@@ -15,6 +15,15 @@ export interface StatementLine {
   dispatchAttempts: number;
 }
 
+export interface LimitRequest {
+  requestId: string;
+  fromMicros: bigint;
+  requestedMicros: bigint;
+  policyVersion: number;
+  expiresAt: string;
+  state: 'pending' | 'approved' | 'rejected' | 'expired';
+}
+
 export interface Statement {
   jobId: string;
   mode: string;
@@ -24,6 +33,8 @@ export interface Statement {
   policyVersion: number;
   limitMicros: bigint;
   limitHistory: { fromMicros: bigint; toMicros: bigint; policyVersion: number }[];
+  /** Every request to change the limit, decided or not. A request nobody decided stays pending here even after it lapses. */
+  limitRequests: LimitRequest[];
   confirmedMicros: bigint;
   heldMicros: bigint;
   releasedMicros: bigint;
@@ -55,6 +66,7 @@ export function foldEvents(events: LedgerEvent[]): Statement {
     policyVersion: Number(first.payload.policyVersion),
     limitMicros: big(first.payload.limitMicros),
     limitHistory: [],
+    limitRequests: [],
     confirmedMicros: 0n,
     heldMicros: 0n,
     releasedMicros: 0n,
@@ -140,7 +152,25 @@ export function foldEvents(events: LedgerEvent[]): Statement {
         statement.status = 'canceled';
         statement.statusReason = String(p.reason);
         break;
-      case 'amendment.approved':
+      case 'amendment.requested':
+        statement.limitRequests.push({
+          requestId: String(p.amendmentId),
+          fromMicros: big(p.currentLimitMicros),
+          requestedMicros: big(p.requestedLimitMicros),
+          policyVersion: Number(p.policyVersion),
+          expiresAt: String(p.expiresAt),
+          state: 'pending',
+        });
+        break;
+      case 'amendment.rejected':
+      case 'amendment.expired': {
+        const request = statement.limitRequests.find((r) => r.requestId === p.amendmentId);
+        if (request) request.state = event.type === 'amendment.rejected' ? 'rejected' : 'expired';
+        break;
+      }
+      case 'amendment.approved': {
+        const request = statement.limitRequests.find((r) => r.requestId === p.amendmentId);
+        if (request) request.state = 'approved';
         statement.limitHistory.push({
           fromMicros: big(p.oldLimitMicros),
           toMicros: big(p.newLimitMicros),
@@ -149,6 +179,7 @@ export function foldEvents(events: LedgerEvent[]): Statement {
         statement.limitMicros = big(p.newLimitMicros);
         statement.policyVersion = Number(p.newPolicyVersion);
         break;
+      }
       default:
         break;
     }

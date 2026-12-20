@@ -559,13 +559,22 @@ export async function requestAmendment(
   db: Db,
   actor: Actor,
   jobId: string,
-  input: { limitMicros: bigint; expiresAt: Date },
+  input: { limitMicros: bigint; expiresAt: Date; reusePending?: boolean },
   now = new Date(),
 ): Promise<Amendment> {
   const limit = assertAmount(input.limitMicros, { allowZero: true });
   date(input.expiresAt, 'expiresAt');
   return tx(db, async (client) => {
     const job = await lockJob(client, actor, jobId);
+    if (input.reusePending) {
+      // A repeat of the same ask, for the same limit under the same policy version, is the same request.
+      const same = await client.query(
+        `SELECT * FROM amendments WHERE job_id = $1 AND state = 'pending' AND requested_limit_micros = $2 AND policy_version = $3 AND expires_at > $4
+         ORDER BY created_at LIMIT 1`,
+        [job.id, limit.toString(), job.policyVersion, now],
+      );
+      if (same.rows[0]) return toAmendment(same.rows[0]);
+    }
     const result = await client.query(
       `INSERT INTO amendments (id, job_id, workspace_id, requested_by, requested_limit_micros, policy_version, expires_at, state, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8) RETURNING *`,

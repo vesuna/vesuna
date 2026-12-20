@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { purgeExpiredSandbox } from '../src/api/sandbox.ts';
 import { openDb } from './helpers.ts';
@@ -14,7 +15,11 @@ after(async () => {
   await db.end();
 });
 
-const runCount = async () => (await db.query('SELECT COUNT(*)::int AS n FROM sandbox_runs')).rows[0].n as number;
+// Counted per session: other test files create sandbox jobs in the same database while these run.
+const runCount = async (visitor: Visitor) => {
+  const session = createHash('sha256').update(visitor.cookie.split('=')[1]!).digest('hex');
+  return (await db.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session])).rows[0].n as number;
+};
 
 test('C24 server side: a signed-out visitor runs $0.50, $0.53, $0.44 and $0.60 and gets four separate results', async () => {
   const visitor = new Visitor(app);
@@ -120,15 +125,17 @@ test('one idempotency key yields one job, even when two requests race', async ()
   assert.equal(changed.json.error.code, 'idempotency_key_reused');
 
   const raceKey = key();
-  const before = await runCount();
+  const before = await runCount(visitor);
   const race = await Promise.all([visitor.run('500000', raceKey), visitor.run('500000', raceKey), visitor.run('500000', raceKey)]);
   assert.equal(race.filter((r) => r.status === 201).length, 1);
   for (const r of race) assert.ok(r.status === 201 || r.status === 200 || (r.status === 409 && r.json.error.code === 'run_in_progress'));
-  assert.equal(await runCount(), before + 1);
+  assert.equal(await runCount(visitor), before + 1);
 });
 
 test('a run belongs to its session: others get 404, no cookie gets 401, an expired session gets 401', async () => {
   const local = await startApp(db);
+  // A day in the past, so the purge below removes these sessions and none that another test file is using.
+  local.time.now = new Date(local.time.now.getTime() - 24 * 60 * 60_000);
   try {
     const owner = new Visitor(local);
     const other = new Visitor(local);
@@ -158,7 +165,7 @@ test('a run belongs to its session: others get 404, no cookie gets 401, an expir
 test('a run needs the CSRF token and an allowed origin, and a refused request creates nothing', async () => {
   const visitor = new Visitor(app);
   await visitor.open();
-  const before = await runCount();
+  const before = await runCount(visitor);
 
   const noToken = await visitor.run('500000', key(), { headers: { 'x-csrf-token': '' } });
   const wrongToken = await visitor.run('500000', key(), { headers: { 'x-csrf-token': 'x'.repeat(43) } });
@@ -168,13 +175,13 @@ test('a run needs the CSRF token and an allowed origin, and a refused request cr
 
   const sameSite = await visitor.run('500000', key(), { headers: { origin: app.url } });
   assert.equal(sameSite.status, 201);
-  assert.equal(await runCount(), before + 1);
+  assert.equal(await runCount(visitor), before + 1);
 });
 
 test('invalid sandbox input is rejected without creating a run', async () => {
   const visitor = new Visitor(app);
   await visitor.open();
-  const before = await runCount();
+  const before = await runCount(visitor);
 
   const cases: [unknown, number, string][] = [
     ['-1', 400, 'amount_malformed'],
@@ -193,7 +200,7 @@ test('invalid sandbox input is rejected without creating a run', async () => {
   assert.equal((await visitor.run('500000', 'short')).json.error.code, 'idempotency_key_required');
   assert.equal((await visitor.run('500000', key(), { headers: { 'content-type': 'text/plain' } })).status, 415);
   assert.equal((await visitor.run('500000', key(), { body: { padding: 'x'.repeat(20_000) } })).status, 413);
-  assert.equal(await runCount(), before);
+  assert.equal(await runCount(visitor), before);
 });
 
 test('a zero limit is accepted and blocks the first request', async () => {

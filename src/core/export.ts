@@ -15,6 +15,7 @@ const KNOWN_REASONS = new Set([
   'provider_rejected',
   'earlier_step_stopped',
   'never_dispatched',
+  'stopped_by_operator',
 ]);
 const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
 
@@ -74,6 +75,7 @@ export interface StatementExport {
   policyVersion: number;
   limitMicros: bigint;
   limitHistory: Statement['limitHistory'];
+  limitRequests: Statement['limitRequests'];
   totals: { confirmedMicros: bigint; heldMicros: bigint; releasedMicros: bigint; availableMicros: bigint; rejectedCount: number };
   marginAfterApiChargesMicros: bigint | null;
   marginUnavailableReason: string | null;
@@ -107,6 +109,7 @@ export function buildExport(
     policyVersion: statement.policyVersion,
     limitMicros: statement.limitMicros,
     limitHistory: statement.limitHistory,
+    limitRequests: statement.limitRequests,
     totals: {
       confirmedMicros: statement.confirmedMicros,
       heldMicros: statement.heldMicros,
@@ -172,11 +175,21 @@ const CSV_HEADER = [
   'currency',
   'generated_at',
   'build',
+  'limit_request_id',
+  'previous_limit_micros',
 ];
 
 /** Every row repeats the mode, so a cropped or filtered sheet still says it is a sandbox statement. */
 export function exportToCsv(data: StatementExport): string {
-  const tail = (limit: bigint | null, available: bigint | null): Cell[] => [limit, available, data.currency, data.generatedAt, data.build];
+  const tail = (limit: bigint | null, available: bigint | null, requestId: string | null = null, previous: bigint | null = null): Cell[] => [
+    limit,
+    available,
+    data.currency,
+    data.generatedAt,
+    data.build,
+    requestId,
+    previous,
+  ];
   const rows: Cell[][] = [CSV_HEADER];
   for (const line of data.operations) {
     rows.push([
@@ -196,6 +209,27 @@ export function exportToCsv(data: StatementExport): string {
       line.providerRequestId,
       line.reason,
       ...tail(null, null),
+    ]);
+  }
+  // A limit request row carries the limit that was asked for. Only an approved one changed the budget.
+  for (const request of data.limitRequests) {
+    rows.push([
+      'limit_request',
+      data.mode,
+      data.jobId,
+      null,
+      null,
+      null,
+      request.state,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      ...tail(request.requestedMicros, null, request.requestId, request.fromMicros),
     ]);
   }
   // Quoted maximums are left blank on the total row: a ceiling on a blocked request is not a cost and not a saving.
