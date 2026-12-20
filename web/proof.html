@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proof: Job budget sandbox</title>
+    <meta name="description" content="Recorded check results for the current build of the Job budget sandbox, case by case." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script src="/assets/shared.js" defer></script>
+    <script src="/assets/proof.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="/">Job budget</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/proof" aria-current="page">Proof</a>
+        <a href="/status">Status</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="page">
+        <h1>Proof</h1>
+        <p class="lede" id="proof-lede" role="status" aria-live="polite">Loading the recorded checks.</p>
+        <div id="proof-body"></div>
+        <noscript><p>This page needs JavaScript. The same data is served as JSON from /api/proof.</p></noscript>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="rules">
+        <div class="footer-links">
+          <a href="/">Sandbox</a>
+          <a href="/proof">Proof</a>
+          <a href="/status">Status</a>
+          <span class="build">Sandbox only. Build <span data-build>not loaded</span></span>
+        </div>
+      </div>
+      <div class="engraving" aria-hidden="true"></div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,84 @@
+(() => {
+  const { el, put, utc, getJson, setBuild } = window.JobBudget;
+  const lede = document.getElementById('status-lede');
+  const body = document.getElementById('status-body');
+
+  const CAPABILITY = {
+    ledger: 'Ledger',
+    cliReplay: 'Command-line replay',
+    httpApi: 'HTTP API',
+    webSandbox: 'Web sandbox',
+    statementExport: 'Statement export',
+    liveProviders: 'Live providers',
+    hostedDeployment: 'Hosted deployment',
+    reconciliation: 'Reconciliation',
+    proofPage: 'Proof page',
+  };
+  const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
+  const list = (items) =>
+    el(
+      'ul',
+      null,
+      items.map((text) => el('li', { text })),
+    );
+
+  async function load() {
+    lede.textContent = 'Loading the current status.';
+    put(body);
+    let answer;
+    try {
+      answer = await getJson('/status');
+    } catch {
+      lede.textContent = 'The status could not be loaded because the server did not answer.';
+      put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
+      return;
+    }
+    const s = answer.body;
+    setBuild(s.build);
+    lede.textContent =
+      s.database === 'ok'
+        ? 'The sandbox is running. Every price is simulated and no request leaves the server.'
+        : 'The sandbox is running, but its database is not answering, so checks will fail for now.';
+    put(
+      body,
+      el(
+        'section',
+        null,
+        el('h2', { text: 'This build' }),
+        el(
+          'dl',
+          { class: 'facts' },
+          fact('Mode', 'Sandbox'),
+          fact('Build', s.build),
+          fact('Schema version', String(s.schemaVersion)),
+          fact('Database', s.database === 'ok' ? 'Answering' : 'Not answering'),
+          fact('Checked', utc(s.checkedAt)),
+          fact('Live integrations tested', s.testedLiveIntegrations.length ? s.testedLiveIntegrations.join(', ') : 'None'),
+        ),
+      ),
+      el(
+        'section',
+        null,
+        el('h2', { text: 'What exists' }),
+        el(
+          'dl',
+          { class: 'facts' },
+          Object.entries(s.capabilities).map(([name, value]) => fact(CAPABILITY[name] ?? name, String(value))),
+        ),
+      ),
+      el(
+        'section',
+        null,
+        el('h2', { text: 'Providers' }),
+        el(
+          'dl',
+          { class: 'facts' },
+          s.providers.map((p) => fact(p.name, p.kind === 'test-double' ? 'In-process test double' : p.kind)),
+        ),
+      ),
+      el('section', null, el('h2', { text: 'Known limits' }), list(s.limitations)),
+    );
+  }
+
+  load();
+})();
