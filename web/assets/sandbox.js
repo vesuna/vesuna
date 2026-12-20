@@ -1,4 +1,4 @@
-// The sandbox page. Every figure shown comes from a server response; this file formats and arranges them.
+// The sandbox derives preview percentages from server quotes and the entered limit. The server decides each run.
 (() => {
   const { usd, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
 
@@ -94,28 +94,65 @@
 
   // Planned steps
 
-  function renderPlanned() {
+  const [dollars, shares] = document.querySelectorAll('.chart-units button');
+  function updateChart() {
+    const plan = result.querySelector('.plan');
+    if (!plan) return;
+    const limit = BigInt(toMicros(input.value) ?? 0);
     const steps = state.scenario.steps;
+    const budget = limit > 0n && limit <= BigInt(state.scenario.maxLimitMicros) ? limit : null;
+    const asShare = shares.getAttribute('aria-pressed') === 'true';
     const largest = Math.max(1, ...steps.map((step) => Number(step.quotedMaxMicros)));
+    const max = asShare && budget ? Number(budget) : largest;
+    const hint = result.querySelector('.chart-hint');
+    hint.hidden = !asShare;
+    hint.textContent = budget
+      ? `Each bar shows the most one request could reserve from ${usd(budget)}.`
+      : 'Enter a positive budget within the sandbox limit to see percentages. Showing USD.';
+    for (const [index, row] of Array.from(plan.children).entries()) {
+      const price = BigInt(steps[index].quotedMaxMicros);
+      const over = budget && price > budget;
+      const meter = row.querySelector('meter');
+      meter.max = max;
+      meter.value = Math.min(max, Number(price));
+      row.classList.toggle('over', Boolean(over && asShare));
+      const quote = row.querySelector('.step-quote');
+      let amount = usd(price);
+      if (asShare && budget) {
+        const tenths = (price * 1000n + budget / 2n) / budget;
+        amount = over ? '>100%' : price > 0n && tenths === 0n ? '<0.1%' : `${Number(tenths) / 10}%`;
+      }
+      put(quote, el('span', { text: asShare && budget ? (over ? '' : 'Max ') : 'Up to ' }), amount);
+      row.querySelector('.step-detail').textContent = over
+        ? `This request alone needs ${usd(price)}. That exceeds the entire ${usd(budget)} budget.`
+        : `Vesuna checks for ${usd(price)} before sending this request to ${steps[index].provider}. Any unused amount returns to the budget.`;
+    }
+  }
+
+  for (const button of [dollars, shares]) {
+    button.addEventListener('click', () => {
+      dollars.setAttribute('aria-pressed', String(button === dollars));
+      shares.setAttribute('aria-pressed', String(button === shares));
+      updateChart();
+    });
+  }
+
+  function renderPlanned() {
     frameTitle.textContent = 'Market brief';
-    put(
-      result,
-      el(
-        'ol',
-        { class: 'plan', 'aria-label': 'Planned requests' },
-        steps.map((step, index) =>
-          el(
-            'li',
-            { class: 'plan-step' },
-            el('span', { class: 'step-index', text: String(index + 1).padStart(2, '0') }),
-            el('div', { class: 'step-name' }, el('strong', { text: step.label }), el('span', { class: 'where', text: step.provider })),
-            el('meter', { 'aria-hidden': 'true', min: 0, max: largest, value: step.quotedMaxMicros }),
-            el('span', { class: 'step-quote' }, el('span', { text: 'Up to ' }), usd(step.quotedMaxMicros)),
-            el('span', { class: 'request-state', text: 'Planned' }),
-          ),
-        ),
-      ),
-    );
+    const rows = state.scenario.steps.map((step, index) => {
+      const summary = el(
+        'summary',
+        { class: 'plan-step' },
+        el('span', { class: 'step-index', text: String(index + 1).padStart(2, '0') }),
+        el('span', { class: 'step-name' }, el('strong', { text: step.label }), el('span', { class: 'where', text: step.provider })),
+        el('meter', { 'aria-hidden': 'true', min: 0 }),
+        el('span', { class: 'step-quote' }),
+        el('span', { class: 'request-state', text: 'Planned' }),
+      );
+      return el('li', null, el('details', null, summary, el('p', { class: 'step-detail' })));
+    });
+    put(result, el('ol', { class: 'plan', 'aria-label': 'Planned requests' }, rows), el('p', { class: 'chart-hint', 'aria-live': 'polite' }));
+    updateChart();
   }
 
   async function loadScenario() {
@@ -658,6 +695,7 @@
     submit();
   });
   input.addEventListener('input', () => {
+    updateChart();
     if (!state.busy) runButton.textContent = runLabel();
     if (!fieldError.hidden) setFieldError(null);
   });

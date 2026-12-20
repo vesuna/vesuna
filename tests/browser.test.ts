@@ -242,6 +242,10 @@ test('keyboard only: skip link, typed amount, Enter to run, focus lands on the r
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Menu');
 
   await page.keyboard.press('Tab');
+  if (await page.locator('.motion-control').isVisible()) {
+    assert.ok(await page.locator('.motion-control').evaluate((button) => button === document.activeElement));
+    await page.keyboard.press('Tab');
+  }
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'limit');
   const ring = await page.evaluate(() => getComputedStyle(document.getElementById('amount')!).outlineStyle);
   assert.equal(ring, 'solid', 'the focused field shows a visible ring');
@@ -388,9 +392,70 @@ test('keeping a partial result removes the retry offer and moves to the statemen
   await context.close();
 });
 
+test('a planned quote can be inspected as a share of the typed limit without running the job', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { context, page, requests } = await open({ width: 320, height: 720 });
+  try {
+    const units = page.getByRole('button', { name: 'Budget %' });
+    await units.click();
+    assert.equal(await units.getAttribute('aria-pressed'), 'true');
+    const amounts = () => page.locator('.step-quote').evaluateAll((nodes) => nodes.map((node) => node.textContent));
+    assert.deepEqual(await amounts(), ['Max 40%', 'Max 50%', 'Max 20%']);
+    await page.locator('.plan-step').first().press('Enter');
+    const detail = page.locator('.step-detail').first();
+    assert.ok(await detail.isVisible());
+    assert.match(await detail.innerText(), /\$0\.20/);
+    await page.locator('#limit').fill('0.53');
+    assert.deepEqual(await amounts(), ['Max 37.7%', 'Max 47.2%', 'Max 18.9%']);
+    await page.locator('#limit').fill('0.10');
+    assert.deepEqual(await amounts(), ['>100%', '>100%', 'Max 100%']);
+    assert.match(await detail.innerText(), /exceeds/);
+    for (const invalid of ['0', '', '12', 'bad']) {
+      await page.locator('#limit').fill(invalid);
+      assert.deepEqual(await amounts(), ['Up to $0.20', 'Up to $0.25', 'Up to $0.10']);
+      assert.match(await page.locator('.chart-hint').innerText(), /Showing USD/);
+    }
+    await page.locator('#limit').fill('0.50');
+    await page.getByRole('button', { name: 'USD', exact: true }).click();
+    assert.ok(await page.locator('.chart-hint').isHidden());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.equal(
+      requests.some((url) => url.includes('/sandbox/runs')),
+      false,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('background motion can be paused and the engraving releases its canvas on reduced motion', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { context, page, errors } = await open();
+  try {
+    if (await page.locator('video').evaluate((video: HTMLVideoElement) => video.canPlayType('video/mp4') !== '')) {
+      await page.waitForFunction(() => document.querySelector('video')!.currentTime > 0);
+      await page.getByRole('button', { name: 'Pause background motion' }).click();
+      assert.ok(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused));
+      await page.getByRole('button', { name: 'Play background motion' }).click();
+      await page.waitForFunction(() => !document.querySelector('video')!.paused);
+    }
+    await page.locator('.engraving').scrollIntoViewIfNeeded();
+    await page.locator('.engraving canvas').waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.engraving canvas').waitFor({ state: 'detached' });
+    assert.ok(await page.locator('.engraving img').isVisible());
+    assert.ok(await page.locator('.motion-control').isHidden());
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('reduced motion shows the final state with no animation, and print shows only the labeled statement', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('video').getAttribute('src'), null);
+  assert.ok(await page.locator('.motion-control').isHidden());
   const still = await page.evaluate(() => ({
     h1: getComputedStyle(document.querySelector('h1')!).animationName,
     frame: getComputedStyle(document.querySelector('.frame')!).animationName,

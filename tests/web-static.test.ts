@@ -25,6 +25,7 @@ test('pages are served with a policy that allows only their own files', async ()
     assert.match(csp, /default-src 'none'/);
     assert.match(csp, /script-src 'self'/);
     assert.match(csp, /font-src 'self'/);
+    assert.match(csp, /media-src 'self'/);
     assert.match(csp, /frame-ancestors 'none'/);
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:/);
     const html = await page.text();
@@ -46,8 +47,26 @@ test('illustrations and fonts load from the app with their correct file types', 
   }
 });
 
+test('the local background clip supports browser media probes and seeking', async () => {
+  const url = `${app.url}/assets/veil.mp4`;
+  const whole = await fetch(url);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('content-type'), 'video/mp4');
+  const data = Buffer.from(await whole.arrayBuffer());
+  assert.equal(data.toString('ascii', 4, 8), 'ftyp');
+  const probe = await fetch(url, { headers: { range: 'bytes=0-1' } });
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get('content-range'), `bytes 0-1/${data.length}`);
+  assert.deepEqual(Buffer.from(await probe.arrayBuffer()), data.subarray(0, 2));
+  const tail = await fetch(url, { headers: { range: `bytes=${data.length - 12}-` } });
+  assert.deepEqual(Buffer.from(await tail.arrayBuffer()), data.subarray(-12));
+  const invalid = await fetch(url, { headers: { range: `bytes=${data.length}-` } });
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers.get('content-range'), `bytes */${data.length}`);
+});
+
 test('only the listed assets are served, and API responses keep the strict policy', async () => {
-  for (const name of ['app.css', 'shared.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
+  for (const name of ['app.css', 'shared.js', 'motion.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
     const asset = await fetch(`${app.url}/assets/${name}`);
     assert.equal(asset.status, 200, name);
     assert.doesNotMatch(await asset.text(), /https?:\/\/(?!local)/, `${name} references no other origin`);

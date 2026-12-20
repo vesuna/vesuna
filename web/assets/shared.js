@@ -1,4 +1,4 @@
-// Shared by every page: menu, footer reveal, build label and the small DOM and money helpers.
+// Shared by every page: menu, build label and the small DOM and money helpers.
 (() => {
   document.documentElement.classList.add('js');
 
@@ -66,6 +66,9 @@
     document.addEventListener('click', (event) => {
       if (nav.classList.contains('open') && !nav.contains(event.target) && !button.contains(event.target)) set(false);
     });
+    nav.closest('header').addEventListener('focusout', (event) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) set(false);
+    });
     button.addEventListener('click', () => set(!nav.classList.contains('open')));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && nav.classList.contains('open')) {
@@ -73,19 +76,6 @@
         button.focus();
       }
     });
-  }
-
-  const engraving = document.querySelector('.engraving');
-  if (engraving) {
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          engraving.classList.add('shown');
-          observer.disconnect();
-        }
-      });
-      observer.observe(engraving);
-    } else engraving.classList.add('shown');
   }
 
   window.JobBudget = { usd, el, put, utc, getJson, setBuild, paperBrand };

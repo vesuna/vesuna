@@ -6,7 +6,7 @@ const WEB = new URL('../../web/', import.meta.url);
 
 // Pages load only their own files: no inline script, no third-party origin, no framing.
 const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 const ASSETS: Record<string, string> = {
   'summit.webp': 'image/webp',
@@ -15,6 +15,7 @@ const ASSETS: Record<string, string> = {
   'newsreader-italic.woff2': 'font/woff2',
   'inter.woff2': 'font/woff2',
   'app.css': 'text/css; charset=utf-8',
+  'motion.js': 'text/javascript; charset=utf-8',
   'shared.js': 'text/javascript; charset=utf-8',
   'sandbox.js': 'text/javascript; charset=utf-8',
   'review.js': 'text/javascript; charset=utf-8',
@@ -30,6 +31,24 @@ const ASSETS: Record<string, string> = {
 function file(name: string, contentType: string): Reply {
   const bytes = readFileSync(new URL(name, WEB));
   return { status: 200, bytes, contentType, headers: { 'cache-control': 'no-cache' } };
+}
+
+// Safari probes the first two bytes before it decides whether it can play the clip.
+function veil(range?: string): Reply {
+  const clip = readFileSync(new URL('assets/veil.mp4', WEB));
+  const size = clip.length;
+  const headers = { 'accept-ranges': 'bytes', 'cache-control': 'no-cache' };
+  const match = /^bytes=(\d+)-(\d*)$/.exec(range ?? '');
+  if (!match) return { status: 200, contentType: 'video/mp4', bytes: clip, headers: { ...headers, 'content-length': String(size) } };
+  const start = Number(match[1]);
+  const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (start > end) return { status: 416, text: '', headers: { ...headers, 'content-range': `bytes */${size}` } };
+  return {
+    status: 206,
+    contentType: 'video/mp4',
+    bytes: clip.subarray(start, end + 1),
+    headers: { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) },
+  };
 }
 
 /** Link-preview tags need full addresses. The origin comes from configuration only, never from the request. */
@@ -56,6 +75,7 @@ export function staticRoutes(configuredOrigin?: string): { routes: Route[]; stat
     route('GET', '/', async () => page('index.html', origin)),
     route('GET', '/review', async () => page('review.html', origin)),
     route('GET', '/proof', async () => page('proof.html', origin)),
+    route('GET', '/assets/veil\\.mp4', async ({ req }) => veil(req.headers.range)),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, async () => file(`assets/${name}`, type))),
   ];
   return { routes, status: () => page('status.html', origin) };

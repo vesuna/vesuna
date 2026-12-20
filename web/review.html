@@ -21,6 +21,7 @@
     <link rel="preload" as="image" href="/assets/summit.webp" />
     <link rel="stylesheet" href="/assets/app.css" />
     <script src="/assets/shared.js" defer></script>
+    <script src="/assets/motion.js" defer></script>
     <script src="/assets/review.js" defer></script>
   </head>
   <body>
@@ -34,8 +35,11 @@
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
+      <button type="button" class="motion-control" aria-label="Pause background motion" hidden></button>
     </header>
-    <div class="landscape" aria-hidden="true"></div>
+    <div class="landscape" aria-hidden="true">
+      <video muted playsinline loop preload="none"></video>
+    </div>
     <main id="main">
       <section class="intro">
         <p class="eyebrow">Owner review</p>
@@ -104,7 +108,9 @@
         </nav>
         <p class="build">Sandbox only<span>Build <span data-build>not loaded</span></span></p>
       </div>
-      <div class="engraving" aria-hidden="true"></div>
+      <div class="engraving" aria-hidden="true">
+        <img src="/assets/beacon.webp" loading="lazy" decoding="async" alt="" />
+      </div>
     </footer>
   </body>
 </html>
