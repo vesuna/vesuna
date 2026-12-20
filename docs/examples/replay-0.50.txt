@@ -1,8 +1,8 @@
 SANDBOX · Simulated prices · No external charges
 Scenario   Prepare a market brief
-Job        460e7dae-890d-41a0-80f2-9d9f00a2385f
-Started    2026-12-20T03:22:08.890Z (UTC)
-Build      uncommitted · schema 1
+Job        47c77d55-08a9-47bf-8c8d-c0b39f69f8d6
+Started    2026-12-20T04:26:38.652Z (UTC)
+Build      7a75bec0f489 · schema 2
 Limit      $0.50 USD
 
 1. Model step via sandbox-model · up to $0.20
