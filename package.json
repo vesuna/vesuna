@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Cost controller for one client job: reserve, settle and report every paid request against a fixed limit.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"

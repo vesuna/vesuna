@@ -128,4 +128,6 @@ More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API]
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved.
+The code and documents are under the [MIT License](LICENSE).
+
+The font files in `web/assets` are under the SIL Open Font License; their texts are in [docs/licenses](docs/licenses). The name Vesuna and its mark identify this project and are not licensed for reuse as your own brand.

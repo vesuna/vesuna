@@ -6,6 +6,8 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- The MIT license, chosen by the owner.
+- CI actions are pinned to commit hashes, and the dependency updater keeps them current.
 - An opt-in live provider adapter for the Claude Messages API: a ceiling quoted from counted input and the output cap, one dispatch with no retry, a charge computed from reported usage, a provider-wide spend cap, and a `live` job mode with its own statement notice. Tested against a local stand-in only. No real call has been made.
 - `POST /v1/jobs/{id}/operations/{operationId}/resolution`: a workspace owner closes a lost request by hand.
 - An admin command to apply migrations, create a workspace and issue a token.

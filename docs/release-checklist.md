@@ -19,7 +19,7 @@ Needs the owner's approval for each item marked (owner).
 
 - [x] Product name chosen by the owner: Vesuna. Package name, cookie names and API fields keep their technical identifiers
 - [ ] Trademark, domain and account availability for the name confirmed (owner)
-- [ ] License chosen (owner) and `LICENSE` added
+- [x] License chosen by the owner: MIT. `LICENSE` added
 - [ ] `SECURITY.md` has a monitored contact address (owner)
 - [ ] Commit author identity decided (owner). The local history uses a placeholder identity
 - [ ] Repository published (owner) and CI has passed there, including on Linux

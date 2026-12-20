@@ -10,7 +10,6 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - No external review score of any kind.
 - No sign-up and no login. Workspaces and tokens are created by an operator with a command on the server.
 - No local-only processing. A job with a local-only policy is blocked, because no local runner exists.
-- No license. All rights are reserved until the owner chooses one.
 
 ## Boundary of the limit
 
