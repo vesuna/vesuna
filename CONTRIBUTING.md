@@ -1,0 +1,32 @@
+# Contributing
+
+## Setup
+
+Node.js 24 or newer, on macOS (Apple silicon) or Linux x64. Google Chrome for the browser tests.
+
+```bash
+npm ci
+npm run check
+```
+
+## Rules for a change
+
+- Money is integer microdollars in `bigint`. No floats, no rounding of a limit, and provider estimates round up.
+- Every balance decision happens inside one transaction that locks the job row. A provider is never called inside a transaction.
+- A change to the ledger, the API or the page comes with a test. If the change covers an acceptance case, the test name starts with the case ID, for example `C07`.
+- The browser never computes an official result. Figures on the page come from API responses.
+- No external fonts, scripts, media or network calls from the page.
+- Nothing in the repository may claim a live integration, a customer, a saving or an external score that has not been observed and recorded.
+- Sandbox output keeps its sandbox label in the API, the page, exports and print.
+
+## Before you commit
+
+```bash
+npm run check
+```
+
+It must pass with zero skipped tests on a machine that has Chrome. One commit per genuine unit of work, with a message that says what changed.
+
+## Changing the acceptance cases
+
+`evidence/cases.json` is the list the proof page counts against. Adding, removing or rewording a case is a product decision and needs the owner's approval.

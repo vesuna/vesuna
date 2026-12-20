@@ -96,7 +96,13 @@ Query: `format=json` or `format=csv`. Itemized by operation with a reconciliatio
 ## Status and proof
 
 - `GET /status` reports the mode, build, schema version, database health, registered providers, tested live integrations (none) and known limitations.
-- `GET /api/proof` reports `Checks pending`. The evidence pipeline is not built, so it shows no totals.
+- `GET /status` with an `Accept` header that includes `text/html` returns the status page instead. The page loads the same JSON.
+- `GET /api/proof` reports the recorded checks for the build being served: `status` is `pending` (no evidence file), `passed`, `failed`, `incomplete`, `stale` (recorded for another commit) or `invalid` (unreadable, or a case listed twice). `problems` lists every reason the record is not a pass. Totals are recounted from the rows on each request and a duplicated or missing case counts as not run.
+- `GET /api/sandbox/scenario` lists the steps the sandbox scenario will try and the highest limit the sandbox accepts.
+
+## Pages
+
+`GET /`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of five files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 

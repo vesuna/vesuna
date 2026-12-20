@@ -10,16 +10,17 @@ Local sandbox only. What exists today:
 
 - A Postgres ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
 - An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
-- Statements as JSON and CSV, with provider failure text withheld and spreadsheet formulas made inert.
+- A signed-out web page for the sandbox, with a comparison of runs, a printable statement and JSON and CSV downloads.
+- Statements with provider failure text withheld and spreadsheet formulas made inert.
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
-- Automated tests against a real database, including concurrency and HTTP tests.
+- Automated tests against a real database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
 
-What does not exist yet: a web page, any real provider integration, a way to issue tokens outside tests, and the proof page. Every provider is an in-process test double with simulated prices. No request leaves your machine, and nothing here charges anyone.
+What does not exist: any real provider integration, a hosted deployment, a way to issue tokens outside tests, and any customer use. Every provider is an in-process test double with simulated prices. No request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 
-Requires Node.js 24 or newer. No database install is needed. The scripts start a disposable local Postgres, apply migrations, and delete it afterwards.
+Requires Node.js 24 or newer on macOS (Apple silicon) or Linux x64. No database install is needed. The scripts start a disposable local Postgres, apply migrations, and delete it afterwards.
 
 ```bash
 npm ci
@@ -31,13 +32,13 @@ With a $0.50 limit the third request is blocked before dispatch: it could cost u
 
 These amounts are a sandbox illustration with simulated prices. They are not real tariffs and not a measurement of savings.
 
-## Run the API
+## Run the sandbox page and the API
 
 ```bash
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` on a disposable database. Open that address for the sandbox page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
 
 ## Checks
 
@@ -45,7 +46,21 @@ It serves `http://127.0.0.1:8787` on a disposable database. Routes, request shap
 npm run check
 ```
 
-Runs lint, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the project's acceptance cases.
+Runs lint, a scan for secrets and private paths, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the 24 acceptance cases in [evidence/cases.json](evidence/cases.json).
+
+The browser tests drive an installed Google Chrome. Without Chrome they are skipped and reported as skipped.
+
+## Evidence
+
+```bash
+npm run evidence
+```
+
+Runs the suite once more and writes `artifacts/evidence/latest.json` and `latest.md`: one row per test and one result per acceptance case, with the commit they ran on. It needs Chrome and fails without it. The command exits non-zero unless all 24 cases passed.
+
+`/proof` reads that file. It shows a pass only when the file is for the exact commit the server is running, the working tree was clean, every case has exactly one row, and nothing failed or was skipped. Otherwise it says pending, stale, incomplete, failed or invalid, and lists why. The file is not committed, because committing it would change the commit it describes. CI uploads it as a build artifact.
+
+These results are local integration tests against test doubles. They are not a hosted test, a live provider test or a customer result.
 
 To keep a database running for manual work:
 
@@ -71,7 +86,7 @@ available = approved limit - confirmed charges - open reservations
 
 A blocked request has no cost in the ledger. Its quoted maximum is a ceiling on one request, so it is never added to a total and never described as money saved.
 
-More detail: [scope](docs/scope.md), [API](docs/api.md), [design decisions](docs/decisions), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
+More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API](docs/api.md), [threat model](docs/threat-model.md), [limitations](docs/limitations.md), [design decisions](docs/decisions), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
 
 ## Layout
 
@@ -84,6 +99,11 @@ More detail: [scope](docs/scope.md), [API](docs/api.md), [design decisions](docs
 | `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle.                     |
 | `src/cli.ts`    | The replay command.                                                                     |
 | `migrations`    | SQL schema.                                                                             |
+| `src/api`       | HTTP routes, sessions, tokens and static file serving.                                  |
+| `src/proof.ts`  | Rules that decide what the proof page may say.                                          |
+| `web`           | The sandbox, status and proof pages. Plain HTML, CSS and scripts.                       |
+| `evidence`      | The acceptance case list.                                                               |
+| `scripts`       | Disposable database, evidence run and repository scan.                                  |
 | `tests`         | Automated tests.                                                                        |
 
 ## License
