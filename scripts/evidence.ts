@@ -2,7 +2,7 @@
 // Usage: npm run evidence. Writes artifacts/evidence/latest.json and latest.md. Exits non-zero unless every case passed.
 import { execFileSync } from 'node:child_process';
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { run } from 'node:test';
+import { runSuite } from '../src/evidence-run.ts';
 import { type CaseDefinition, type EvidenceFile, evaluateProof, foldCases } from '../src/proof.ts';
 
 const git = (...args: string[]) =>
@@ -18,29 +18,16 @@ try {
 } catch {}
 
 const definitions: CaseDefinition[] = JSON.parse(readFileSync(new URL('../evidence/cases.json', import.meta.url), 'utf8'));
-const tests: EvidenceFile['tests'] = [];
 const files = globSync('tests/**/*.test.ts').sort();
+const tests = await runSuite(files);
 
-await new Promise<void>((resolve, reject) => {
-  const stream = run({ files, concurrency: true });
-  const record =
-    (status: 'pass' | 'fail') => (event: { name: string; nesting: number; skip?: string | boolean; details: { duration_ms: number; type?: string } }) => {
-      // File-level wrappers are reported as suites. Only real tests are counted.
-      if (event.details.type === 'suite' || event.nesting !== 0) return;
-      tests.push({
-        name: event.name,
-        status: event.skip !== undefined && status === 'pass' ? 'skip' : status,
-        durationMs: Math.round(event.details.duration_ms),
-      });
-    };
-  stream.on('test:pass', record('pass'));
-  stream.on('test:fail', record('fail'));
-  stream.on('error', reject);
-  stream.on('end', resolve);
-  stream.resume();
-});
+// The tree is read again after the run. If it moved or changed while the tests ran, the record is not for one commit.
+try {
+  if (git('rev-parse', 'HEAD') !== commit || git('status', '--porcelain').length > 0) dirty = true;
+} catch {
+  dirty = true;
+}
 
-tests.sort((a, b) => a.name.localeCompare(b.name));
 const evidence: EvidenceFile = {
   schema: 1,
   commit,

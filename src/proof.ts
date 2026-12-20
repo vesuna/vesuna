@@ -127,11 +127,16 @@ export function evaluateProof(raw: string | null, build: string, definitions: Ca
   const expected = new Set(definitions.map((d) => d.id));
   const unknown = [...seen.keys()].filter((id) => !expected.has(id));
 
-  // One row per expected case, in the expected order. A case with no row, or with two, counts as not run.
+  // Case results are worked out again from the test rows. The file's own case rows are only checked against that,
+  // so a file cannot claim a case its tests do not show. A case with no row, or with two, counts as not run.
+  const recount = new Map(foldCases(definitions, parsed.tests).map((row) => [row.id, row]));
+  const disagree: string[] = [];
   const cases = definitions.map((definition) => {
     const row = seen.get(definition.id);
+    const counted = recount.get(definition.id)!;
     const trusted = row && !duplicates.has(definition.id);
-    return { ...definition, status: trusted ? row.status : ('not_run' as CaseStatus), tests: trusted ? row.tests.filter((t) => typeof t === 'string') : [] };
+    if (trusted && row.status !== counted.status) disagree.push(definition.id);
+    return { ...definition, status: trusted ? counted.status : ('not_run' as CaseStatus), tests: trusted ? counted.tests : [] };
   });
   const count = (status: CaseStatus) => cases.filter((c) => c.status === status).length;
   const tests = (status: string) => parsed.tests.filter((t) => t.status === status).length;
@@ -158,6 +163,8 @@ export function evaluateProof(raw: string | null, build: string, definitions: Ca
 
   const sameCommit = build.length >= 7 && /^[0-9a-f]+$/.test(build) && parsed.commit.startsWith(build);
   const missing = definitions.filter((d) => !seen.has(d.id)).map((d) => d.id);
+  if (parsed.tests.length === 0) problems.push('The record lists no tests.');
+  if (disagree.length) problems.push(`The case results do not match the test results for: ${disagree.join(', ')}.`);
   if (duplicates.size) problems.push(`Listed more than once, so not counted: ${[...duplicates].join(', ')}.`);
   if (unknown.length) problems.push(`Rows for cases that are not on the list were ignored: ${unknown.join(', ')}.`);
   if (missing.length) problems.push(`No result recorded for: ${missing.join(', ')}.`);
@@ -178,6 +185,7 @@ export function evaluateProof(raw: string | null, build: string, definitions: Ca
   let status: ProofStatus;
   let message: string;
   if (duplicates.size) [status, message] = ['invalid', 'The recorded checks list a case more than once'];
+  else if (parsed.tests.length === 0 || disagree.length) [status, message] = ['invalid', 'The recorded case results do not match the recorded tests'];
   else if (!sameCommit) [status, message] = ['stale', 'The recorded checks are for a different build'];
   else if (totals.casesFailed || totals.testsFailed) [status, message] = ['failed', `${totals.casesFailed} of ${totals.cases} cases failed for build ${build}`];
   else if (problems.length)

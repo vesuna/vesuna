@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { type CaseDefinition, caseIds, type EvidenceFile, evaluateProof, foldCases } from '../src/proof.ts';
 import { openDb } from './helpers.ts';
 import { startApp } from './http-helpers.ts';
@@ -123,7 +125,10 @@ test('C23 a duplicate row is not counted twice and cannot make the record pass',
 
 test('C23 a failing case, a failing uncased test and a skipped test each block the pass', () => {
   const failed = evaluateProof(
-    evidence((f) => Object.assign(f.cases[1]!, { status: 'fail' })),
+    evidence((f) => {
+      f.tests[1]!.status = 'fail';
+      f.cases = foldCases(DEFINITIONS, f.tests);
+    }),
     BUILD,
     DEFINITIONS,
   );
@@ -156,6 +161,56 @@ test('C23 a failing case, a failing uncased test and a skipped test each block t
   );
   assert.equal(extra.status, 'incomplete');
   assert.equal(extra.evidence?.totals.cases, 3);
+});
+
+test('C23 case rows that claim more than the test rows show are rejected', () => {
+  const allPass = DEFINITIONS.map((d) => ({ id: d.id, status: 'pass' as const, tests: [] }));
+  const noTests = evaluateProof(
+    evidence((f) => Object.assign(f, { tests: [], cases: allPass })),
+    BUILD,
+    DEFINITIONS,
+  );
+  assert.equal(noTests.status, 'invalid');
+  assert.equal(noTests.evidence?.totals.casesPassed, 0);
+
+  const fewTests = evaluateProof(
+    evidence((f) => Object.assign(f, { tests: f.tests.slice(0, 1), cases: allPass })),
+    BUILD,
+    DEFINITIONS,
+  );
+  assert.equal(fewTests.status, 'invalid');
+  assert.match(fewTests.problems.join(' '), /do not match the test results for: C02, C03\./);
+
+  // The case row says pass while its own test row says fail.
+  const edited = evaluateProof(
+    evidence((f) => Object.assign(f.tests[1]!, { status: 'fail' })),
+    BUILD,
+    DEFINITIONS,
+  );
+  assert.notEqual(edited.status, 'passed');
+  assert.equal(edited.evidence?.cases[1]?.status, 'fail');
+});
+
+test('C23 the evidence runner records a failure inside describe(), a failing subtest and a skip', async () => {
+  // The test runner ignores a nested run inside a test process, so the runner gets a process of its own.
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const fixture = fileURLToPath(new URL('./fixtures/nested.fixture.ts', import.meta.url));
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/run-suite.ts', import.meta.url)), fixture], { env });
+  const recorded: EvidenceFile['tests'] = JSON.parse(output.toString());
+  const byName = Object.fromEntries(recorded.map((r) => [r.name, r.status]));
+  assert.deepEqual(byName, {
+    'C01 nested passing test': 'pass',
+    'C02 nested failing test': 'fail',
+    'C03 nested skipped test': 'skip',
+    'C04 test with a failing subtest': 'fail',
+    'top-level passing test': 'pass',
+  });
+  const four: CaseDefinition[] = ['C01', 'C02', 'C03', 'C04'].map((id) => ({ id, area: 'a', setup: 's', action: 'a', requiredEvidence: 'e' }));
+  assert.deepEqual(
+    foldCases(four, recorded).map((c) => c.status),
+    ['pass', 'fail', 'not_run', 'fail'],
+  );
 });
 
 test('case IDs are read from test names, ranges included, and a case with no test is not run', () => {
