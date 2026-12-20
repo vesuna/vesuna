@@ -18,5 +18,23 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Fixed
 
+Found by a review from a clean clone, each now covered by a test:
+
+- A limit change could go above the policy maximum once an owner approved it. The ceiling is now checked on amendments.
+- A request line that was not a valid URL stopped the server. It now gets a 400.
+- The evidence run did not see a failing test inside `describe()`. Nested tests are now recorded one by one.
+- The proof route trusted the case rows in the evidence file. It now works them out again from the test rows and rejects a file that disagrees.
+- The proof route compared against the build read at startup while pages were read from disk per request. It now reads the commit and tree state on each request, and the evidence run checks the tree again when it ends.
+- One hundred unresolvable holds kept the reconciler from reaching later ones. It now pages through all of them.
+- A reservation that was never dispatched stayed on hold forever. The reconciler releases it once it is stale.
+- Parallel sandbox runs could exceed the session quota.
+- Asking for the sandbox session again replaced the CSRF token and broke other tabs.
+- Body fields named like built-in object properties slipped past the unknown-field check.
+- `deadline` accepted any text a date parser would take.
+- A provider request id was exported as received. It is now withheld unless it is a plain identifier.
+- The disposable database used a fixed password. It is now random per run.
+
+Found during the browser work:
+
 - The run comparison no longer makes the page scroll sideways at 320 pixels wide. Found by the browser test for that width.
 - A statement with no blocked request no longer prints an empty value as text. Found in the first full-page capture, now guarded by a test.

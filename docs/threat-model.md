@@ -24,12 +24,15 @@ Scope: the local sandbox as built. It is a list of what the design defends again
 | A secret or prompt leaves in an export or log | Reason allowlist, fixed export fields, logs without bodies, tokens, cookies or query strings | C21 |
 | A CSV cell runs as a spreadsheet formula | Leading apostrophe on formula-like text | C21 |
 | A canceled job is still dispatched | Job state checked again when the dispatch permit is taken | C22 |
-| The proof page shows a pass it has not earned | Exact commit match, clean tree, one row per case, recount on read | C23 |
+| The proof page shows a pass it has not earned | Commit and tree checked on each request, one row per case, case results worked out again from test rows, nested tests recorded | C23 |
 | Another site starts sandbox runs for a visitor | SameSite=Strict cookie, CSRF header, origin check | Sandbox API tests |
 | A page loads or sends something to another origin | Content-Security-Policy with same-origin sources only, no inline script | Static and browser tests |
 | Server text is injected into the page as markup | DOM built with `textContent` | Code review, decision 0004 |
 | A path reaches a file outside `web/` | Assets come from a fixed table of names | Static tests |
-| A large or malformed body exhausts the server | 16 KB body cap, strict shape check, request timeouts | API tests |
+| A large or malformed request stops the server | 16 KB body cap, own-field shape check, request timeouts, a 400 for a request target that is not a URL | API tests |
+| A limit change goes past the policy ceiling | The policy maximum is checked on amendments as well as on creation | API tests |
+| A provider echoes content into its request id | The id is exported only when it is a plain identifier | C21 |
+| Parallel sandbox runs exceed the session quota | Quota counted and key claimed under a lock on the session row | Sandbox API tests |
 
 ## Not defended
 
@@ -39,4 +42,4 @@ Scope: the local sandbox as built. It is a list of what the design defends again
 - Distributed abuse. Rate limits are per process, in memory, keyed by socket address, and reset on restart. They are not correct behind a proxy.
 - Token lifecycle. Workspace tokens have no expiry and can be issued only from code.
 - Transport. The server speaks HTTP on loopback. TLS and the `Secure` cookie flag are deployment concerns that have not been exercised.
-- Holds whose provider has no record of the request stay on hold until an operator acts. There is no route for that yet.
+- Holds whose provider has no record of a dispatched request stay on hold until an operator acts. There is no route for that yet.

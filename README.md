@@ -38,7 +38,7 @@ These amounts are a sandbox illustration with simulated prices. They are not rea
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Open that address for the sandbox page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the sandbox page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
 
 ## Checks
 
@@ -58,7 +58,7 @@ npm run evidence
 
 Runs the suite once more and writes `artifacts/evidence/latest.json` and `latest.md`: one row per test and one result per acceptance case, with the commit they ran on. It needs Chrome and fails without it. The command exits non-zero unless all 24 cases passed.
 
-`/proof` reads that file. It shows a pass only when the file is for the exact commit the server is running, the working tree was clean, every case has exactly one row, and nothing failed or was skipped. Otherwise it says pending, stale, incomplete, failed or invalid, and lists why. The file is not committed, because committing it would change the commit it describes. CI uploads it as a build artifact.
+`/proof` reads that file. It shows a pass only when the file is for the exact commit the server is running, the working tree is clean now and was clean during the run, every case has exactly one row that matches its test rows, and nothing failed or was skipped. The server checks its own commit and tree on each request, and works out the case results again from the test rows. Otherwise it says pending, stale, incomplete, failed or invalid, and lists why. The file is not committed, because committing it would change the commit it describes. CI uploads it as a build artifact.
 
 These results are local integration tests against test doubles. They are not a hosted test, a live provider test or a customer result.
 

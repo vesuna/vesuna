@@ -9,7 +9,7 @@ Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and uses a di
 - Amounts are integer microdollars sent as decimal strings. One US dollar is `"1000000"`. The only currency is USD.
 - Request bodies are JSON objects of at most 16 KB. A field that is not listed for a route is rejected with `field_unknown`.
 - Errors look like `{"error": {"code": "...", "message": "..."}}`.
-- Every response has an `x-request-id` header and is sent with `cache-control: no-store`.
+- Every response has an `x-request-id` header. API responses are sent with `cache-control: no-store`. Pages and assets are sent with `no-cache`, so a browser revalidates them.
 - A blocked request is a normal answer, not an error. It returns status 200 with `"decision": "blocked"`.
 
 | Status | Meaning |
@@ -35,13 +35,15 @@ Creates a session, or renews the CSRF token of the current one. Sets the `jb_san
 { "mode": "sandbox", "csrfToken": "...", "expiresAt": "2026-01-15T14:00:00.000Z" }
 ```
 
+The token is tied to the session cookie. Asking again with the same cookie returns the same token.
+
 ### POST /api/sandbox/jobs
 
 Headers: the session cookie, `X-CSRF-Token` with the token from the session response, and `Idempotency-Key` (8 to 128 letters, digits, hyphens or underscores). If an `Origin` header is present it must match the server's own origin.
 
 Body: `{ "scenarioId": "market-brief", "limitMicros": "500000" }`. The limit may be from `"0"` to `"10000000"`. A zero limit is accepted and blocks the first request.
 
-Returns 201 with the result of a fresh job: `mode`, `notice`, `jobId`, `createdAt` (UTC), `build`, `schemaVersion`, `scenario`, `limitMicros`, `decision`, `operations`, `totals` and `statementUrl`.
+Returns 201 with the result of a fresh job: `mode`, `notice`, `jobId`, `createdAt` (UTC), `build`, `schemaVersion`, `scenario`, `currency`, `limitMicros`, `decision`, `operations`, `totals` and `statementUrl`.
 
 - `decision.status` is `completed`, `blocked` or `incomplete`. A blocked decision names the step, the amount it needed, the amount available and the shortfall.
 - Each operation lists its quoted maximum, state, confirmed and released amounts, and `dispatches`: the number of calls that reached the test adapter for it. A blocked operation has zero.
@@ -61,7 +63,7 @@ Bearer token in the `Authorization` header. A token belongs to one member of one
 
 ### POST /v1/jobs
 
-Body: `policyId`, `clientRef`, `limitMicros`, and optionally `clientFeeMicros` and `deadline` (ISO 8601). The policy fixes the approved providers, allowed tools, data class and maximum limit. A caller cannot widen it.
+Body: `policyId`, `clientRef`, `limitMicros`, and optionally `clientFeeMicros` and `deadline` (a full ISO 8601 instant with a zone, such as `2027-01-31T17:00:00Z`). The policy fixes the approved providers, allowed tools, data class and maximum limit. A caller cannot widen it, and a later limit change cannot go above the policy maximum either.
 
 Returns 201 with `jobId`, `mode`, `policyId`, `policyVersion`, `status`, `currency` and `budget`.
 
@@ -71,17 +73,19 @@ Header: `Idempotency-Key`. Body: `provider`, `tool`, `label`.
 
 The provider is a registered name. There is no field for a URL, and an unregistered name is refused. The server asks the provider for a bounded quote, reserves the full maximum or blocks the request, dispatches it, and settles the bill. Credentials would stay on the server. The current doubles have none.
 
-Returns 200 with `operationId`, `decision` (`allowed` or `blocked`), `state`, `reason`, `maximumMicros`, `confirmedMicros`, `heldMicros`, `releasedMicros`, `balance`, `destination` and `policyVersion`.
+Returns 200 with `operationId`, `decision` (`allowed` or `blocked`), `outcome`, `state`, `reason`, `maximumMicros`, `confirmedMicros`, `heldMicros`, `releasedMicros`, `balance`, `destination` and `policyVersion`.
 
 If the provider's reply is lost, the state is `unknown` and the amount stays on hold. Repeating the request with the same key returns that operation and does not send it again.
 
 ### POST /v1/jobs/{id}/operations/{operationId}/reconcile
 
-Asks the provider what happened to an operation in `unknown` state and records the answer. It never resends the request, and it is safe to call any number of times. A background pass does the same every 30 seconds.
+Asks the provider what happened to an operation in `unknown` state and records the answer. It never resends the request, and it is safe to call any number of times. A background pass does the same every 30 seconds for every open operation. It also releases a reservation that was never dispatched once it is two minutes old, since nothing was sent for it.
 
 ### POST /v1/jobs/{id}/amendments
 
 Body: `limitMicros`, optional `expiresInSeconds` (60 to 86400, default 3600). Any member can ask. Asking changes nothing.
+
+A requested limit above the policy maximum is refused with 422 `limit_above_policy_maximum`.
 
 ### POST /v1/jobs/{id}/approvals
 

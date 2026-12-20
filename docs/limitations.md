@@ -21,7 +21,11 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 ## Known gaps in what is built
 
 - `POST /v1/jobs` is not idempotent. A retried call creates a second job.
-- There is no HTTP route to cancel a job or to resolve a hold the provider has no record of.
+- There is no HTTP route to cancel a job or to resolve a hold the provider has no record of. A reservation that was never dispatched is released automatically after two minutes; a dispatched request with no provider record stays on hold.
+- The test doubles keep their records in memory. After a restart they have no record of earlier requests, so any outcome that was still unknown stays on hold.
+- The operation label is chosen by the caller and appears in statements as written. A caller who puts a prompt or a secret in a label will see it in the export.
+- The local-only case is shown by zero calls to the provider adapters and a visible reason. The code has no telemetry or other outbound channel, and no test watches the network to prove that.
+- A malformed request, an oversized body and a slow client are handled. A deliberate flood is not.
 - Rate limits live in memory per process, use the socket address, and reset on restart.
 - Workspace tokens do not expire.
 - The sandbox replays one scenario. The visitor chooses only the limit.
