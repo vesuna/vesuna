@@ -66,13 +66,23 @@ export interface AppState extends Omit<AppOptions, 'limits' | 'clock' | 'log'> {
 const CASES: CaseDefinition[] = JSON.parse(readFileSync(new URL('../../evidence/cases.json', import.meta.url), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(new URL('../../release-manifest.json', import.meta.url), 'utf8'));
 
-const STATUS_LIMITATIONS = [
-  'Sandbox only. Prices are simulated and every provider is an in-process test double.',
-  'No live provider integration has been tested.',
+const COMMON_LIMITATIONS = [
   'The limit covers requests routed through this service. Calls made with a separate provider key are outside it.',
   'Local-only processing is not available. Jobs under a local-only policy are blocked.',
   'Rate limits are per process and reset on restart.',
 ];
+
+/** What the status route says about providers. It follows the registry, so it cannot claim more than is switched on. */
+function statusLimitations(live: boolean): string[] {
+  const providers = live
+    ? [
+        'A live provider is enabled for workspace jobs under a live policy. The public sandbox pages never use it.',
+        'Live charges are computed from reported usage and a configured price table. They are not checked against an invoice.',
+        'A live request whose reply is lost stays on hold. The provider offers no lookup for a single request.',
+      ]
+    : ['Sandbox only. Prices are simulated and every provider is an in-process test double.', 'No live provider integration has been tested.'];
+  return [...providers, ...COMMON_LIMITATIONS];
+}
 
 const SECURITY_HEADERS: Record<string, string> = {
   'x-content-type-options': 'nosniff',
@@ -100,6 +110,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
 
   const status = async (ctx: Context): Promise<Reply> => {
     if (wantsHtml(ctx.req)) return pages.status();
+    const live = [...app.registry.values()].some((p) => p.kind === 'live');
     const database = await app.db.query('SELECT 1').then(
       () => 'ok',
       () => 'unavailable',
@@ -107,7 +118,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     return {
       status: database === 'ok' ? 200 : 503,
       json: {
-        mode: 'sandbox',
+        mode: live ? 'sandbox-and-live' : 'sandbox',
         build: app.build,
         schemaVersion: app.schemaVersion,
         checkedAt: ctx.now.toISOString(),
@@ -115,7 +126,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         capabilities: MANIFEST.capabilities,
         testedLiveIntegrations: [],
         providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
-        limitations: STATUS_LIMITATIONS,
+        limitations: statusLimitations(live),
       },
       headers: { 'cache-control': 'no-store', vary: 'accept' },
     };

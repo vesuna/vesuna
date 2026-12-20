@@ -16,6 +16,9 @@ const KNOWN_REASONS = new Set([
   'earlier_step_stopped',
   'never_dispatched',
   'stopped_by_operator',
+  'provider_auth_failed',
+  'provider_rate_limited',
+  'provider_spend_cap_reached',
 ]);
 const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
 
@@ -43,6 +46,8 @@ export const OMISSIONS = [
 ];
 
 export const SANDBOX_NOTICE = 'Sandbox. Simulated prices. No external charges.';
+/** A live charge is this service's own arithmetic on reported usage. Only the provider's invoice is the bill. */
+export const LIVE_NOTICE = 'Live provider. Charges are computed from reported usage and a configured price table, not from the provider invoice.';
 
 export type Reconciliation = 'reconciled' | 'pending' | 'released_no_charge' | 'not_applicable';
 
@@ -98,7 +103,7 @@ export function buildExport(
 ): StatementExport {
   return {
     mode: statement.mode,
-    notice: statement.mode === 'sandbox' ? SANDBOX_NOTICE : null,
+    notice: statement.mode === 'sandbox' ? SANDBOX_NOTICE : statement.mode === 'live' ? LIVE_NOTICE : null,
     jobId: statement.jobId,
     generatedAt: meta.generatedAt.toISOString(),
     build: meta.build,

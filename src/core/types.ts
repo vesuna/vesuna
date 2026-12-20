@@ -5,6 +5,9 @@ export interface Actor {
   actorId: string;
 }
 
+/** sandbox jobs run on in-process test doubles. live jobs may reach a real provider and cost real money. */
+export type JobMode = 'sandbox' | 'live';
+
 export type JobStatus = 'open' | 'frozen' | 'canceled';
 
 export interface Job {
@@ -12,7 +15,7 @@ export interface Job {
   workspaceId: string;
   clientRef: string;
   policyId: string | null;
-  mode: 'sandbox';
+  mode: JobMode;
   currency: string;
   limitMicros: bigint;
   policyVersion: number;

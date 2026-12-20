@@ -57,6 +57,9 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
   if (!policy) throw new HttpError(422, 'policy_unknown', 'Unknown policy.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > policy.maxLimitMicros) throw new HttpError(422, 'limit_above_policy_maximum', 'The limit is above what this policy allows.');
+  if (!policy.approvedProviders.every((name) => app.registry.has(name))) {
+    throw new HttpError(422, 'policy_unavailable', 'This policy needs a provider that is not enabled on this server.');
+  }
   const invalidDeadline = new HttpError(400, 'field_invalid', 'deadline must be an ISO 8601 date and time with a zone, such as 2027-01-31T17:00:00Z.');
   if (body.deadline !== undefined && !ISO_INSTANT.test(body.deadline)) throw invalidDeadline;
   const deadline = body.deadline === undefined ? null : new Date(body.deadline);
@@ -75,6 +78,7 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
       deadline,
       clientFeeMicros: body.clientFeeMicros === undefined ? null : parseMicros(body.clientFeeMicros),
       policyId: policy.id,
+      mode: policy.mode,
     },
     ctx.now,
   );

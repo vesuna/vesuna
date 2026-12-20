@@ -3,7 +3,7 @@ import type pg from 'pg';
 import { conflict, forbidden, invalid, notFound } from '../core/errors.ts';
 import { assertAmount, assertCurrency, CURRENCY } from '../core/money.ts';
 import { foldEvents, type Statement } from '../core/statement.ts';
-import type { Actor, Amendment, Job, LedgerEvent, Operation, OperationRequest, Role } from '../core/types.ts';
+import type { Actor, Amendment, Job, JobMode, LedgerEvent, Operation, OperationRequest, Role } from '../core/types.ts';
 import { tx } from './db.ts';
 
 type Db = pg.Pool;
@@ -194,6 +194,8 @@ export interface CreateJobInput {
   deadline?: Date | null;
   clientFeeMicros?: bigint | null;
   policyId?: string | null;
+  /** Defaults to sandbox. Only a policy that names a live provider creates a live job. */
+  mode?: JobMode;
 }
 
 export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now = new Date()): Promise<Job> {
@@ -209,7 +211,7 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
     const result = await client.query(
       `INSERT INTO jobs (id, workspace_id, client_ref, mode, currency, limit_micros, deadline, approved_providers,
                          allowed_tools, data_class, operator_id, client_fee_micros, created_at, policy_id)
-       VALUES ($1, $2, $3, 'sandbox', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+       VALUES ($1, $2, $3, $14, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
       [
         randomUUID(),
         actor.workspaceId,
@@ -224,6 +226,7 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
         fee === null ? null : fee.toString(),
         now,
         input.policyId ?? null,
+        input.mode === 'live' ? 'live' : 'sandbox',
       ],
     );
     const job = toJob(result.rows[0]);

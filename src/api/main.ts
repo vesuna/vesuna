@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { sandboxRegistry } from '../adapters/registry.ts';
+import { registerLiveProvider, sandboxRegistry } from '../adapters/registry.ts';
+import { ConfigError, readLiveConfig } from '../config.ts';
 import { connect, migrate } from '../ledger/db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
@@ -30,6 +31,25 @@ if (!databaseUrl) {
 const db = connect(databaseUrl);
 const schemaVersion = await migrate(db);
 const registry = sandboxRegistry();
+try {
+  const live = readLiveConfig(process.env);
+  if (live) {
+    registerLiveProvider(registry, db, live);
+    // The key itself is never logged. This line exists so an operator can see that real charges are possible.
+    console.log(
+      JSON.stringify({
+        liveProvider: live.provider,
+        model: live.model,
+        spendCapMicros: live.spendCapMicros.toString(),
+        pricesCheckedOn: live.prices.checkedOn,
+      }),
+    );
+  }
+} catch (error) {
+  if (!(error instanceof ConfigError)) throw error;
+  console.error(error.message);
+  process.exit(2);
+}
 const port = Number(process.env.PORT ?? 8787);
 // Loopback unless told otherwise. Binding wider is a deployment decision, not a default.
 const host = process.env.HOST ?? '127.0.0.1';
@@ -56,7 +76,11 @@ const housekeeping = setInterval(() => {
   );
 }, 30_000);
 
-server.listen(port, host, () => console.log(JSON.stringify({ listening: `http://${host}:${port}`, mode: 'sandbox' })));
+server.listen(port, host, () =>
+  console.log(
+    JSON.stringify({ listening: `http://${host}:${port}`, mode: [...registry.values()].some((p) => p.kind === 'live') ? 'sandbox-and-live' : 'sandbox' }),
+  ),
+);
 
 const shutdown = () => {
   clearInterval(housekeeping);
