@@ -10,7 +10,8 @@ Local sandbox only. What exists today:
 
 - A Postgres ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
 - An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
-- A signed-out web page for the sandbox, with a comparison of runs, a printable statement and JSON and CSV downloads.
+- A signed-out web page that compares separate jobs at different limits, with a printable statement and JSON and CSV downloads.
+- A second signed-out page, `/review`, that keeps one job: its third call is blocked three cents short, the operator asks for a higher limit or picks a cheaper route, a simulated owner approves or refuses, and the statement shows all of it under one job ID. Routes, models, questions and the dataset on that page are labeled fixtures.
 - Statements with provider failure text withheld and spreadsheet formulas made inert.
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
@@ -38,7 +39,7 @@ These amounts are a sandbox illustration with simulated prices. They are not rea
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the sandbox page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
 
 ## Checks
 

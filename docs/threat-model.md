@@ -24,6 +24,8 @@ Scope: the local sandbox as built. It is a list of what the design defends again
 | A secret or prompt leaves in an export or log | Reason allowlist, fixed export fields, logs without bodies, tokens, cookies or query strings | C21 |
 | A CSV cell runs as a spreadsheet formula | Leading apostrophe on formula-like text | C21 |
 | A canceled job is still dispatched | Job state checked again when the dispatch permit is taken | C22 |
+| A sandbox visitor acts as an owner outside the sandbox | No token is issued and no role is read from a request. The owner in the review is a member of a disposable workspace that holds one job, reachable only through that visitor's session. The ledger checks the role on every decision | Owner-review API tests |
+| A higher limit is used to reach a provider the policy excludes | Routes are filtered by the job's approved providers and tools, and the ledger refuses such a request whatever the balance | Owner-review API tests |
 | The proof page shows a pass it has not earned | Commit and tree checked on each request, one row per case, case results worked out again from test rows, nested tests recorded | C23 |
 | Another site starts sandbox runs for a visitor | SameSite=Strict cookie, CSRF header, origin check | Sandbox API tests |
 | A page loads or sends something to another origin | Content-Security-Policy with same-origin sources only, no inline script | Static and browser tests |

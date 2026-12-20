@@ -19,6 +19,7 @@ evidence run ──> artifacts/evidence/latest.json ──> /api/proof ──> /
 - **Runner** (`src/runner.ts`): the life of one request. Reserve in a transaction, take the dispatch permit in a second transaction, call the provider outside any transaction, then settle, release or mark unknown.
 - **Reconciler** (`src/worker/reconciler.ts`): asks the provider what happened to requests with an unknown outcome and settles or releases them. It never sends a request again.
 - **API** (`src/api`): plain `node:http`. The sandbox uses a cookie session, a CSRF token, an origin check and an idempotency key claimed in the database. The workspace API uses bearer tokens stored as SHA-256 hashes. Unknown body fields are rejected.
+- **Owner review** (`src/api/review.ts`, `src/fixtures/owner-review.ts`): the sandbox flow that keeps one job through a block, a limit request, a decision and a continuation. It calls the same ledger functions as the workspace API and derives its view from the statement, so the page cannot show a state the journal does not hold.
 - **Web** (`web`): static HTML, one stylesheet and small scripts. See decision 0004.
 - **Proof** (`src/proof.ts`, `scripts/evidence.ts`): the evidence run records tests and cases for a commit. The proof rules decide what may be shown.
 

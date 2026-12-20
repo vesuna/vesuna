@@ -57,6 +57,48 @@ Query: `format=json` (default) or `format=csv`. Only the session that created th
 
 The CSV repeats the mode on every row, so a filtered or cropped sheet still says it is a sandbox statement.
 
+The same route serves the statement of an owner-review job.
+
+## Owner-review sandbox
+
+One job that is blocked on its third call and then waits for a decision. It is separate from the replay above: a replay runs a fresh job per limit and never changes a limit, while an owner-review job keeps its ID from the first call to the statement. All routes use the sandbox session cookie, and every POST needs the CSRF token. A job belongs to the session that started it; any other session gets a 404.
+
+The visitor never receives a token and cannot name a role. The server acts as the operator on the request, continuation and stop routes and as the owner on the decision route, inside a disposable workspace that holds this one job. The ledger checks the owner role itself. A `role` or `actor` field in a body is an unknown field.
+
+Every route below returns the same view of the job: `stage` (`operator_choice`, `owner_review`, `complete` or `stopped`), `limitMicros`, `policyVersion`, `limitHistory`, `totals`, `operations` with the calls seen per request, `lastBlocked`, `routes`, `proposal`, `pendingRequest`, `requests` and `statementUrl`.
+
+### GET /api/sandbox/review-options
+
+The fixture dataset, questions and outputs the page offers, and the starting limit. No model reads the question and the dataset has no rows.
+
+### POST /api/sandbox/reviews
+
+Header: `Idempotency-Key`. Body: `scenarioId` (`owner-review`), `questionId`, `outputId`. Creates the job at the starting limit, runs the model step and the data lookup, and asks for the third call on the preferred route. That request is refused and recorded. Returns 201, or 200 with `idempotent-replayed: true` for a repeated key.
+
+### GET /api/sandbox/reviews/{id}
+
+The current view.
+
+### POST /api/sandbox/reviews/{id}/limit-requests
+
+Body: `limitMicros`. The amount must equal `proposal.limitMicros` from the view, which is the current limit plus what the preferred route is short. Any other amount is a 409 `proposal_changed`. Asking changes no limit and sends nothing. Asking again for the same amount returns the same pending request. A request lapses after ten minutes.
+
+### POST /api/sandbox/reviews/{id}/decisions
+
+Body: `requestId`, `decision` (`approve` or `reject`), `expectedPolicyVersion`. Approving raises the limit once and sends nothing. A repeat, a refusal or a lapsed request returns `"applied": false` and leaves the limit alone. A policy version that is no longer current is a 409 `policy_version_stale`.
+
+### POST /api/sandbox/reviews/{id}/continuations
+
+Header: `Idempotency-Key`. Body: `routeId`, optional `price` (`listed` or `raised`). Gets a fresh quote and puts one new request to the ledger, which sends it only if the whole quoted maximum fits. The model step and the lookup are never repeated. A key that was used before returns the job as it is and sends nothing, so a request that was refused stays refused. `raised` switches on a simulated price change for the rest of the job. Refused with 409 while a limit request is pending, after the follow-up was sent, or after the job was stopped, and with 422 for a route the data policy excludes or that cannot produce the chosen output. A higher limit never changes either 422.
+
+### POST /api/sandbox/reviews/{id}/stop
+
+Body: `{}`. Cancels the job. Nothing more can be sent.
+
+### Routes in the view
+
+Each route has a fixture model name, a provider, a quoted maximum, a constraint and a `status`: `eligible`, `needs_limit` (with `shortfallMicros`), `output_not_supported` or `policy_excluded`. `recommended` marks the eligible route with the lowest quoted maximum. `noEligibleRoute` is true when nothing fits. The recommendation is a price rule. No quality measurement stands behind it.
+
 ## Workspace API
 
 Bearer token in the `Authorization` header. A token belongs to one member of one workspace. Tokens are stored as hashes and cannot be read back. There is no public way to obtain one yet: they are issued in code for tests.
@@ -93,7 +135,7 @@ Body: `amendmentId`, `decision` (`approve` or `reject`), `expectedPolicyVersion`
 
 ### GET /v1/jobs/{id}/statement
 
-Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, incidents and an `omissions` list.
+Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
 
 `marginAfterApiChargesMicros` is the agreed fee minus reconciled model and tool costs. It is null while the fee is unknown, a charge is pending or an incident is open. It is not net profit.
 
@@ -106,7 +148,7 @@ Query: `format=json` or `format=csv`. Itemized by operation with a reconciliatio
 
 ## Pages
 
-`GET /`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of five files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
+`GET /`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of six files. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 

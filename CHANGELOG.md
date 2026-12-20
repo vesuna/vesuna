@@ -6,6 +6,11 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- Owner-review sandbox at `/review`: one job that is blocked three cents short, a limit request, a simulated owner decision and a continuation with a fresh quote, all under one job ID. Covers approval, refusal, a lapsed request, a stale approval, a simulated price change and stopping the job.
+- Route choice on the same job, from labeled fixtures: routes are filtered by the job's data policy, the chosen output and the balance, and the page says when no route is eligible.
+- Limit requests and their decisions on the statement and in both exports.
+- A same-job HTTP test of the workspace API: block, owner approval, and a fresh operation, with dispatch counts 1, 1, 0, 1.
+- New headline and call to action on the comparison page. The button names the 50¢ example only while the amount is the example amount.
 - Release documents: architecture, threat model, limitations, rollback, release checklist, security and contributing notes.
 - A repository scan for secrets, private paths and banned characters, run as part of `npm run check`.
 - Per-case evidence: `npm run evidence` records every test and all 24 acceptance cases for one commit. `/api/proof` and `/proof` report that record and refuse to show a pass when it is stale, incomplete, duplicated or failing.
@@ -33,6 +38,10 @@ Found by a review from a clean clone, each now covered by a test:
 - `deadline` accepted any text a date parser would take.
 - A provider request id was exported as received. It is now withheld unless it is a plain identifier.
 - The disposable database used a fixed password. It is now random per run.
+
+Found during the owner-review work:
+
+- A test that purged expired sandbox sessions used a clock far enough ahead to remove sessions other test files were using.
 
 Found during the browser work:
 

@@ -1,7 +1,7 @@
 {
   "name": "job-budget",
   "workingTitle": true,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "environment": "local",
   "commit": null,
   "capabilities": {
@@ -9,6 +9,8 @@
     "cliReplay": "local, sandbox scenario with simulated prices",
     "httpApi": "local, tested over loopback against a disposable Postgres",
     "webSandbox": "local, served by the same app, checked in a browser at five widths",
+    "ownerReviewSandbox": "local, one job through block, limit request, simulated owner decision and continuation, checked in a browser at two widths",
+    "routeChoice": "prototype on labeled fixtures, no model runs, no quality measurement",
     "statementExport": "local, JSON and CSV with redaction",
     "liveProviders": "not built",
     "hostedDeployment": "none",
