@@ -64,7 +64,7 @@ test('the planned steps come from the scenario the server runs', async () => {
 });
 
 test('the figures written into the two headlines are the ones the fixtures produce', async () => {
-  const cents = (micros: bigint) => `${micros / 10_000n}¢`;
+  const usd = (micros: bigint) => `$${(Number(micros) / 1_000_000).toFixed(2)}`;
   const [model, data, followUp] = MARKET_BRIEF.steps;
   const used = model!.simulatedChargeMicros + data!.simulatedChargeMicros;
   const start = OWNER_REVIEW.startLimitMicros;
@@ -73,14 +73,14 @@ test('the figures written into the two headlines are the ones the fixtures produ
   const shortfall = preferred.maxMicros - (start - used);
 
   const compare = await (await fetch(`${app.url}/`)).text();
-  assert.ok(compare.includes(`<h1>The first two calls cost ${cents(used)}. <em>Will the third go through?</em></h1>`));
-  assert.ok(compare.includes(`share a ${cents(start)} budget. The next call needs ${cents(preferred.maxMicros)}.`));
-  assert.ok(compare.includes(`type="submit">Test the ${cents(start)} limit</button>`));
+  assert.ok(compare.includes(`<h1>The first two calls cost ${usd(used)}. <em>Will the third go through?</em></h1>`));
+  assert.ok(compare.includes(`share a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
+  assert.ok(compare.includes(`type="submit">Test the ${usd(start)} limit</button>`));
 
   const review = await (await fetch(`${app.url}/review`)).text();
-  assert.ok(review.includes(`<h1>The first ${cents(start)} are approved. <em>The next ${cents(shortfall)} are your call.</em></h1>`));
-  assert.ok(review.includes(`has used ${cents(used)} of a ${cents(start)} budget. Its next call needs ${cents(preferred.maxMicros)}.`));
-  assert.ok(review.includes(`Try the ${cents(shortfall)} decision</button>`));
+  assert.ok(review.includes(`<h1>The first ${usd(start)} is approved. <em>The next ${usd(shortfall)} is your call.</em></h1>`));
+  assert.ok(review.includes(`has used ${usd(used)} of a ${usd(start)} budget. Its next call needs ${usd(preferred.maxMicros)}.`));
+  assert.ok(review.includes(`Try the ${usd(shortfall)} decision</button>`));
   // The two demos say what they are: one compares separate jobs, the other keeps one job.
   assert.match(compare, /Each run here is a separate job with its own limit\. Nothing is approved or raised on this page\./);
   assert.match(review, /inside one disposable sandbox job/);

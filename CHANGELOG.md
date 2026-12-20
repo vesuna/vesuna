@@ -13,7 +13,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 - Acceptance cases C25 to C34 for the owner-review flow, so the proof page reports it. The page's approval flow is now checked at all five widths.
 - Limit requests and their decisions on the statement and in both exports.
 - A same-job HTTP test of the workspace API: block, owner approval, and a fresh operation, with dispatch counts 1, 1, 0, 1.
-- New headline and call to action on the comparison page. The button names the 50¢ example only while the amount is the example amount.
+- New headline and call to action on the comparison page. The button names the $0.50 example only while the amount is the example amount.
 - Release documents: architecture, threat model, limitations, rollback, release checklist, security and contributing notes.
 - A repository scan for secrets, private paths and banned characters, run as part of `npm run check`.
 - Per-case evidence: `npm run evidence` records every test and every acceptance case for one commit. `/api/proof` and `/proof` report that record and refuse to show a pass when it is stale, incomplete, duplicated or failing.

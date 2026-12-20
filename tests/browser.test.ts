@@ -90,7 +90,7 @@ for (const size of WIDTHS) {
     const { context, page, errors, requests } = await open(size);
 
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('h1').innerText(), 'The first two calls cost 43¢. Will the third go through?');
+    assert.equal(await page.locator('h1').innerText(), 'The first two calls cost $0.43. Will the third go through?');
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
     assert.equal(await page.getByLabel('Budget (USD)').inputValue(), '0.50');
 
@@ -204,10 +204,10 @@ for (const size of WIDTHS) {
   });
 }
 
-test('the headline button names the 50¢ example only while the amount is the example amount', async (t) => {
+test('the headline button names the $0.50 example only while the amount is the example amount', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
-  assert.ok(await page.getByRole('button', { name: 'Test the 50¢ limit' }).isVisible());
+  assert.ok(await page.getByRole('button', { name: 'Test the $0.50 limit' }).isVisible());
   await page.getByLabel('Budget (USD)').fill('0.61');
   assert.equal(await page.locator('#run').innerText(), 'Test this limit');
   await page.locator('#run').click();
@@ -215,7 +215,7 @@ test('the headline button names the 50¢ example only while the amount is the ex
   assert.equal(await page.locator('#run').innerText(), 'Test this limit');
   assert.equal((await shown(page)).figures[3], '$0.08');
   await page.getByLabel('Budget (USD)').fill('0.5');
-  assert.equal(await page.locator('#run').innerText(), 'Test the 50¢ limit');
+  assert.equal(await page.locator('#run').innerText(), 'Test the $0.50 limit');
   await context.close();
 });
 

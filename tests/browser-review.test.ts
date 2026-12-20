@@ -46,7 +46,7 @@ const heading = (page: Page, name: string) => page.locator('#result').getByRole(
 
 async function start(page: Page, output = 'Short answer, one paragraph'): Promise<string> {
   await page.getByLabel('Acceptable output').selectOption({ label: output });
-  await page.getByRole('button', { name: 'Try the 3¢ decision' }).click();
+  await page.getByRole('button', { name: 'Try the $0.03 decision' }).click();
   await heading(page, 'Third call blocked').waitFor();
   return (await shown(page)).job;
 }
@@ -71,7 +71,7 @@ const shown = (page: Page) =>
 // biome-ignore lint/suspicious/noExplicitAny: server responses are read field by field.
 const server = (page: Page, path: string): Promise<any> => page.evaluate(async (p) => (await fetch(p)).json(), path);
 
-const cents = (micros: string) => `${Number(micros) / 10_000}¢`;
+const usd = (micros: string) => `$${(Number(micros) / 1_000_000).toFixed(2)}`;
 
 async function saved(page: Page, label: string): Promise<string> {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: label }).click()]);
@@ -88,32 +88,32 @@ for (const size of [
   test(`C34 owner review at ${size.width}x${size.height}: block, ask, approve and continue on one job, with the statement and both exports for that job`, async (t) => {
     if (!browser) return t.skip(unavailable);
     const { context, page, errors, requests } = await open(size.width, size.height);
-    assert.equal(await page.locator('h1').innerText(), 'The first 50¢ are approved. The next 3¢ are your call.');
+    assert.equal(await page.locator('h1').innerText(), 'The first $0.50 is approved. The next $0.03 is your call.');
     assert.match(await page.locator('#dataset-note').innerText(), /fixture/i);
 
     const job = await start(page);
     assert.match(job, /^[0-9a-f-]{36}$/);
     let view = await shown(page);
-    assert.deepEqual(view.figures, ['50¢', '43¢', '0¢', '7¢']);
+    assert.deepEqual(view.figures, ['$0.50', '$0.43', '$0.00', '$0.07']);
     assert.deepEqual(view.states, ['Completed', 'Completed', 'Blocked']);
     assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent']);
-    assert.match(view.text, /The call needs up to 10¢ and 7¢ is left\.Short by 3¢\. Nothing was sent\./);
+    assert.match(view.text, /The call needs up to \$0\.10 and \$0\.07 is left\.Short by \$0\.03\. Nothing was sent\./);
     assert.match(view.meta, /Sandbox\. Simulated prices\. No external charges\./);
     assert.equal(view.focus, 'H3');
 
-    await page.getByRole('button', { name: 'Request 3¢ more' }).click();
+    await page.getByRole('button', { name: 'Request $0.03 more' }).click();
     await heading(page, 'Waiting for the owner').waitFor();
     view = await shown(page);
-    assert.deepEqual(view.buttons, ['Raise limit to 53¢', 'Keep 50¢ limit']);
+    assert.deepEqual(view.buttons, ['Raise limit to $0.53', 'Keep $0.50 limit']);
     assert.ok(await page.getByRole('heading', { name: 'Simulated owner review' }).isVisible());
-    assert.deepEqual([view.figures[0], view.states.length, view.job], ['50¢', 3, job]);
+    assert.deepEqual([view.figures[0], view.states.length, view.job], ['$0.50', 3, job]);
     assert.deepEqual([view.overflow <= 0, view.small], [true, []]);
 
-    await page.getByRole('button', { name: 'Raise limit to 53¢' }).click();
-    await heading(page, 'Limit raised to 53¢').waitFor();
+    await page.getByRole('button', { name: 'Raise limit to $0.53' }).click();
+    await heading(page, 'Limit raised to $0.53').waitFor();
     view = await shown(page);
     // Approval alone: the limit moved, the blocked request is still blocked and nothing new was sent.
-    assert.deepEqual(view.figures, ['53¢', '43¢', '0¢', '10¢']);
+    assert.deepEqual(view.figures, ['$0.53', '$0.43', '$0.00', '$0.10']);
     assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent']);
     assert.equal((await server(page, `/api/sandbox/reviews/${job}`)).totalDispatches, 2);
     assert.deepEqual([view.overflow <= 0, view.small], [true, []]);
@@ -122,7 +122,7 @@ for (const size of [
     await heading(page, 'Job finished').waitFor();
     view = await shown(page);
     assert.equal(view.job, job);
-    assert.deepEqual(view.figures, ['53¢', '53¢', '0¢', '0¢']);
+    assert.deepEqual(view.figures, ['$0.53', '$0.53', '$0.00', '$0.00']);
     assert.deepEqual(view.states, ['Completed', 'Completed', 'Blocked', 'Completed']);
     assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent', 'Sent once']);
     assert.match(view.text, /Calls sent: 3\. Requests refused before sending: 1\./);
@@ -143,7 +143,7 @@ for (const size of [
     assert.deepEqual([statement.jobId, statement.mode], [job, 'sandbox']);
     assert.deepEqual(
       view.figures,
-      [statement.limitMicros, statement.totals.confirmedMicros, statement.totals.heldMicros, statement.totals.availableMicros].map(cents),
+      [statement.limitMicros, statement.totals.confirmedMicros, statement.totals.heldMicros, statement.totals.availableMicros].map(usd),
     );
     assert.deepEqual(statement.limitHistory, [{ fromMicros: '500000', toMicros: '530000', policyVersion: 2 }]);
     assert.deepEqual(
@@ -178,17 +178,17 @@ for (const size of [
   });
 }
 
-test('C34 owner review in the browser: a refusal keeps the 50¢ limit and sends nothing, and the operator can then stop the job', async (t) => {
+test('C34 owner review in the browser: a refusal keeps the $0.50 limit and sends nothing, and the operator can then stop the job', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open();
   const job = await start(page);
-  await page.getByRole('button', { name: 'Request 3¢ more' }).click();
-  await page.getByRole('button', { name: 'Keep 50¢ limit' }).click();
-  await heading(page, 'Owner kept the 50¢ limit').waitFor();
+  await page.getByRole('button', { name: 'Request $0.03 more' }).click();
+  await page.getByRole('button', { name: 'Keep $0.50 limit' }).click();
+  await heading(page, 'Owner kept the $0.50 limit').waitFor();
   let view = await shown(page);
-  assert.deepEqual(view.figures, ['50¢', '43¢', '0¢', '7¢']);
+  assert.deepEqual(view.figures, ['$0.50', '$0.43', '$0.00', '$0.07']);
   assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent']);
-  assert.ok(view.buttons.includes('Request 3¢ more'));
+  assert.ok(view.buttons.includes('Request $0.03 more'));
   await page.locator('#paper h4').waitFor();
   assert.match(await page.locator('#paper').innerText(), /Limit request 1\s+Refused\s+\$0\.50\s+\$0\.53/);
   const held = await server(page, `/api/sandbox/reviews/${job}`);
@@ -211,22 +211,22 @@ test('C34 route choice in the browser: no eligible route for a table, and a lowe
   assert.match(view.text, /No eligible route\./);
   assert.match(view.text, /Compact route.*Cannot produce this output/);
   assert.match(view.text, /Partner route.*Not offered: outside the data policy/);
-  assert.deepEqual(view.buttons, ['Request 3¢ more', 'Stop the job']);
+  assert.deepEqual(view.buttons, ['Request $0.03 more', 'Stop the job']);
 
   // After the owner raises the limit, the excluded route is still not offered.
-  await page.getByRole('button', { name: 'Request 3¢ more' }).click();
-  await page.getByRole('button', { name: 'Raise limit to 53¢' }).click();
-  await heading(page, 'Limit raised to 53¢').waitFor();
+  await page.getByRole('button', { name: 'Request $0.03 more' }).click();
+  await page.getByRole('button', { name: 'Raise limit to $0.53' }).click();
+  await heading(page, 'Limit raised to $0.53').waitFor();
   view = await shown(page);
   assert.match(view.text, /Partner route.*Not offered: outside the data policy/);
-  assert.deepEqual(view.buttons, ['Send on the standard route', 'Send, but simulate a price change to 12¢', 'Stop the job']);
+  assert.deepEqual(view.buttons, ['Send on the standard route', 'Send, but simulate a price change to $0.12', 'Stop the job']);
 
   // The simulated price change is refused under the new limit and asks for two more cents.
-  await page.getByRole('button', { name: 'Send, but simulate a price change to 12¢' }).click();
+  await page.getByRole('button', { name: 'Send, but simulate a price change to $0.12' }).click();
   await heading(page, 'Blocked again: the price changed').waitFor();
   view = await shown(page);
   assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent', 'Never sent']);
-  assert.ok(view.buttons.includes('Request 2¢ more'));
+  assert.ok(view.buttons.includes('Request $0.02 more'));
   await context.close();
 
   const second = await open(390, 844);
@@ -237,7 +237,7 @@ test('C34 route choice in the browser: no eligible route for a table, and a lowe
   await second.page.getByRole('button', { name: 'Send on the compact route' }).click();
   await heading(second.page, 'Job finished').waitFor();
   view = await shown(second.page);
-  assert.deepEqual([view.job, view.figures], [job, ['50¢', '48¢', '0¢', '2¢']]);
+  assert.deepEqual([view.job, view.figures], [job, ['$0.50', '$0.48', '$0.00', '$0.02']]);
   assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent', 'Sent once']);
   assert.deepEqual([...errors, ...second.errors], []);
   await second.context.close();
@@ -247,7 +247,7 @@ test('C34 owner review in the browser: a lost reply is retried as the same reque
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
   const job = await start(page);
-  await page.getByRole('button', { name: 'Request 3¢ more' }).click();
+  await page.getByRole('button', { name: 'Request $0.03 more' }).click();
   await heading(page, 'Waiting for the owner').waitFor();
 
   // The approval reaches the server but its reply is lost.
@@ -258,10 +258,10 @@ test('C34 owner review in the browser: a lost reply is retried as the same reque
       await route.abort();
     } else await route.continue();
   });
-  await page.getByRole('button', { name: 'Raise limit to 53¢' }).click();
+  await page.getByRole('button', { name: 'Raise limit to $0.53' }).click();
   await page.getByRole('alert').getByText('The server could not be reached.').waitFor();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await heading(page, 'Limit raised to 53¢').waitFor();
+  await heading(page, 'Limit raised to $0.53').waitFor();
   await page.unroute('**/decisions');
   const once = await server(page, `/api/sandbox/reviews/${job}`);
   assert.deepEqual([once.limitMicros, once.limitHistory.length, once.totalDispatches], ['530000', 1, 2]);
@@ -272,7 +272,7 @@ test('C34 owner review in the browser: a lost reply is retried as the same reque
   // Tab storage is not shared, so the second tab is pointed at the job the way a restored tab would be.
   await other.evaluate((id) => sessionStorage.setItem('jb-review-job', id), job);
   await other.reload();
-  await other.locator('#result').getByRole('heading', { name: 'Limit raised to 53¢' }).waitFor();
+  await other.locator('#result').getByRole('heading', { name: 'Limit raised to $0.53' }).waitFor();
   await other.getByRole('button', { name: 'Send on the standard route' }).click();
   await other.locator('#result').getByRole('heading', { name: 'Job finished' }).waitFor();
   await page.getByRole('button', { name: 'Send on the standard route' }).click();

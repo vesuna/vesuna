@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vesuna · Job budgets for AI agents</title>
-    <meta name="description" content="A model and a data lookup share a 50¢ budget and the next call needs 10¢. Change the limit and compare both statements. Sandbox with simulated prices and no external charges." />
+    <meta name="description" content="A model and a data lookup share a $0.50 budget and the next call needs $0.10. Change the limit and compare both statements. Sandbox with simulated prices and no external charges." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Vesuna · Job budgets for AI agents" />
-    <meta property="og:description" content="Two calls share a 50¢ budget and the next one needs 10¢. Change the limit and compare both statements. Sandbox with simulated prices." />
+    <meta property="og:description" content="Two calls share a $0.50 budget and the next one needs $0.10. Change the limit and compare both statements. Sandbox with simulated prices." />
     <meta property="og:url" content="{{origin}}/" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -49,8 +49,8 @@
     </div>
     <main id="main">
       <section class="intro">
-        <h1>The first two calls cost 43¢. <em>Will the third go through?</em></h1>
-        <p class="lede">A model and a data lookup share a 50¢ budget. The next call needs 10¢. Change the limit and compare both statements.</p>
+        <h1>The first two calls cost $0.43. <em>Will the third go through?</em></h1>
+        <p class="lede">A model and a data lookup share a $0.50 budget. The next call needs $0.10. Change the limit and compare both statements.</p>
         <form class="composer" id="composer" novalidate>
           <p class="scenario-name">Prepare a market brief</p>
           <label for="limit">Budget (USD)</label>
@@ -59,7 +59,7 @@
               <span aria-hidden="true">$</span>
               <input id="limit" name="limit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.50" aria-describedby="limit-error sandbox-note" />
             </div>
-            <button class="primary" id="run" type="submit">Test the 50¢ limit</button>
+            <button class="primary" id="run" type="submit">Test the $0.50 limit</button>
           </div>
           <p class="field-error" id="limit-error" hidden></p>
           <p class="sandbox-note" id="sandbox-note">Sandbox · Simulated prices · No external charges</p>

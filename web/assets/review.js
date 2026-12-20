@@ -1,7 +1,7 @@
 // The owner-review page: one sandbox job that is blocked, decided on and continued. Every figure and every
 // available action comes from the server's view of that job; this file arranges them and sends the choices back.
 (() => {
-  const { usd, cents, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
+  const { usd, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
 
   const form = document.getElementById('start');
   const question = document.getElementById('question');
@@ -21,7 +21,7 @@
   const REQUEST_TEXT = { pending: 'Waiting for the owner', approved: 'Approved', rejected: 'Refused', expired: 'Expired', lapsed: 'Lapsed, never answered' };
   const ROUTE_TEXT = {
     eligible: () => 'Fits the balance',
-    needs_limit: (r) => `Needs ${cents(r.shortfallMicros)} more`,
+    needs_limit: (r) => `Needs ${usd(r.shortfallMicros)} more`,
     output_not_supported: () => 'Cannot produce this output',
     policy_excluded: () => 'Not offered: outside the data policy',
   };
@@ -183,7 +183,7 @@
       {
         class: 'rail',
         role: 'img',
-        'aria-label': `Confirmed ${cents(view.totals.confirmedMicros)} of the ${cents(view.limitMicros)} limit, ${Math.round(confirmed)} percent.`,
+        'aria-label': `Confirmed ${usd(view.totals.confirmedMicros)} of the ${usd(view.limitMicros)} limit, ${Math.round(confirmed)} percent.`,
       },
       el('span', { class: 'confirmed' }),
       el('span', { class: 'held' }),
@@ -195,8 +195,8 @@
       el(
         'div',
         { class: 'rail-caption' },
-        el('span', { text: `Confirmed ${cents(view.totals.confirmedMicros)}` }),
-        el('span', { text: `Limit ${cents(view.limitMicros)}` }),
+        el('span', { text: `Confirmed ${usd(view.totals.confirmedMicros)}` }),
+        el('span', { text: `Limit ${usd(view.limitMicros)}` }),
       ),
     ];
   }
@@ -205,19 +205,19 @@
     const last = view.requests.at(-1);
     const blocked = view.lastBlocked;
     const short = blocked && BigInt(blocked.shortfallMicros) > 0n;
-    const need = blocked ? `The call needs up to ${cents(blocked.neededMicros)} and ${cents(blocked.availableMicros)} is left.` : '';
+    const need = blocked ? `The call needs up to ${usd(blocked.neededMicros)} and ${usd(blocked.availableMicros)} is left.` : '';
     if (view.stage === 'complete') {
       const refused = view.totals.rejectedCount;
       return {
         title: 'Job finished',
-        explain: `Confirmed charges come to ${cents(view.totals.confirmedMicros)} of a ${cents(view.limitMicros)} limit. ${cents(view.totals.availableMicros)} is left.`,
+        explain: `Confirmed charges come to ${usd(view.totals.confirmedMicros)} of a ${usd(view.limitMicros)} limit. ${usd(view.totals.availableMicros)} is left.`,
         gap: `Calls sent: ${view.totalDispatches}. Requests refused before sending: ${refused}.`,
       };
     }
     if (view.stage === 'stopped') {
       return {
         title: 'Job stopped by the operator',
-        explain: `Confirmed charges stay at ${cents(view.totals.confirmedMicros)}. The third call was never sent.`,
+        explain: `Confirmed charges stay at ${usd(view.totals.confirmedMicros)}. The third call was never sent.`,
         gap: 'A stopped job accepts no further requests.',
       };
     }
@@ -225,36 +225,36 @@
       const p = view.pendingRequest;
       return {
         title: 'Waiting for the owner',
-        explain: `The operator asked to raise the limit from ${cents(p.fromMicros)} to ${cents(p.requestedMicros)}, so the next call fits in full.`,
+        explain: `The operator asked to raise the limit from ${usd(p.fromMicros)} to ${usd(p.requestedMicros)}, so the next call fits in full.`,
         gap: 'Asking changed nothing. No call has been sent since the block.',
       };
     }
     if (last?.state === 'approved' && !view.proposal) {
       return {
-        title: `Limit raised to ${cents(view.limitMicros)}`,
+        title: `Limit raised to ${usd(view.limitMicros)}`,
         explain: 'The approval sent nothing, and the blocked request stays blocked.',
-        gap: `A new request gets a fresh quote and must fit the ${cents(view.totals.availableMicros)} now available.`,
+        gap: `A new request gets a fresh quote and must fit the ${usd(view.totals.availableMicros)} now available.`,
       };
     }
     if (last?.state === 'rejected' && short) {
       return {
-        title: `Owner kept the ${cents(view.limitMicros)} limit`,
+        title: `Owner kept the ${usd(view.limitMicros)} limit`,
         explain: `Nothing was sent. ${need}`,
-        gap: `Still short by ${cents(blocked.shortfallMicros)}.`,
+        gap: `Still short by ${usd(blocked.shortfallMicros)}.`,
       };
     }
     if (last?.state === 'lapsed' && short) {
       return {
         title: 'The request lapsed',
         explain: `The owner did not answer in time, so the limit is unchanged. ${need}`,
-        gap: `Still short by ${cents(blocked.shortfallMicros)}.`,
+        gap: `Still short by ${usd(blocked.shortfallMicros)}.`,
       };
     }
     if (short) {
       return {
         title: view.priceRaised && last?.state === 'approved' ? 'Blocked again: the price changed' : 'Third call blocked',
         explain: need,
-        gap: `Short by ${cents(blocked.shortfallMicros)}. Nothing was sent.`,
+        gap: `Short by ${usd(blocked.shortfallMicros)}. Nothing was sent.`,
       };
     }
     return { title: 'Third call not sent yet', explain: need, gap: 'Choose a route below.' };
@@ -278,7 +278,7 @@
         el('strong', { text: r.recommended ? `${r.name} · Recommended` : r.name }),
         el('span', { text: ROUTE_TEXT[r.status]?.(r) ?? r.status }),
       ),
-      el('p', { text: `${r.model} · ${r.provider} · Up to ${cents(r.quotedMaxMicros)}${r.priceChanged ? ' after the simulated price change' : ''}` }),
+      el('p', { text: `${r.model} · ${r.provider} · Up to ${usd(r.quotedMaxMicros)}${r.priceChanged ? ' after the simulated price change' : ''}` }),
       el('p', { text: r.constraint }),
       canSend
         ? el('button', {
@@ -292,7 +292,7 @@
         ? el('button', {
             class: 'secondary',
             type: 'button',
-            text: `Send, but simulate a price change to ${cents(raise.raisedMaxMicros)}`,
+            text: `Send, but simulate a price change to ${usd(raise.raisedMaxMicros)}`,
             onclick: continueWith(r.id, 'raised'),
           })
         : null,
@@ -323,7 +323,7 @@
           ? el('button', {
               class: 'primary',
               type: 'button',
-              text: `Request ${cents(proposal.increaseMicros)} more`,
+              text: `Request ${usd(proposal.increaseMicros)} more`,
               onclick: () =>
                 act({ path: `${jobPath}/limit-requests`, body: { limitMicros: proposal.limitMicros }, busyText: 'Sending the request to the owner.' }),
             })
@@ -350,7 +350,7 @@
       'div',
       { class: 'owner-review' },
       el('h4', { text: 'Simulated owner review' }),
-      el('p', { text: `Raise this job's limit by ${cents(p.increaseMicros)}, from ${cents(p.fromMicros)} to ${cents(p.requestedMicros)}?` }),
+      el('p', { text: `Raise this job's limit by ${usd(p.increaseMicros)}, from ${usd(p.fromMicros)} to ${usd(p.requestedMicros)}?` }),
       el('p', { text: 'You are playing the owner of this disposable sandbox job. In a workspace the server checks the role, and an operator cannot approve.' }),
       el(
         'div',
@@ -358,20 +358,20 @@
         el('button', {
           class: 'primary',
           type: 'button',
-          text: `Raise limit to ${cents(p.requestedMicros)}`,
+          text: `Raise limit to ${usd(p.requestedMicros)}`,
           onclick: decide('approve', 'Recording the approval.'),
         }),
-        el('button', { class: 'secondary', type: 'button', text: `Keep ${cents(p.fromMicros)} limit`, onclick: decide('reject', 'Recording the refusal.') }),
+        el('button', { class: 'secondary', type: 'button', text: `Keep ${usd(p.fromMicros)} limit`, onclick: decide('reject', 'Recording the refusal.') }),
       ),
       el('p', { class: 'field-note', text: `The request expires at ${utc(p.expiresAt)}.` }),
     );
   }
 
   function requestRow(op) {
-    const parts = [op.provider, `Up to ${cents(op.quotedMaxMicros)}`];
+    const parts = [op.provider, `Up to ${usd(op.quotedMaxMicros)}`];
     if (op.state === 'settled') {
-      parts.push(`Confirmed ${cents(op.confirmedMicros)}`);
-      if (BigInt(op.releasedMicros) > 0n) parts.push(`Released ${cents(op.releasedMicros)}`);
+      parts.push(`Confirmed ${usd(op.confirmedMicros)}`);
+      if (BigInt(op.releasedMicros) > 0n) parts.push(`Released ${usd(op.releasedMicros)}`);
     }
     parts.push(op.dispatches === 0 ? 'Never sent' : op.dispatches === 1 ? 'Sent once' : `Sent ${op.dispatches} times`);
     return el(
@@ -433,7 +433,7 @@
 
   function render(view) {
     const copy = headline(view);
-    const history = view.limitHistory.map((h) => `${cents(h.fromMicros)} to ${cents(h.toMicros)}`);
+    const history = view.limitHistory.map((h) => `${usd(h.fromMicros)} to ${usd(h.toMicros)}`);
     frameTitle.textContent = 'One job, start to finish';
     const heading = el('h3', { tabindex: '-1', text: copy.title });
     put(
@@ -453,13 +453,13 @@
             'dl',
             { class: 'figures' },
             el('dt', { text: 'Limit' }),
-            el('dd', { text: cents(view.limitMicros) }),
+            el('dd', { text: usd(view.limitMicros) }),
             el('dt', { text: 'Confirmed' }),
-            el('dd', { text: cents(view.totals.confirmedMicros) }),
+            el('dd', { text: usd(view.totals.confirmedMicros) }),
             el('dt', { text: 'On hold' }),
-            el('dd', { text: cents(view.totals.heldMicros) }),
+            el('dd', { text: usd(view.totals.heldMicros) }),
             el('dt', { text: 'Available' }),
-            el('dd', { text: cents(view.totals.availableMicros) }),
+            el('dd', { text: usd(view.totals.availableMicros) }),
           ),
           history.length ? el('p', { class: 'blocked-note', text: `Limit raised by the owner: ${history.join(', then ')}.` }) : null,
           view.stage === 'operator_choice' ? operatorPanel(view) : null,

@@ -63,7 +63,7 @@
   }
 
   // The headline example is the default amount. Any other amount gets a label that promises nothing about it.
-  const runLabel = () => (toMicros(input.value) === '500000' ? 'Test the 50¢ limit' : 'Test this limit');
+  const runLabel = () => (toMicros(input.value) === '500000' ? 'Test the $0.50 limit' : 'Test this limit');
 
   function setBusy(busy) {
     state.busy = busy;

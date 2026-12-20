@@ -13,13 +13,6 @@
     return `${value < 0n ? '-' : ''}$${abs / MICROS}.${cents}`;
   }
 
-  /** Whole cents under a dollar read as cents, the way the example is described. Anything else falls back to dollars. */
-  function cents(micros) {
-    const value = BigInt(micros);
-    if (value >= 0n && value < MICROS && value % 10000n === 0n) return `${value / 10000n}¢`;
-    return usd(micros);
-  }
-
   /** Builds an element. Text always goes through textContent, so server strings are never parsed as markup. */
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -92,5 +85,5 @@
     } else engraving.classList.add('shown');
   }
 
-  window.JobBudget = { usd, cents, el, put, utc, getJson, setBuild, paperBrand };
+  window.JobBudget = { usd, el, put, utc, getJson, setBuild, paperBrand };
 })();
