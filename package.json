@@ -1,0 +1,29 @@
+{
+  "name": "job-budget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cost controller for one client job: reserve, settle and report every paid request against a fixed limit.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db": "node scripts/with-db.ts --hold",
+    "replay": "node scripts/with-db.ts node src/cli.ts replay",
+    "test": "node scripts/with-db.ts node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "embedded-postgres": "18.7.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "typescript": "7.1.2"
+  },
+  "allowScripts": {
+    "@embedded-postgres/darwin-arm64@18.7.0-beta.19": true
+  }
+}
