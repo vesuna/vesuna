@@ -13,7 +13,7 @@
     "liveProviders": "not built",
     "hostedDeployment": "none",
     "reconciliation": "local, against test doubles only",
-    "proofPage": "not built, /api/proof reports checks pending"
+    "proofPage": "local, built from the evidence file of the commit being served"
   },
   "lastLocalCheck": null,
   "evidence": []

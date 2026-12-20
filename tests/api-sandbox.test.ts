@@ -243,7 +243,10 @@ test('status, proof and error responses are honest and carry security headers', 
   assert.match(status.headers.get('content-security-policy')!, /default-src 'none'/);
 
   const proof = (await (await fetch(`${app.url}/api/proof`)).json()) as Answer['json'];
-  assert.deepEqual({ status: proof.status, message: proof.message, runs: proof.runs }, { status: 'pending', message: 'Checks pending', runs: [] });
+  assert.deepEqual(
+    { status: proof.status, message: proof.message, evidence: proof.evidence },
+    { status: 'pending', message: 'Checks pending', evidence: null },
+  );
 
   assert.equal((await fetch(`${app.url}/nope`)).status, 404);
   const wrongMethod = await fetch(`${app.url}/status`, { method: 'DELETE' });

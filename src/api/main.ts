@@ -1,16 +1,21 @@
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { sandboxRegistry } from '../adapters/registry.ts';
 import { connect, migrate } from '../ledger/db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
 import { purgeExpiredSandbox } from './sandbox.ts';
 
+/** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
 function buildId(): string {
-  try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] })
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
       .trim();
+  try {
+    const commit = git('rev-parse', '--short=12', 'HEAD');
+    return git('status', '--porcelain') ? `${commit}-modified` : commit;
   } catch {
     return 'uncommitted';
   }
@@ -36,6 +41,7 @@ const server = createServer(
     build: buildId(),
     schemaVersion,
     secureCookies: process.env.SECURE_COOKIES === '1',
+    evidencePath: process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url)),
     log: (entry) => console.log(JSON.stringify(entry)),
   }),
 );

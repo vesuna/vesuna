@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type pg from 'pg';
 import type { Registry } from '../adapters/registry.ts';
 import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
+import { type CaseDefinition, evaluateProof } from '../proof.ts';
 import { type Context, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
 import { sandboxRoutes } from './sandbox.ts';
 import { staticRoutes, wantsHtml } from './static.ts';
@@ -47,6 +48,8 @@ export interface AppOptions {
   log?: (entry: RequestLogEntry) => void;
   secureCookies?: boolean;
   allowedOrigins?: string[];
+  /** File written by the evidence run. Without it the proof route reports that checks are pending. */
+  evidencePath?: string;
   limits?: Partial<Limits>;
 }
 
@@ -55,6 +58,7 @@ export interface AppState extends Omit<AppOptions, 'limits' | 'clock' | 'log'> {
   limiter: RateLimiter;
 }
 
+const CASES: CaseDefinition[] = JSON.parse(readFileSync(new URL('../../evidence/cases.json', import.meta.url), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(new URL('../../release-manifest.json', import.meta.url), 'utf8'));
 
 const STATUS_LIMITATIONS = [
@@ -112,12 +116,18 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     };
   };
 
-  // The evidence pipeline is not built yet, so this reports that and nothing else. No totals, no badges.
-  const proof = async (): Promise<Reply> => ({
-    status: 200,
-    json: { status: 'pending', message: 'Checks pending', build: app.build, runs: [] },
-    headers: { 'cache-control': 'no-store' },
-  });
+  // Read on every request, so a new evidence run shows up without a restart and a deleted file stops showing.
+  const proof = async (): Promise<Reply> => {
+    let raw: string | null = null;
+    if (app.evidencePath && existsSync(app.evidencePath)) {
+      try {
+        raw = readFileSync(app.evidencePath, 'utf8');
+      } catch {
+        raw = '';
+      }
+    }
+    return { status: 200, json: evaluateProof(raw, app.build, CASES), headers: { 'cache-control': 'no-store' } };
+  };
 
   const pages = staticRoutes();
   const routes: Route[] = [...pages.routes, ...sandboxRoutes(app), ...v1Routes(app), route('GET', '/status', status), route('GET', '/api/proof', proof)];

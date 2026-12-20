@@ -1,0 +1,170 @@
+[
+  {
+    "id": "C01",
+    "area": "budget",
+    "setup": "500000 microUSD cap",
+    "action": "Reserve 200000 for model then settle 180000",
+    "requiredEvidence": "Confirmed 180000 and released 20000 and available 320000"
+  },
+  {
+    "id": "C02",
+    "area": "budget",
+    "setup": "C01 then data tool settles 250000",
+    "action": "Request another 100000",
+    "requiredEvidence": "Blocked with 70000 remaining and zero dispatches for the last request"
+  },
+  {
+    "id": "C03",
+    "area": "budget",
+    "setup": "Fresh 530000 cap and 430000 confirmed",
+    "action": "Request and settle 100000",
+    "requiredEvidence": "One dispatch and zero available"
+  },
+  {
+    "id": "C04",
+    "area": "budget",
+    "setup": "70000 available",
+    "action": "Request 70001",
+    "requiredEvidence": "Denied before dispatch by a single microUSD"
+  },
+  {
+    "id": "C05",
+    "area": "precision",
+    "setup": "Fractional tariff estimate of 70000.1 units with 70000 available",
+    "action": "Round the maximum conservatively",
+    "requiredEvidence": "Maximum rounded to 70001 and denied"
+  },
+  {
+    "id": "C06",
+    "area": "validation",
+    "setup": "Negative amount or excess precision or integer overflow or foreign currency",
+    "action": "Submit each invalid input",
+    "requiredEvidence": "Every variant rejected without ledger mutation"
+  },
+  {
+    "id": "C07",
+    "area": "concurrency",
+    "setup": "100000 available and two workers with different keys",
+    "action": "Start two 100000 requests at one barrier",
+    "requiredEvidence": "Exactly one hold and one dispatch per trial across 100 trials"
+  },
+  {
+    "id": "C08",
+    "area": "idempotency",
+    "setup": "One operation in flight",
+    "action": "Submit identical body and key from two workers",
+    "requiredEvidence": "Same operation ID and one downstream request"
+  },
+  {
+    "id": "C09",
+    "area": "idempotency",
+    "setup": "Key already bound to one operation",
+    "action": "Change payload under the same key",
+    "requiredEvidence": "Conflict and original decision unchanged"
+  },
+  {
+    "id": "C10",
+    "area": "settlement",
+    "setup": "Existing charge with final provider ID",
+    "action": "Replay the same completion event twice",
+    "requiredEvidence": "Exactly one final charge"
+  },
+  {
+    "id": "C11",
+    "area": "recovery",
+    "setup": "Upstream accepted but response lost",
+    "action": "Time out and restart worker",
+    "requiredEvidence": "Hold remains and no blind redispatch"
+  },
+  {
+    "id": "C12",
+    "area": "recovery",
+    "setup": "Outstanding hold on unknown operation",
+    "action": "Receive confirmed no-charge failure",
+    "requiredEvidence": "Release once and retain failure reason"
+  },
+  {
+    "id": "C13",
+    "area": "recovery",
+    "setup": "Outstanding hold on timed-out operation",
+    "action": "Receive a confirmed late bill",
+    "requiredEvidence": "Settle once and release unused balance"
+  },
+  {
+    "id": "C14",
+    "area": "pricing",
+    "setup": "Expired or unbounded quote",
+    "action": "Attempt dispatch",
+    "requiredEvidence": "No dispatch until a valid upper bound is available"
+  },
+  {
+    "id": "C15",
+    "area": "incident",
+    "setup": "Confirmed invoice exceeds reserved maximum",
+    "action": "Reconcile invoice",
+    "requiredEvidence": "Actual cost visible and job frozen with incident recorded"
+  },
+  {
+    "id": "C16",
+    "area": "approval",
+    "setup": "Operator lacks owner rights",
+    "action": "Attempt to amend cap",
+    "requiredEvidence": "Denied and previous cap preserved"
+  },
+  {
+    "id": "C17",
+    "area": "approval",
+    "setup": "Owner already approved one version",
+    "action": "Replay approval or submit expired approval",
+    "requiredEvidence": "No second amendment or extra dispatch"
+  },
+  {
+    "id": "C18",
+    "area": "approval",
+    "setup": "Valid owner and approval for a specific job",
+    "action": "Increase cap and submit a new operation",
+    "requiredEvidence": "Event shows old and new cap and a fresh policy check"
+  },
+  {
+    "id": "C19",
+    "area": "privacy",
+    "setup": "Two test workspaces",
+    "action": "Read or mutate a job owned by the other workspace",
+    "requiredEvidence": "No metadata or changes cross workspaces"
+  },
+  {
+    "id": "C20",
+    "area": "privacy",
+    "setup": "Local-only policy with unavailable local runner",
+    "action": "Attempt hosted fallback including tools and telemetry",
+    "requiredEvidence": "No external request and visible blocked reason"
+  },
+  {
+    "id": "C21",
+    "area": "export",
+    "setup": "Test fixture includes a secret sentinel and formula-like label",
+    "action": "Export allowed JSON and CSV",
+    "requiredEvidence": "No secret or prompt and CSV formula is inert"
+  },
+  {
+    "id": "C22",
+    "area": "dispatch",
+    "setup": "Job canceled after reserve but before dispatch",
+    "action": "Worker rechecks job",
+    "requiredEvidence": "No provider contact and release only after confirmed no dispatch"
+  },
+  {
+    "id": "C23",
+    "area": "proof",
+    "setup": "Stale SHA or missing case or duplicate row or failing result",
+    "action": "Generate public release summary",
+    "requiredEvidence": "No false pass and no duplicate totals and explicit incomplete or failed status"
+  },
+  {
+    "id": "C24",
+    "area": "ui",
+    "setup": "Fresh anonymous session at each required width",
+    "action": "Run 0.50 and 0.53 USD then export both and test 0.44 and 0.60 USD",
+    "requiredEvidence": "Four fresh run IDs and decision states blocked completed blocked completed with 0.07 0.00 0.01 0.07 USD available respectively and sandbox labels persist"
+  }
+]

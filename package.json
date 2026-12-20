@@ -13,6 +13,7 @@
     "preview": "PORT=8792 node scripts/with-db.ts node src/api/main.ts",
     "replay": "node scripts/with-db.ts node src/cli.ts replay",
     "test": "node scripts/with-db.ts node --test \"tests/**/*.test.ts\"",
+    "evidence": "REQUIRE_BROWSER=1 node scripts/with-db.ts node scripts/evidence.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -30,6 +31,7 @@
     "typescript": "7.1.2"
   },
   "allowScripts": {
-    "@embedded-postgres/darwin-arm64@18.7.0-beta.19": true
+    "@embedded-postgres/darwin-arm64@18.7.0-beta.19": true,
+    "@embedded-postgres/linux-x64@18.7.0-beta.19": true
   }
 }
