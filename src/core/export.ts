@@ -1,0 +1,216 @@
+import type { Statement } from './statement.ts';
+
+const KNOWN_REASONS = new Set([
+  'over_limit',
+  'quote_expired',
+  'deadline_passed',
+  'provider_not_approved',
+  'tool_not_allowed',
+  'local_runner_unavailable',
+  'job_frozen',
+  'job_canceled',
+  'overcharge',
+  'provider_timeout',
+  'worker_interrupted',
+  'provider_rejected',
+  'earlier_step_stopped',
+]);
+const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
+
+/**
+ * Reasons written by this service pass through. Anything else came from a provider or an operator as free text
+ * and may quote a prompt or a credential, so it leaves the service only as a generic code.
+ */
+export function publicReason(reason: string | null, fallback = 'provider_reported_failure'): string | null {
+  if (reason === null) return null;
+  return KNOWN_REASONS.has(reason) || KNOWN_PATTERN.test(reason) ? reason : fallback;
+}
+
+export const OMISSIONS = [
+  'Prompts and model outputs',
+  'Client documents',
+  'Credentials',
+  'Full provider responses and provider failure detail',
+  'Free-text operator notes',
+];
+
+export const SANDBOX_NOTICE = 'Sandbox. Simulated prices. No external charges.';
+
+export type Reconciliation = 'reconciled' | 'pending' | 'released_no_charge' | 'not_applicable';
+
+export interface ExportLine {
+  operationId: string;
+  label: string;
+  provider: string;
+  quotedMaxMicros: bigint;
+  state: string;
+  reconciliation: Reconciliation;
+  confirmedMicros: bigint | null;
+  heldMicros: bigint;
+  releasedMicros: bigint;
+  /** Calls observed at the test adapter when that log exists, otherwise dispatch permits granted by the ledger. */
+  dispatches: number;
+  providerRequestId: string | null;
+  reason: string | null;
+}
+
+export interface StatementExport {
+  mode: string;
+  notice: string | null;
+  jobId: string;
+  generatedAt: string;
+  build: string;
+  schemaVersion: number;
+  currency: string;
+  status: string;
+  statusReason: string | null;
+  policyVersion: number;
+  limitMicros: bigint;
+  limitHistory: Statement['limitHistory'];
+  totals: { confirmedMicros: bigint; heldMicros: bigint; releasedMicros: bigint; availableMicros: bigint; rejectedCount: number };
+  marginAfterApiChargesMicros: bigint | null;
+  marginUnavailableReason: string | null;
+  incidents: Statement['incidents'];
+  operations: ExportLine[];
+  omissions: string[];
+}
+
+const RECONCILIATION: Record<string, Reconciliation> = {
+  settled: 'reconciled',
+  held: 'pending',
+  unknown: 'pending',
+  released: 'released_no_charge',
+  denied: 'not_applicable',
+};
+
+export function buildExport(
+  statement: Statement,
+  meta: { generatedAt: Date; build: string; schemaVersion: number; observedDispatches?: Record<string, number> },
+): StatementExport {
+  return {
+    mode: statement.mode,
+    notice: statement.mode === 'sandbox' ? SANDBOX_NOTICE : null,
+    jobId: statement.jobId,
+    generatedAt: meta.generatedAt.toISOString(),
+    build: meta.build,
+    schemaVersion: meta.schemaVersion,
+    currency: statement.currency,
+    status: statement.status,
+    statusReason: publicReason(statement.statusReason, 'operator_note_withheld'),
+    policyVersion: statement.policyVersion,
+    limitMicros: statement.limitMicros,
+    limitHistory: statement.limitHistory,
+    totals: {
+      confirmedMicros: statement.confirmedMicros,
+      heldMicros: statement.heldMicros,
+      releasedMicros: statement.releasedMicros,
+      availableMicros: statement.availableMicros,
+      rejectedCount: statement.rejectedCount,
+    },
+    marginAfterApiChargesMicros: statement.marginAfterApiChargesMicros,
+    marginUnavailableReason: statement.marginUnavailableReason,
+    incidents: statement.incidents,
+    operations: statement.lines.map((line) => ({
+      operationId: line.operationId,
+      label: line.label,
+      provider: line.provider,
+      quotedMaxMicros: line.quotedMaxMicros,
+      state: line.state,
+      reconciliation: RECONCILIATION[line.state] ?? 'pending',
+      confirmedMicros: line.confirmedMicros,
+      heldMicros: line.heldMicros,
+      releasedMicros: line.releasedMicros,
+      dispatches: meta.observedDispatches?.[line.operationId] ?? line.dispatchAttempts,
+      providerRequestId: line.providerRequestId,
+      reason: publicReason(line.reason),
+    })),
+    omissions: OMISSIONS,
+  };
+}
+
+type Cell = string | number | bigint | null;
+
+/**
+ * Text that a spreadsheet would run as a formula gets a leading apostrophe. Numbers this service produced itself
+ * are passed as number or bigint and stay untouched, so a negative balance is still a number in the sheet.
+ */
+export function csvCell(value: Cell): string {
+  if (value === null) return '';
+  let text = String(value);
+  if (typeof value === 'string' && /^\s*[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  if (/[",\r\n]/.test(text)) text = `"${text.replaceAll('"', '""')}"`;
+  return text;
+}
+
+export const toCsv = (rows: Cell[][]): string => `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+
+const CSV_HEADER = [
+  'record',
+  'mode',
+  'job_id',
+  'operation_id',
+  'label',
+  'provider',
+  'state',
+  'reconciliation',
+  'quoted_max_micros',
+  'confirmed_micros',
+  'held_micros',
+  'released_micros',
+  'dispatches',
+  'provider_request_id',
+  'reason',
+  'limit_micros',
+  'available_micros',
+  'currency',
+  'generated_at',
+  'build',
+];
+
+/** Every row repeats the mode, so a cropped or filtered sheet still says it is a sandbox statement. */
+export function exportToCsv(data: StatementExport): string {
+  const tail = (limit: bigint | null, available: bigint | null): Cell[] => [limit, available, data.currency, data.generatedAt, data.build];
+  const rows: Cell[][] = [CSV_HEADER];
+  for (const line of data.operations) {
+    rows.push([
+      'operation',
+      data.mode,
+      data.jobId,
+      line.operationId,
+      line.label,
+      line.provider,
+      line.state,
+      line.reconciliation,
+      line.quotedMaxMicros,
+      line.confirmedMicros,
+      line.heldMicros,
+      line.releasedMicros,
+      line.dispatches,
+      line.providerRequestId,
+      line.reason,
+      ...tail(null, null),
+    ]);
+  }
+  // Quoted maximums are left blank on the total row: a ceiling on a blocked request is not a cost and not a saving.
+  rows.push([
+    'total',
+    data.mode,
+    data.jobId,
+    null,
+    null,
+    null,
+    data.status,
+    null,
+    null,
+    data.totals.confirmedMicros,
+    data.totals.heldMicros,
+    data.totals.releasedMicros,
+    null,
+    null,
+    null,
+    ...tail(data.limitMicros, data.totals.availableMicros),
+  ]);
+  return toCsv(rows);
+}
+
+export const toJson = (value: unknown, indent?: number): string => JSON.stringify(value, (_key, v) => (typeof v === 'bigint' ? v.toString() : v), indent);
