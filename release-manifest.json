@@ -1,0 +1,18 @@
+{
+  "name": "job-budget",
+  "workingTitle": true,
+  "schemaVersion": 1,
+  "environment": "local",
+  "commit": null,
+  "capabilities": {
+    "ledger": "local, tested against a disposable Postgres",
+    "cliReplay": "local, sandbox scenario with simulated prices",
+    "httpApi": "not built",
+    "webSandbox": "not built",
+    "statementExport": "not built",
+    "liveProviders": "not built",
+    "hostedDeployment": "none"
+  },
+  "lastLocalCheck": null,
+  "evidence": []
+}
