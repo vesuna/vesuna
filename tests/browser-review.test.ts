@@ -46,6 +46,7 @@ const heading = (page: Page, name: string) => page.locator('#result').getByRole(
 
 async function start(page: Page, output = 'Short answer, one paragraph'): Promise<string> {
   await page.getByLabel('Acceptable output').selectOption({ label: output });
+  assert.equal(await page.locator('.choice:has(#output) span').innerText(), output);
   await page.getByRole('button', { name: 'Try the $0.03 decision' }).click();
   await heading(page, 'Third call blocked').waitFor();
   return (await shown(page)).job;
@@ -88,7 +89,7 @@ for (const size of [
   test(`C34 owner review at ${size.width}x${size.height}: block, ask, approve and continue on one job, with the statement and both exports for that job`, async (t) => {
     if (!browser) return t.skip(unavailable);
     const { context, page, errors, requests } = await open(size.width, size.height);
-    assert.equal(await page.locator('h1').innerText(), 'The first $0.50 is approved. The next $0.03 is your call.');
+    assert.equal(await page.locator('h1').innerText(), 'Your agent is $0.03 short. Do you approve?');
     assert.match(await page.locator('#dataset-note').innerText(), /fixture/i);
 
     const job = await start(page);

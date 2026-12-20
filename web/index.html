@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vesuna · Job budgets for AI agents</title>
-    <meta name="description" content="A model and a data lookup share a $0.50 budget and the next call needs $0.10. Change the limit and compare both statements. Sandbox with simulated prices and no external charges." />
+    <meta name="description" content="Your agent can spend. It can’t raise its own limit. Compare two job budgets and inspect each decision in a sandbox with simulated prices." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Vesuna · Job budgets for AI agents" />
-    <meta property="og:description" content="Two calls share a $0.50 budget and the next one needs $0.10. Change the limit and compare both statements. Sandbox with simulated prices." />
+    <meta property="og:description" content="Your agent can spend. It can’t raise its own limit. Compare two job budgets and inspect each decision in a sandbox with simulated prices." />
     <meta property="og:url" content="{{origin}}/" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -17,6 +17,8 @@
     <meta property="og:image:alt" content="The Vesuna mark and name on a dark background" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" as="image" href="/assets/summit.webp" />
     <link rel="stylesheet" href="/assets/app.css" />
     <script src="/assets/shared.js" defer></script>
     <script src="/assets/sandbox.js" defer></script>
@@ -27,35 +29,22 @@
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/" aria-current="page">Compare limits</a>
         <a href="/review">Owner review</a>
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
     </header>
-    <div class="contour">
-      <svg viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true">
-          <polyline class="ridge" points="0,100 150,42 330,86 470,54 720,72 960,50 1110,90 1290,38 1440,94" />
-          <polyline class="ridge" points="0,162 150,107 330,148 470,116 720,134 960,112 1110,152 1290,102 1440,156" />
-          <polyline class="ridge" points="0,224 150,172 330,210 470,178 720,196 960,174 1110,214 1290,166 1440,218" />
-          <polyline class="ridge" points="0,286 150,237 330,272 470,240 720,258 960,236 1110,276 1290,230 1440,280" />
-          <polyline class="ridge" points="0,348 150,302 330,334 470,302 720,320 960,298 1110,338 1290,294 1440,342" />
-          <polyline class="ridge" points="0,410 150,367 330,396 470,364 720,382 960,360 1110,400 1290,358 1440,404" />
-          <polyline class="ridge" points="0,472 150,432 330,458 470,426 720,444 960,422 1110,462 1290,422 1440,466" />
-          <polyline class="ridge" points="0,534 150,497 330,520 470,488 720,506 960,484 1110,524 1290,486 1440,528" />
-          <polyline class="ridge" points="0,596 150,562 330,582 470,550 720,568 960,546 1110,586 1290,550 1440,590" />
-          <polyline class="cut" points="0,300 150,268 330,318 372,318" />
-          <polyline class="cut" points="1068,318 1110,318 1290,262 1440,312" />
-      </svg>
-    </div>
+    <div class="landscape" aria-hidden="true"></div>
     <main id="main">
       <section class="intro">
-        <h1>The first two calls cost $0.43. <em>Will the third go through?</em></h1>
-        <p class="lede">A model and a data lookup share a $0.50 budget. The next call needs $0.10. Change the limit and compare both statements.</p>
+        <p class="eyebrow">AI agent budgets</p>
+        <h1>Your agent can spend. <em>It can’t raise its own limit.</em></h1>
+        <p class="lede">Two calls use $0.43 of a $0.50 budget. The next call needs $0.10. Change the limit and see which calls go through.</p>
         <form class="composer" id="composer" novalidate>
-          <p class="scenario-name">Prepare a market brief</p>
-          <label for="limit">Budget (USD)</label>
           <div class="composer-row">
             <div class="amount" id="amount">
+              <label for="limit">Budget (USD)</label>
               <span aria-hidden="true">$</span>
               <input id="limit" name="limit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.50" aria-describedby="limit-error sandbox-note" />
             </div>
@@ -69,7 +58,7 @@
 
       <section class="frame" aria-labelledby="frame-title">
         <div class="frame-head">
-          <h2 id="frame-title">What this job will try</h2>
+          <h2 id="frame-title">Market brief</h2>
           <span class="mode">Sandbox statement</span>
         </div>
         <p class="frame-status" id="status" role="status" aria-live="polite">Loading the planned requests.</p>
@@ -100,13 +89,19 @@
     </main>
     <footer class="site-footer">
       <div class="rules">
-        <div class="footer-links">
+        <div class="footer-brand">
+          <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+          <p>Job budgets for AI agents</p>
+        </div>
+        <nav class="footer-links" aria-label="Sandbox">
           <a href="/">Compare limits</a>
           <a href="/review">Owner review</a>
+        </nav>
+        <nav class="footer-links" aria-label="Verification">
           <a href="/proof">Proof</a>
           <a href="/status">Status</a>
-          <span class="build">Sandbox only. Build <span data-build>not loaded</span></span>
-        </div>
+        </nav>
+        <p class="build">Sandbox only<span>Build <span data-build>not loaded</span></span></p>
       </div>
       <div class="engraving" aria-hidden="true"></div>
     </footer>

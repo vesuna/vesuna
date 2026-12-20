@@ -63,6 +63,9 @@
       nav.classList.toggle('open', open);
       button.setAttribute('aria-expanded', String(open));
     };
+    document.addEventListener('click', (event) => {
+      if (nav.classList.contains('open') && !nav.contains(event.target) && !button.contains(event.target)) set(false);
+    });
     button.addEventListener('click', () => set(!nav.classList.contains('open')));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && nav.classList.contains('open')) {

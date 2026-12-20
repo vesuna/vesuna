@@ -90,8 +90,13 @@ for (const size of WIDTHS) {
     const { context, page, errors, requests } = await open(size);
 
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('h1').innerText(), 'The first two calls cost $0.43. Will the third go through?');
+    assert.equal(await page.locator('h1').innerText(), 'Your agent can spend. It can’t raise its own limit.');
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
+    assert.deepEqual(await page.locator('#result meter').evaluateAll((meters: HTMLMeterElement[]) => meters.map(({ value, max }) => [value, max])), [
+      [200000, 250000],
+      [250000, 250000],
+      [100000, 250000],
+    ]);
     assert.equal(await page.getByLabel('Budget (USD)').inputValue(), '0.50');
 
     const expected = [

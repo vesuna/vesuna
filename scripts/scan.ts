@@ -22,6 +22,11 @@ const RULES: { name: string; pattern: RegExp; skip?: RegExp }[] = [
 // Binary files cannot be read line by line, so each one is looked at by hand and recorded here by content hash.
 // A changed or new binary is a finding again until it has been reviewed.
 const REVIEWED_BINARIES: Record<string, string> = {
+  'web/assets/summit.webp': '151b1102a60260912e771c14a2ee5b001cc1b2d770fe685dd9385217f53960a2',
+  'web/assets/beacon.webp': '7c4a0c709807d0acf30e8dfac28878fe795809c70d27b4b6b019bebb53f76a6b',
+  'web/assets/newsreader.woff2': '6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101',
+  'web/assets/newsreader-italic.woff2': '5dfcd10d24af8c82927ba57f7983dd997f7b200594c09c35a1b1ed9fc4597506',
+  'web/assets/inter.woff2': '7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90',
   // 1200 by 630 link-preview image. Chunks: IHDR, pHYs, IDAT, IEND. No text or location metadata.
   'web/assets/preview.png': '064a8456a37e5fac2ffe0b7209265fc0f2f5fa96e7af5be81a41b4ecbbca4a9a',
 };

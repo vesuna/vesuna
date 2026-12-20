@@ -96,37 +96,22 @@
 
   function renderPlanned() {
     const steps = state.scenario.steps;
-    frameTitle.textContent = 'What this job will try';
+    const largest = Math.max(1, ...steps.map((step) => Number(step.quotedMaxMicros)));
+    frameTitle.textContent = 'Market brief';
     put(
       result,
       el(
-        'div',
-        { class: 'result' },
-        el(
-          'div',
-          { class: 'decision' },
-          el('p', { class: 'run-label', text: 'No run yet' }),
-          el('p', {
-            class: 'explain',
-            text: `${COUNT_WORDS[steps.length] ?? steps.length} requests, in this order. Each one sets aside its maximum cost before it is sent.`,
-          }),
-          el('p', { class: 'gap', text: 'Set a budget above and run the check to see which requests go through.' }),
-        ),
-        el(
-          'div',
-          { class: 'requests' },
-          el('h3', { class: 'visually-hidden', text: 'Planned requests' }),
+        'ol',
+        { class: 'plan', 'aria-label': 'Planned requests' },
+        steps.map((step, index) =>
           el(
-            'ol',
-            null,
-            steps.map((step) =>
-              el(
-                'li',
-                { class: 'request' },
-                el('div', { class: 'request-top' }, el('strong', { text: step.label }), el('span', { class: 'request-state', text: 'Planned' })),
-                el('p', { class: 'where', text: `${step.provider} · Up to ${usd(step.quotedMaxMicros)}` }),
-              ),
-            ),
+            'li',
+            { class: 'plan-step' },
+            el('span', { class: 'step-index', text: String(index + 1).padStart(2, '0') }),
+            el('div', { class: 'step-name' }, el('strong', { text: step.label }), el('span', { class: 'where', text: step.provider })),
+            el('meter', { 'aria-hidden': 'true', min: 0, max: largest, value: step.quotedMaxMicros }),
+            el('span', { class: 'step-quote' }, el('span', { text: 'Up to ' }), usd(step.quotedMaxMicros)),
+            el('span', { class: 'request-state', text: 'Planned' }),
           ),
         ),
       ),
@@ -152,7 +137,7 @@
       return;
     }
     runButton.disabled = false;
-    say('No run yet. Prices in this sandbox are simulated.');
+    say('Planned requests. Prices in this sandbox are simulated.', false, true);
     renderPlanned();
   }
 

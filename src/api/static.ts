@@ -6,9 +6,14 @@ const WEB = new URL('../../web/', import.meta.url);
 
 // Pages load only their own files: no inline script, no third-party origin, no framing.
 const PAGE_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 const ASSETS: Record<string, string> = {
+  'summit.webp': 'image/webp',
+  'beacon.webp': 'image/webp',
+  'newsreader.woff2': 'font/woff2',
+  'newsreader-italic.woff2': 'font/woff2',
+  'inter.woff2': 'font/woff2',
   'app.css': 'text/css; charset=utf-8',
   'shared.js': 'text/javascript; charset=utf-8',
   'sandbox.js': 'text/javascript; charset=utf-8',

@@ -506,7 +506,7 @@
     remember(null);
     clearNotice();
     renderIdle();
-    say('No job yet. Prices in this sandbox are simulated.');
+    say('No job yet. Prices in this sandbox are simulated.', false, true);
     question.focus();
   }
 
@@ -742,6 +742,13 @@
       output,
       o.outputs.map((item) => el('option', { value: item.id, text: item.label })),
     );
+    for (const select of [question, output]) {
+      const showLabel = () => {
+        select.previousElementSibling.textContent = select.selectedOptions[0]?.text ?? '';
+      };
+      select.onchange = showLabel;
+      showLabel();
+    }
     datasetNote.textContent = `Dataset: ${o.dataset.label}. ${o.dataset.note}`;
     begin.disabled = false;
 
@@ -758,7 +765,7 @@
       remember(null);
     }
     renderIdle();
-    say('No job yet. Prices in this sandbox are simulated.');
+    say('No job yet. Prices in this sandbox are simulated.', false, true);
   }
 
   form.addEventListener('submit', (event) => {

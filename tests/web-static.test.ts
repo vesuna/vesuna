@@ -24,12 +24,25 @@ test('pages are served with a policy that allows only their own files', async ()
     const csp = page.headers.get('content-security-policy') ?? '';
     assert.match(csp, /default-src 'none'/);
     assert.match(csp, /script-src 'self'/);
+    assert.match(csp, /font-src 'self'/);
     assert.match(csp, /frame-ancestors 'none'/);
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:/);
     const html = await page.text();
     assert.doesNotMatch(html, /https?:\/\//, 'no page references another origin');
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|style="/, 'no inline script, handler or style');
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
+  }
+});
+
+test('illustrations and fonts load from the app with their correct file types', async () => {
+  for (const name of ['summit.webp', 'beacon.webp', 'inter.woff2', 'newsreader.woff2', 'newsreader-italic.woff2']) {
+    const asset = await fetch(`${app.url}/assets/${name}`);
+    const font = name.endsWith('.woff2');
+    assert.equal(asset.status, 200, name);
+    assert.equal(asset.headers.get('content-type'), font ? 'font/woff2' : 'image/webp', name);
+    const bytes = Buffer.from(await asset.arrayBuffer());
+    const offset = font ? 0 : 8;
+    assert.equal(bytes.toString('ascii', offset, offset + 4), font ? 'wOF2' : 'WEBP', name);
   }
 });
 
@@ -63,7 +76,7 @@ test('the planned steps come from the scenario the server runs', async () => {
   );
 });
 
-test('the figures written into the two headlines are the ones the fixtures produce', async () => {
+test('the two demos describe the budget and shortfall their fixtures produce', async () => {
   const usd = (micros: bigint) => `$${(Number(micros) / 1_000_000).toFixed(2)}`;
   const [model, data, followUp] = MARKET_BRIEF.steps;
   const used = model!.simulatedChargeMicros + data!.simulatedChargeMicros;
@@ -73,12 +86,12 @@ test('the figures written into the two headlines are the ones the fixtures produ
   const shortfall = preferred.maxMicros - (start - used);
 
   const compare = await (await fetch(`${app.url}/`)).text();
-  assert.ok(compare.includes(`<h1>The first two calls cost ${usd(used)}. <em>Will the third go through?</em></h1>`));
-  assert.ok(compare.includes(`share a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
+  assert.ok(compare.includes(`<h1>Your agent can spend. <em>It can’t raise its own limit.</em></h1>`));
+  assert.ok(compare.includes(`Two calls use ${usd(used)} of a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
   assert.ok(compare.includes(`type="submit">Test the ${usd(start)} limit</button>`));
 
   const review = await (await fetch(`${app.url}/review`)).text();
-  assert.ok(review.includes(`<h1>The first ${usd(start)} is approved. <em>The next ${usd(shortfall)} is your call.</em></h1>`));
+  assert.ok(review.includes(`<h1>Your agent is ${usd(shortfall)} short. <em>Do you approve?</em></h1>`));
   assert.ok(review.includes(`has used ${usd(used)} of a ${usd(start)} budget. Its next call needs ${usd(preferred.maxMicros)}.`));
   assert.ok(review.includes(`Try the ${usd(shortfall)} decision</button>`));
   // The two demos say what they are: one compares separate jobs, the other keeps one job.
