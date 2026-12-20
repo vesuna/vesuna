@@ -8,6 +8,8 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 - The MIT license, chosen by the owner.
 - First CI run on Linux: every step passed, including the container image build.
+- CI actions updated to their current major versions.
+- The evidence run prints why a test failed. The reason goes to the log and is kept out of the evidence file.
 - CI actions are pinned to commit hashes, and the dependency updater keeps them current.
 - An opt-in live provider adapter for the Claude Messages API: a ceiling quoted from counted input and the output cap, one dispatch with no retry, a charge computed from reported usage, a provider-wide spend cap, and a `live` job mode with its own statement notice. Tested against a local stand-in only. No real call has been made.
 - `POST /v1/jobs/{id}/operations/{operationId}/resolution`: a workspace owner closes a lost request by hand.

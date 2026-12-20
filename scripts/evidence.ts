@@ -19,7 +19,8 @@ try {
 
 const definitions: CaseDefinition[] = JSON.parse(readFileSync(new URL('../evidence/cases.json', import.meta.url), 'utf8'));
 const files = globSync('tests/**/*.test.ts').sort();
-const tests = await runSuite(files);
+// Why a test failed is printed here for whoever reads the run. It is not written to the evidence file.
+const tests = await runSuite(files, (name, reason) => console.error(`\nFAILED: ${name}\n${reason}\n`));
 
 // The tree is read again after the run. If it moved or changed while the tests ran, the record is not for one commit.
 try {

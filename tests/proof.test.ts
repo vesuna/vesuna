@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -196,8 +196,11 @@ test('C23 the evidence runner records a failure inside describe(), a failing sub
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const fixture = fileURLToPath(new URL('./fixtures/nested.fixture.ts', import.meta.url));
-  const output = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/run-suite.ts', import.meta.url)), fixture], { env });
-  const recorded: EvidenceFile['tests'] = JSON.parse(output.toString());
+  const ran = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/run-suite.ts', import.meta.url)), fixture], { env, encoding: 'utf8' });
+  const recorded: EvidenceFile['tests'] = JSON.parse(ran.stdout);
+  // The reason for a failure reaches the log, so a failed run can be diagnosed, and stays out of the record.
+  assert.match(ran.stderr, /FAILED: C02 nested failing test\n[\s\S]*1 !== 2/);
+  assert.doesNotMatch(ran.stdout, /!==|AssertionError/);
   const byName = Object.fromEntries(recorded.map((r) => [r.name, r.status]));
   assert.deepEqual(byName, {
     'C01 nested passing test': 'pass',
