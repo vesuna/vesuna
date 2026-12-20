@@ -1,17 +1,19 @@
 {
   "name": "job-budget",
   "workingTitle": true,
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "environment": "local",
   "commit": null,
   "capabilities": {
     "ledger": "local, tested against a disposable Postgres",
     "cliReplay": "local, sandbox scenario with simulated prices",
-    "httpApi": "not built",
+    "httpApi": "local, tested over loopback against a disposable Postgres",
     "webSandbox": "not built",
-    "statementExport": "not built",
+    "statementExport": "local, JSON and CSV with redaction",
     "liveProviders": "not built",
-    "hostedDeployment": "none"
+    "hostedDeployment": "none",
+    "reconciliation": "local, against test doubles only",
+    "proofPage": "not built, /api/proof reports checks pending"
   },
   "lastLocalCheck": null,
   "evidence": []

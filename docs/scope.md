@@ -12,10 +12,11 @@ The buyer is an agency owner who quotes a fixed fee. The operator is the person 
 - A transactional ledger: jobs, operations, reservations, settlement, release, owner-approved limit changes.
 - An append-only event journal and a statement derived from it.
 - A command-line replay of one sandbox scenario using in-process test adapters.
+- An HTTP API over the ledger, with an anonymous sandbox, a workspace API, statement export and reconciliation.
 
 ## Out of scope for the current stage
 
-- HTTP API, web client, statement export, proof page.
+- Web client and proof page.
 - Real providers, credentials, paid calls.
 - Hosted deployment.
 

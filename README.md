@@ -9,10 +9,13 @@ An agency quotes a fixed fee for a report. Producing it takes several paid reque
 Local sandbox only. What exists today:
 
 - A Postgres ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
-- A command-line replay of one scenario against in-process test adapters with simulated prices.
-- Automated tests, including a concurrency test against a real database.
+- An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
+- Statements as JSON and CSV, with provider failure text withheld and spreadsheet formulas made inert.
+- A reconciler that resolves lost replies from the provider's record without sending a request again.
+- A command-line replay of the same scenario.
+- Automated tests against a real database, including concurrency and HTTP tests.
 
-What does not exist yet: an HTTP API, a web page, any real provider integration, authentication beyond workspace membership checks in the ledger, and statement export. No request leaves your machine, and nothing here charges anyone.
+What does not exist yet: a web page, any real provider integration, a way to issue tokens outside tests, and the proof page. Every provider is an in-process test double with simulated prices. No request leaves your machine, and nothing here charges anyone.
 
 ## Quick start
 
@@ -28,13 +31,21 @@ With a $0.50 limit the third request is blocked before dispatch: it could cost u
 
 These amounts are a sandbox illustration with simulated prices. They are not real tariffs and not a measurement of savings.
 
+## Run the API
+
+```bash
+npm run dev
+```
+
+It serves `http://127.0.0.1:8787` on a disposable database. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+
 ## Checks
 
 ```bash
 npm run check
 ```
 
-Runs the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the project's acceptance cases.
+Runs lint, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the project's acceptance cases.
 
 To keep a database running for manual work:
 
@@ -60,20 +71,20 @@ available = approved limit - confirmed charges - open reservations
 
 A blocked request has no cost in the ledger. Its quoted maximum is a ceiling on one request, so it is never added to a total and never described as money saved.
 
-More detail: [scope](docs/scope.md), [design decisions](docs/decisions), [release manifest](release-manifest.json).
+More detail: [scope](docs/scope.md), [API](docs/api.md), [design decisions](docs/decisions), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
 
 ## Layout
 
-| Path | Contents |
-|---|---|
-| `src/core` | Money rules, types and the statement derived from events. No database or provider code. |
-| `src/ledger` | Postgres transactions: reserve, dispatch permit, settle, release, amend. |
-| `src/adapters` | Provider interface and the in-process test double. |
-| `src/fixtures` | The market brief sandbox scenario. |
-| `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle. |
-| `src/cli.ts` | The replay command. |
-| `migrations` | SQL schema. |
-| `tests` | Automated tests. |
+| Path            | Contents                                                                                |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `src/core`      | Money rules, types and the statement derived from events. No database or provider code. |
+| `src/ledger`    | Postgres transactions: reserve, dispatch permit, settle, release, amend.                |
+| `src/adapters`  | Provider interface and the in-process test double.                                      |
+| `src/fixtures`  | The market brief sandbox scenario.                                                      |
+| `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle.                     |
+| `src/cli.ts`    | The replay command.                                                                     |
+| `migrations`    | SQL schema.                                                                             |
+| `tests`         | Automated tests.                                                                        |
 
 ## License
 
