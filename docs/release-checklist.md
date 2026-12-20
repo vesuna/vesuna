@@ -23,7 +23,9 @@ Needs the owner's approval for each item marked (owner).
 - [ ] `SECURITY.md` has a monitored contact address (owner)
 - [ ] Commit author identity decided (owner). The local history uses a placeholder identity
 - [ ] Repository published (owner) and CI has passed there, including on Linux
-- [ ] Hosting chosen (owner). TLS, `Secure` cookies, allowed origins and proxy-aware client addresses configured and tested
+- [ ] Hosting chosen (owner)
+- [ ] Container image built and the staging compose file started once, following `docs/deployment.md`
+- [ ] TLS, `Secure` cookies, `PUBLIC_ORIGIN` and `TRUSTED_PROXY_HOPS` set and checked on the host
 - [ ] Rate limits moved out of process memory, or the single-process limit accepted in writing
 - [ ] Backup, restore and rollback rehearsed as described in `docs/rollback.md`
 - [ ] Data retention for sandbox sessions stated on the site
@@ -39,7 +41,9 @@ Needs the owner's approval for each item marked (owner).
 
 ## Paid pilot
 
-- [ ] A live provider adapter that meets `docs/live-adapter-requirements.md`
+- [x] A live provider adapter written against `docs/live-adapter-requirements.md`, tested on a local stand-in (see `docs/live-provider.md`)
+- [ ] Provider data terms reviewed for the intended use (owner)
+- [ ] First paid call made under a written spend approval, and its computed charge compared with the provider's usage record
 - [ ] A team-funded live run reconciled against the provider's bill, with an approved spending cap
 - [ ] Incident procedure written and rehearsed
 - [ ] An independent operator has reproduced a job statement

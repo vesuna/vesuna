@@ -101,7 +101,7 @@ Each route has a fixture model name, a provider, a quoted maximum, a constraint 
 
 ## Workspace API
 
-Bearer token in the `Authorization` header. A token belongs to one member of one workspace. Tokens are stored as hashes and cannot be read back. There is no public way to obtain one yet: they are issued in code for tests.
+Bearer token in the `Authorization` header. A token belongs to one member of one workspace. Tokens are stored as hashes and cannot be read back. An operator issues one with the admin command, `node src/admin.ts token-issue`. There is no sign-up route.
 
 ### POST /v1/jobs
 
@@ -109,11 +109,13 @@ Body: `policyId`, `clientRef`, `limitMicros`, and optionally `clientFeeMicros` a
 
 Returns 201 with `jobId`, `mode`, `policyId`, `policyVersion`, `status`, `currency` and `budget`.
 
+`mode` is `sandbox` or `live` and comes from the policy. The `live-model-brief` policy names a real provider and can be used only on a server where that provider was enabled by configuration. Elsewhere the call returns 422 `policy_unavailable`. See [live-provider.md](live-provider.md).
+
 ### POST /v1/jobs/{id}/operations
 
 Header: `Idempotency-Key`. Body: `provider`, `tool`, `label`.
 
-The provider is a registered name. There is no field for a URL, and an unregistered name is refused. The server asks the provider for a bounded quote, reserves the full maximum or blocks the request, dispatches it, and settles the bill. Credentials would stay on the server. The current doubles have none.
+The provider is a registered name. There is no field for a URL, and an unregistered name is refused. The server asks the provider for a bounded quote, reserves the full maximum or blocks the request, dispatches it, and settles the bill. Credentials stay on the server. The test doubles have none.
 
 Returns 200 with `operationId`, `decision` (`allowed` or `blocked`), `outcome`, `state`, `reason`, `maximumMicros`, `confirmedMicros`, `heldMicros`, `releasedMicros`, `balance`, `destination` and `policyVersion`.
 
@@ -137,11 +139,15 @@ Body: `amendmentId`, `decision` (`approve` or `reject`), `expectedPolicyVersion`
 
 Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
 
+### POST /v1/jobs/{id}/operations/{operationId}/resolution
+
+Owner only. Closes an operation in `unknown` state when the provider cannot report on it. Body: `outcome` (`charged` or `no_charge`), `chargedMicros` (required for `charged`) and optionally `providerRequestId` (a plain identifier). An operator gets 403 `owner_required`. An operation in any other state gets 409 `not_unknown`. The settlement or release event carries the owner's id.
+
 `marginAfterApiChargesMicros` is the agreed fee minus reconciled model and tool costs. It is null while the fee is unknown, a charge is pending or an incident is open. It is not net profit.
 
 ## Status and proof
 
-- `GET /status` reports the mode, build, schema version, database health, registered providers, tested live integrations (none) and known limitations.
+- `GET /status` reports the mode (`sandbox`, or `sandbox-and-live` when a live provider is enabled), build, schema version, database health, registered providers with their kind, tested live integrations (none) and known limitations. Enabling a provider does not add it to the tested list.
 - `GET /status` with an `Accept` header that includes `text/html` returns the status page instead. The page loads the same JSON.
 - `GET /api/proof` reports the recorded checks for the build being served: `status` is `pending` (no evidence file), `passed`, `failed`, `incomplete`, `stale` (recorded for another commit) or `invalid` (unreadable, or a case listed twice). `problems` lists every reason the record is not a pass. Totals are recounted from the rows on each request and a duplicated or missing case counts as not run.
 - `GET /api/sandbox/scenario` lists the steps the sandbox scenario will try and the highest limit the sandbox accepts.
@@ -166,6 +172,6 @@ The request log records the route template, status, duration and identifiers. It
 
 ## Limits of this stage
 
-- Rate limits are held in memory per process and reset on restart.
+- Rate limits are held in memory per process and reset on restart. Behind a proxy they need `TRUSTED_PROXY_HOPS`.
 - Job creation is not idempotent. A retried `POST /v1/jobs` creates a second job.
 - A sandbox run that fails midway frees its key, and the retry starts a new job.

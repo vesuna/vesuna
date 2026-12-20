@@ -134,3 +134,19 @@ export class RateLimiter {
     }
   }
 }
+
+/**
+ * The address rate limits are keyed on. With no proxy it is the socket peer. Behind a known number of proxies it is
+ * the entry that many places from the right of X-Forwarded-For, which is the last one a trusted proxy wrote.
+ * Entries further left come from the client and are never believed.
+ */
+export function clientAddress(req: IncomingMessage, trustedProxyHops: number): string {
+  const peer = req.socket.remoteAddress ?? 'unknown';
+  if (trustedProxyHops <= 0) return peer;
+  const header = req.headers['x-forwarded-for'];
+  const chain = (Array.isArray(header) ? header.join(',') : (header ?? ''))
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return chain.at(-trustedProxyHops) ?? peer;
+}

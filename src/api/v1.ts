@@ -1,7 +1,7 @@
 import { buildExport, exportToCsv, publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
-import { createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, tableBalance } from '../ledger/ledger.ts';
+import { createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, resolveUnknown, tableBalance } from '../ledger/ledger.ts';
 import { POLICIES } from '../policies.ts';
 import { reconcile, runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
@@ -141,6 +141,30 @@ async function postReconcile(app: AppState, ctx: Context): Promise<Reply> {
   return { status: 200, json: view, headers: PRIVATE };
 }
 
+/** Owner-only. Closes a hold the provider cannot report on. The owner states what the provider's own record shows. */
+async function postResolution(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), { outcome: 'string', chargedMicros: 'string?', providerRequestId: 'string?' });
+  if (body.outcome !== 'charged' && body.outcome !== 'no_charge') throw new HttpError(400, 'field_invalid', 'outcome must be charged or no_charge.');
+  if ((body.outcome === 'charged') !== (body.chargedMicros !== undefined)) {
+    throw new HttpError(400, 'field_invalid', 'chargedMicros is required for charged and not allowed for no_charge.');
+  }
+  if (body.providerRequestId !== undefined && !/^[A-Za-z0-9._:-]{1,128}$/.test(body.providerRequestId)) {
+    throw new HttpError(400, 'field_invalid', 'providerRequestId must be a plain identifier.');
+  }
+  const operation = await resolveUnknown(
+    app.db,
+    who,
+    ctx.params.jobId!,
+    ctx.params.operationId!,
+    { chargedMicros: body.chargedMicros === undefined ? null : parseMicros(body.chargedMicros), providerRequestId: body.providerRequestId },
+    ctx.now,
+  );
+  const view = await operationView(app, who, ctx.params.jobId!, operation);
+  ctx.note({ jobId: ctx.params.jobId, operationId: view.operationId, state: view.state, resolvedBy: 'owner' });
+  return { status: 200, json: view, headers: PRIVATE };
+}
+
 async function postAmendment(app: AppState, ctx: Context): Promise<Reply> {
   const who = await caller(app, ctx);
   const body = shape(await readJson(ctx.req), { limitMicros: 'string', expiresInSeconds: 'integer?' });
@@ -227,6 +251,7 @@ export function v1Routes(app: AppState): Route[] {
     route('POST', '/v1/jobs', (ctx) => postJob(app, ctx)),
     route('POST', '/v1/jobs/:jobId/operations', (ctx) => postOperation(app, ctx)),
     route('POST', '/v1/jobs/:jobId/operations/:operationId/reconcile', (ctx) => postReconcile(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/operations/:operationId/resolution', (ctx) => postResolution(app, ctx)),
     route('POST', '/v1/jobs/:jobId/amendments', (ctx) => postAmendment(app, ctx)),
     route('POST', '/v1/jobs/:jobId/approvals', (ctx) => postApproval(app, ctx)),
     route('GET', '/v1/jobs/:jobId/statement', (ctx) => getJobStatement(app, ctx)),

@@ -10,9 +10,12 @@
   "scripts": {
     "db": "node scripts/with-db.ts --hold",
     "dev": "node scripts/with-db.ts node src/api/main.ts",
+    "start": "node src/api/main.ts",
+    "admin": "node src/admin.ts",
     "preview": "PORT=8792 node scripts/with-db.ts node src/api/main.ts",
     "replay": "node scripts/with-db.ts node src/cli.ts replay",
     "test": "node scripts/with-db.ts node --test \"tests/**/*.test.ts\"",
+    "coverage": "node scripts/with-db.ts node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/**/*.test.ts\"",
     "evidence": "REQUIRE_BROWSER=1 node scripts/with-db.ts node scripts/evidence.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
@@ -22,13 +25,13 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.23.0",
-    "embedded-postgres": "18.7.0-beta.19",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
     "playwright-core": "1.66.1",
     "typescript": "7.1.2"
   },

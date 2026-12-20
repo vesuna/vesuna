@@ -17,7 +17,10 @@ Local sandbox only. What exists today:
 - A command-line replay of the same scenario.
 - Automated tests against a real database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
 
-What does not exist: any real provider integration, a hosted deployment, a way to issue tokens outside tests, and any customer use. Every provider is an in-process test double with simulated prices. No request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
+- An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
+- A container image definition, a staging compose file and an admin command that creates a workspace and issues tokens. None of them has been run on a host.
+
+What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted deployment, and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 
@@ -39,7 +42,19 @@ These amounts are a sandbox illustration with simulated prices. They are not rea
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Set `PORT` or `HOST` to change the address, `SECURE_COOKIES=1` to mark the session cookie `Secure` behind TLS, `PUBLIC_ORIGIN` to the public address so link previews get absolute addresses, and `EVIDENCE_PATH` to read the evidence file from another location. Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` on a disposable database. Every environment variable is listed in [docs/configuration.md](docs/configuration.md). Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+
+## Three kinds of result
+
+They are kept apart everywhere: in the API, on statements, on `/status` and in these documents.
+
+| Kind | What it is | Where it shows |
+| ---- | ---------- | -------------- |
+| Simulated | Sandbox jobs on test doubles with invented prices | Mode `sandbox`, the notice on every statement row, the sandbox pages |
+| Internal checks | This repository's own test runs on a developer machine or in CI | `/proof` and the evidence file, labeled local integration |
+| Real usage | Jobs in mode `live` that reached a real provider | Mode `live` on statements. None exists today |
+
+There are no customers and no usage figures, and nothing in this repository reports any.
 
 ## Checks
 
@@ -87,7 +102,7 @@ available = approved limit - confirmed charges - open reservations
 
 A blocked request has no cost in the ledger. Its quoted maximum is a ceiling on one request, so it is never added to a total and never described as money saved.
 
-More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API](docs/api.md), [threat model](docs/threat-model.md), [limitations](docs/limitations.md), [design decisions](docs/decisions), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
+More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API](docs/api.md), [threat model](docs/threat-model.md), [limitations](docs/limitations.md), [design decisions](docs/decisions), [configuration](docs/configuration.md), [deployment](docs/deployment.md), [live provider](docs/live-provider.md), [requirements for a live adapter](docs/live-adapter-requirements.md), [release manifest](release-manifest.json).
 
 ## Layout
 
@@ -95,7 +110,9 @@ More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API]
 | --------------- | --------------------------------------------------------------------------------------- |
 | `src/core`      | Money rules, types and the statement derived from events. No database or provider code. |
 | `src/ledger`    | Postgres transactions: reserve, dispatch permit, settle, release, amend.                |
-| `src/adapters`  | Provider interface and the in-process test double.                                      |
+| `src/adapters`  | Provider interface, the in-process test double, the live adapter and the spend cap.     |
+| `src/config.ts` | The live provider opt-in, read from the environment.                                    |
+| `src/admin.ts`  | Operator command: migrate, create a workspace, issue a token.                           |
 | `src/fixtures`  | The market brief sandbox scenario.                                                      |
 | `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle.                     |
 | `src/cli.ts`    | The replay command.                                                                     |

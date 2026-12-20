@@ -10,6 +10,8 @@ import { purgeExpiredSandbox } from './sandbox.ts';
 
 /** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
 function buildId(): string {
+  // A container image has no Git checkout. Its build is stamped at image build time.
+  if (process.env.BUILD_ID) return process.env.BUILD_ID;
   const git = (...args: string[]) =>
     execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
@@ -51,6 +53,11 @@ try {
   process.exit(2);
 }
 const port = Number(process.env.PORT ?? 8787);
+const trustedProxyHops = Number(process.env.TRUSTED_PROXY_HOPS ?? 0);
+if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 5) {
+  console.error('TRUSTED_PROXY_HOPS must be a whole number from 0 to 5.');
+  process.exit(2);
+}
 // Loopback unless told otherwise. Binding wider is a deployment decision, not a default.
 const host = process.env.HOST ?? '127.0.0.1';
 
@@ -63,6 +70,9 @@ const server = createServer(
     secureCookies: process.env.SECURE_COOKIES === '1',
     currentBuild: buildId,
     publicOrigin: process.env.PUBLIC_ORIGIN,
+    // With a public address configured, state-changing sandbox calls are accepted from that origin only.
+    allowedOrigins: process.env.PUBLIC_ORIGIN ? [process.env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
+    trustedProxyHops,
     evidencePath: process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url)),
     log: (entry) => console.log(JSON.stringify(entry)),
   }),

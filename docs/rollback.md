@@ -9,6 +9,7 @@ Each release is one commit with its evidence file. To roll back, redeploy the pr
 ## Database
 
 - Migrations are additive and numbered. `migrations/002_api.sql` adds tables and one nullable column and does not rewrite existing rows.
+- `migrations/004_live_mode.sql` widens the allowed job modes from `sandbox` to `sandbox` and `live`. Older code keeps working against it as long as no live job exists; older code would label a live job's statement with no notice.
 - The event journal is append-only. A rollback never deletes or edits events.
 - Code from before a migration must keep working against the newer schema. A migration that would break the previous release needs its own two-step plan before it merges.
 - There is no down migration. Restoring an earlier schema means restoring a backup, which loses every event after it. That is not acceptable for a ledger, so the rule above is the real protection.

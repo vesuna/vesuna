@@ -34,6 +34,14 @@ Scope: the local sandbox as built. It is a list of what the design defends again
 | A large or malformed request stops the server | 16 KB body cap, own-field shape check, request timeouts, a 400 for a request target that is not a URL | API tests |
 | A limit change goes past the policy ceiling | The policy maximum is checked on amendments as well as on creation | API tests |
 | A provider echoes content into its request id | The id is exported only when it is a plain identifier | C21 |
+| Real spending is switched on by accident | Live calls need a provider name, a fixed acknowledgment string, a key, dated prices and a cap. A partial set stops the server | Live adapter tests |
+| A stray variable redirects the provider key | The API address is fixed in code and passed to the client explicitly | Code review, decision 0005 |
+| The provider key appears in a log, an error or an export | Configuration errors name the variable only. The request log and statements never hold it | Live adapter tests |
+| A public sandbox visitor triggers a real charge | Sandbox routes build their own test doubles and sandbox policies do not approve the live provider | Live adapter tests |
+| Many jobs together spend more than was approved | Provider-wide cap checked before every live dispatch, counting confirmed charges and open holds | Live adapter tests |
+| A live request is billed twice after a lost reply | The client never retries and the reconciler never resends. The hold stays until an owner closes it | Live adapter tests |
+| An operator closes a lost request in their own favor | Manual resolution is owner-only and the event carries the owner's id | Live adapter tests |
+| A client forges its address to dodge rate limits | Only the entry written by a trusted proxy is used, counted from the right | Admin tests |
 | Parallel sandbox runs exceed the session quota | Quota counted and key claimed under a lock on the session row | Sandbox API tests |
 
 ## Not defended
@@ -41,7 +49,9 @@ Scope: the local sandbox as built. It is a list of what the design defends again
 - Spending outside this service. A direct call with a separate provider key is invisible to the ledger.
 - A dishonest provider. The ledger trusts the provider's confirmed charge and its record of a request.
 - Database administrators. Someone with direct database rights can drop the triggers that protect the journal.
-- Distributed abuse. Rate limits are per process, in memory, keyed by socket address, and reset on restart. They are not correct behind a proxy.
-- Token lifecycle. Workspace tokens have no expiry and can be issued only from code.
+- Distributed abuse. Rate limits are per process, in memory, and reset on restart.
+- Token lifecycle. Workspace tokens have no expiry. Anyone who can run commands on the server can issue one.
 - Transport. The server speaks HTTP on loopback. TLS and the `Secure` cookie flag are deployment concerns that have not been exercised.
-- Holds whose provider has no record of a dispatched request stay on hold until an operator acts. There is no route for that yet.
+- A wrong price table. Live charges are computed from prices a person entered. Nothing checks them against the provider.
+- A dishonest or mistaken owner resolution. The amount an owner enters for a lost request is recorded as given.
+- The provider account itself. A leaked key can be used outside this service, where neither the job limit nor the provider cap applies.

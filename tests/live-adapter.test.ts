@@ -344,3 +344,43 @@ test('live calls need the whole opt-in, and a configuration error never repeats 
     );
   }
 });
+
+test('only an owner can close a lost live request by hand, once, and the statement shows the outcome', async (t) => {
+  const { up, owner, operator } = await liveApp(t);
+  up.script = 'server_error';
+  const job = await liveJob(operator);
+  const lost = await send(operator, job.jobId);
+  const other = await send(operator, job.jobId);
+  const path = (operationId: string) => `/v1/jobs/${job.jobId}/operations/${operationId}/resolution`;
+
+  const byOperator = await operator.post(path(lost.json.operationId), { outcome: 'no_charge' });
+  assert.deepEqual([byOperator.status, byOperator.json.error.code], [403, 'owner_required']);
+  for (const body of [
+    { outcome: 'charged' },
+    { outcome: 'no_charge', chargedMicros: '1' },
+    { outcome: 'maybe' },
+    { outcome: 'charged', chargedMicros: '1', providerRequestId: 'has spaces' },
+  ]) {
+    assert.equal((await owner.post(path(lost.json.operationId), body)).status, 400, JSON.stringify(body));
+  }
+
+  // The owner read 7,000 microdollars off the provider's usage page for the first request and nothing for the second.
+  const charged = await owner.post(path(lost.json.operationId), { outcome: 'charged', chargedMicros: '7000', providerRequestId: 'msg_from_console' });
+  assert.deepEqual([charged.status, charged.json.state, charged.json.confirmedMicros, charged.json.heldMicros], [200, 'settled', '7000', '0']);
+  const free = await owner.post(path(other.json.operationId), { outcome: 'no_charge' });
+  assert.deepEqual([free.json.state, free.json.reason, free.json.confirmedMicros], ['released', 'resolved_by_owner', null]);
+
+  const twice = await owner.post(path(lost.json.operationId), { outcome: 'no_charge' });
+  assert.deepEqual([twice.status, twice.json.error.code], [409, 'not_unknown']);
+
+  const statement = await operator.get(`/v1/jobs/${job.jobId}/statement`);
+  assert.deepEqual([statement.json.totals.confirmedMicros, statement.json.totals.heldMicros], ['7000', '0']);
+  const actors = await db.query("SELECT type, actor_id FROM events WHERE job_id = $1 AND type IN ('operation.settled', 'operation.released') ORDER BY seq", [
+    job.jobId,
+  ]);
+  assert.deepEqual(actors.rows, [
+    { type: 'operation.settled', actor_id: 'owner-1' },
+    { type: 'operation.released', actor_id: 'owner-1' },
+  ]);
+  assert.equal(up.messages.length, 2, 'resolving by hand sends nothing');
+});

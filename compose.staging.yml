@@ -1,0 +1,49 @@
+# One host, two containers: the app and its Postgres. For a staging box behind a TLS-terminating proxy.
+# Copy .env.example to .env.staging, fill it in, then:
+#   docker compose -f compose.staging.yml --env-file .env.staging up -d --build
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: job_budget
+      POSTGRES_USER: job_budget
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - ledger:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U job_budget -d job_budget"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        BUILD_ID: ${BUILD_ID:-unstamped}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://job_budget:${POSTGRES_PASSWORD}@db:5432/job_budget
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN}
+      SECURE_COOKIES: "1"
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      # Live provider settings. All empty means sandbox only.
+      LIVE_PROVIDER: ${LIVE_PROVIDER:-}
+      LIVE_PROVIDER_ACK: ${LIVE_PROVIDER_ACK:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LIVE_MODEL: ${LIVE_MODEL:-}
+      LIVE_EFFORT: ${LIVE_EFFORT:-}
+      LIVE_PRICE_INPUT_USD_PER_MTOK: ${LIVE_PRICE_INPUT_USD_PER_MTOK:-}
+      LIVE_PRICE_OUTPUT_USD_PER_MTOK: ${LIVE_PRICE_OUTPUT_USD_PER_MTOK:-}
+      LIVE_PRICE_CHECKED_ON: ${LIVE_PRICE_CHECKED_ON:-}
+      LIVE_SPEND_CAP_USD: ${LIVE_SPEND_CAP_USD:-}
+    ports:
+      # Loopback only. The TLS proxy on the host forwards to this port.
+      - "127.0.0.1:8787:8787"
+
+volumes:
+  ledger:

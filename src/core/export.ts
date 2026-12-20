@@ -19,6 +19,7 @@ const KNOWN_REASONS = new Set([
   'provider_auth_failed',
   'provider_rate_limited',
   'provider_spend_cap_reached',
+  'resolved_by_owner',
 ]);
 const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
 

@@ -1,6 +1,6 @@
 # Requirements for a live provider adapter
 
-No live adapter exists. This is the checklist a provider must pass before one is written. Each answer needs a link to the provider's current official documentation and the date it was checked.
+This is the checklist a provider must pass before an adapter for it is written. One adapter has been written against it and is described in [live-provider.md](live-provider.md); it has not yet made a real call. Each answer needs a link to the provider's current official documentation and the date it was checked.
 
 ## What the adapter must implement
 

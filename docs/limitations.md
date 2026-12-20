@@ -4,11 +4,11 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 
 ## Not built
 
-- No live provider integration. Every provider is an in-process test double with fixed, simulated prices.
-- No hosted deployment. Nothing has run outside a developer machine.
+- No live call has been made. A live adapter exists and is tested against a local stand-in only. No real key has been used and no charge has been compared with an invoice. By default every provider is an in-process test double with fixed, simulated prices.
+- No hosted deployment. Nothing has run outside a developer machine. The container image has never been built and the compose file has never been started.
 - No customers, no pilot, no measured saving.
 - No external review score of any kind.
-- No sign-up, no login and no way to issue a workspace token outside the test suite.
+- No sign-up and no login. Workspaces and tokens are created by an operator with a command on the server.
 - No local-only processing. A job with a local-only policy is blocked, because no local runner exists.
 - No license. All rights are reserved until the owner chooses one.
 
@@ -23,12 +23,16 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - Link previews have only been checked locally: the tags and the image are served, but no platform has fetched them because nothing is hosted. Without `PUBLIC_ORIGIN` the tags hold paths, which most platforms will not resolve. The preview image shows the mark and the name only.
 - The name Vesuna is the owner's choice for this build. No trademark search, domain registration or account registration stands behind it, and an unrelated npm package already uses the name. The package here stays `job-budget` and is not published.
 - `POST /v1/jobs` is not idempotent. A retried call creates a second job.
-- There is no HTTP route to cancel a job or to resolve a hold the provider has no record of. A reservation that was never dispatched is released automatically after two minutes; a dispatched request with no provider record stays on hold.
+- There is no HTTP route to cancel a job. A reservation that was never dispatched is released automatically after two minutes. A dispatched request with no provider record stays on hold until a workspace owner closes it by hand.
+- Live charges are this service's arithmetic: reported token usage times a price table someone typed in. They are not read from an invoice, and they do not include tax.
+- The live adapter discards the model's answer. It shows the cost control around a real call and nothing else.
+- The provider spend cap counts only what this database recorded. Another deployment using the same key is outside it.
+- A live job uses fixed prompts. There is no way to send your own text to the model.
 - The test doubles keep their records in memory. After a restart they have no record of earlier requests, so any outcome that was still unknown stays on hold.
 - The operation label is chosen by the caller and appears in statements as written. A caller who puts a prompt or a secret in a label will see it in the export.
 - The local-only case is shown by zero calls to the provider adapters and a visible reason. The code has no telemetry or other outbound channel, and no test watches the network to prove that.
 - A malformed request, an oversized body and a slow client are handled. A deliberate flood is not.
-- Rate limits live in memory per process, use the socket address, and reset on restart.
+- Rate limits live in memory per process and reset on restart. Behind a proxy they are correct only when `TRUSTED_PROXY_HOPS` matches the real number of proxies.
 - Workspace tokens do not expire.
 - The comparison page replays one scenario. The visitor chooses only the limit.
 - The owner review on `/review` is a simulation. One visitor plays the operator and the owner of a disposable job. It shows what each decision does to the ledger; it does not show two people, sign-in, or a notification reaching an owner.

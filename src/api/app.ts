@@ -6,7 +6,7 @@ import type { Registry } from '../adapters/registry.ts';
 import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
 import { type CaseDefinition, evaluateProof } from '../proof.ts';
-import { type Context, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
+import { type Context, clientAddress, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
 import { reviewRoutes } from './review.ts';
 import { sandboxRoutes } from './sandbox.ts';
 import { staticRoutes, wantsHtml } from './static.ts';
@@ -55,6 +55,8 @@ export interface AppOptions {
   currentBuild?: () => string;
   /** Public address of this deployment, scheme and host only. Link previews need absolute addresses; without it the pages use paths. */
   publicOrigin?: string;
+  /** Number of reverse proxies in front of this process that append to X-Forwarded-For. Zero means none. */
+  trustedProxyHops?: number;
   limits?: Partial<Limits>;
 }
 
@@ -187,7 +189,14 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
       if (!matched) throw new HttpError(405, 'method_not_allowed', 'Method not allowed.', { allow: onPath.map((r) => r.method).join(', ') });
       template = matched.template;
       const params = { ...matched.pattern.exec(url.pathname)!.groups };
-      return matched.handler({ req, url, params, now: clock(), ip: req.socket.remoteAddress ?? 'unknown', note: (fields) => Object.assign(notes, fields) });
+      return matched.handler({
+        req,
+        url,
+        params,
+        now: clock(),
+        ip: clientAddress(req, app.trustedProxyHops ?? 0),
+        note: (fields) => Object.assign(notes, fields),
+      });
     };
 
     run().then(send, (error) => {

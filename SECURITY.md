@@ -2,7 +2,7 @@
 
 ## Current state
 
-This is a local sandbox. It holds no real money, no real provider credentials and no customer data. Every provider is an in-process test double. It has not had an independent security audit.
+This is a local sandbox. It holds no real money, no real provider credentials and no customer data. By default every provider is an in-process test double. A live provider adapter exists behind an explicit opt-in and has never been run with a real key. It has not had an independent security audit.
 
 ## Reporting a problem
 
@@ -13,6 +13,8 @@ When you report, include the commit, the steps, and what you expected. Do not in
 ## What counts
 
 - Any way to get a request dispatched after the ledger blocked it, or to spend past a job's limit through this service.
+- Any way to make a live provider call without the full opt-in, from a public sandbox page, or past the provider spend cap.
+- Any log line, error message, statement or response that contains a provider key.
 - Any way to read or change a job from another workspace or another sandbox session.
 - Any export or log line that contains a prompt, a credential, a provider's free-text failure message or a formula a spreadsheet would run.
 - Any state where the proof page shows a pass for a build whose record is stale, incomplete, duplicated or failing.

@@ -492,6 +492,31 @@ export async function settle(
   });
 }
 
+/**
+ * Owner-only. Closes a hold that the provider cannot report on, from the owner's own reading of the provider's
+ * usage record. It is the only way out of an unknown outcome when a provider offers no lookup, and the event
+ * it writes carries the owner's id, so the statement shows a person made the call.
+ */
+export async function resolveUnknown(
+  db: Db,
+  actor: Actor,
+  jobId: string,
+  operationId: string,
+  input: { chargedMicros: bigint | null; providerRequestId?: string },
+  now = new Date(),
+): Promise<Operation> {
+  if ((await roleOf(db, actor)) !== 'owner') {
+    // Same answer for a stranger and for an operator of another workspace: the job lookup below decides what exists.
+    await getOperation(db, actor, jobId, operationId);
+    throw forbidden('owner_required');
+  }
+  const operation = await getOperation(db, actor, jobId, operationId);
+  if (operation.state !== 'unknown') throw conflict('not_unknown', `Operation is ${operation.state}. Only an unknown outcome can be resolved by hand.`);
+  if (input.chargedMicros === null) return confirmNoCharge(db, actor, operationId, 'resolved_by_owner', now);
+  const bill = { providerRequestId: input.providerRequestId ?? 'resolved-by-owner', chargedMicros: input.chargedMicros };
+  return (await settle(db, actor, operationId, bill, now)).operation;
+}
+
 /** The provider confirmed that nothing was charged. Frees the hold once and keeps the failure reason. */
 export async function confirmNoCharge(db: Db, actor: Actor, operationId: string, reason: string, now = new Date()): Promise<Operation> {
   text(reason, 'reason');

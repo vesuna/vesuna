@@ -6,6 +6,12 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- An opt-in live provider adapter for the Claude Messages API: a ceiling quoted from counted input and the output cap, one dispatch with no retry, a charge computed from reported usage, a provider-wide spend cap, and a `live` job mode with its own statement notice. Tested against a local stand-in only. No real call has been made.
+- `POST /v1/jobs/{id}/operations/{operationId}/resolution`: a workspace owner closes a lost request by hand.
+- An admin command to apply migrations, create a workspace and issue a token.
+- `TRUSTED_PROXY_HOPS` for rate limits behind a reverse proxy, and `BUILD_ID` for images without a Git checkout. With `PUBLIC_ORIGIN` set, state-changing sandbox calls are accepted from that origin only.
+- A container image definition, a staging compose file, an example environment file and documents for configuration, deployment and the live provider. The image has not been built and nothing is deployed.
+- CI builds the container image without pushing it. A coverage script, dependency update configuration and issue and pull request templates.
 - Link-preview tags on every page with a 1200 by 630 image, and the ink mark with the name at the top of the on-screen and printed statement. `PUBLIC_ORIGIN` makes the preview addresses absolute.
 - The name Vesuna on every page, with the Trine mark and a tab icon served from the app. Technical identifiers are unchanged.
 - Owner-review sandbox at `/review`: one job that is blocked three cents short, a limit request, a simulated owner decision and a continuation with a fresh quote, all under one job ID. Covers approval, refusal, a lapsed request, a stale approval, a simulated price change and stopping the job.
