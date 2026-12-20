@@ -24,8 +24,7 @@ Needs the owner's approval for each item marked (owner).
 - [x] Private vulnerability reporting is switched on in the repository settings
 - [x] Commit author identity decided by the owner: commits are made by the organization's bot
 - [x] Repository pushed to GitHub and CI has passed there on Linux
-- [x] Repository made public (owner decision)
-- [ ] Repository made public (owner)
+- [x] Repository made public (owner)
 - [ ] Hosting chosen (owner)
 - [ ] Container image built and the staging compose file started once, following `docs/deployment.md`
 - [ ] TLS, `Secure` cookies, `PUBLIC_ORIGIN` and `TRUSTED_PROXY_HOPS` set and checked on the host
