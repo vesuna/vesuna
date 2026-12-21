@@ -65,8 +65,27 @@ const shown = (page: Page) =>
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     small: [...document.querySelectorAll('main button, main select, main summary')]
       .filter((node) => (node as HTMLElement).offsetParent !== null && node.getBoundingClientRect().height < 44)
-      // The measured height and the minimum the stylesheet asks for go into the failure message, so a miss says why.
-      .map((node) => `${node.textContent} (${node.getBoundingClientRect().height}px tall, min-height ${getComputedStyle(node).minHeight})`),
+      // A miss has to explain itself: this check has failed in CI and never on a developer machine.
+      .map((node) => {
+        const style = getComputedStyle(node);
+        const moved = [];
+        for (let up: Element | null = node; up; up = up.parentElement) {
+          const at = getComputedStyle(up);
+          if (at.transform !== 'none' || at.zoom !== '1') moved.push(`${up.tagName.toLowerCase()}.${up.className}: transform ${at.transform}, zoom ${at.zoom}`);
+        }
+        const running = document
+          .getAnimations()
+          .filter((animation) => animation.playState === 'running')
+          .map((animation) => (animation as CSSAnimation).animationName ?? 'transition');
+        return [
+          `${node.textContent}: ${node.getBoundingClientRect().height}px tall`,
+          `min-height ${style.minHeight}, display ${style.display}, font ${style.fontSize} ${style.fontFamily.split(',')[0]}`,
+          `inside ${node.closest('li')?.className ?? 'no list item'}, open ${(node.parentElement as HTMLDetailsElement | null)?.open}`,
+          `moved or scaled ancestors: ${moved.join('; ') || 'none'}`,
+          `running animations: ${running.join(', ') || 'none'}`,
+          `pixel ratio ${devicePixelRatio}, viewport ${innerWidth}x${innerHeight}, scrolled ${scrollY}`,
+        ].join(' | ');
+      }),
     text: document.querySelector('main')?.textContent ?? '',
   }));
 
