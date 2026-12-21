@@ -65,7 +65,8 @@ const shown = (page: Page) =>
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     small: [...document.querySelectorAll('main button, main select, main summary')]
       .filter((node) => (node as HTMLElement).offsetParent !== null && node.getBoundingClientRect().height < 44)
-      .map((node) => node.textContent),
+      // The measured height and the minimum the stylesheet asks for go into the failure message, so a miss says why.
+      .map((node) => `${node.textContent} (${node.getBoundingClientRect().height}px tall, min-height ${getComputedStyle(node).minHeight})`),
     text: document.querySelector('main')?.textContent ?? '',
   }));
 
