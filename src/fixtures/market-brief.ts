@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type pg from 'pg';
 import { ProviderDouble } from '../adapters/double.ts';
 import { CURRENCY } from '../core/money.ts';
 import type { Statement } from '../core/statement.ts';
 import type { Actor } from '../core/types.ts';
+import type { Db } from '../ledger/db.ts';
 import { createJob, createWorkspace, getStatement } from '../ledger/ledger.ts';
 import { type RunOutcome, runOperation } from '../runner.ts';
 
@@ -83,7 +83,7 @@ export interface Replay {
  * Runs the scenario once against a fresh job with the given limit. Steps run in order and the job stops at the
  * first request the ledger does not complete, which leaves a partial result instead of skipping ahead.
  */
-export async function replayMarketBrief(db: pg.Pool, limitMicros: bigint, now = new Date()): Promise<Replay> {
+export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new Date()): Promise<Replay> {
   const workspaceId = `sandbox-${randomUUID()}`;
   const actor: Actor = { workspaceId, actorId: 'sandbox-operator' };
   await createWorkspace(

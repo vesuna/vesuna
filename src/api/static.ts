@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { type Reply, type Route, route } from './http.ts';
 
-const WEB = new URL('../../web/', import.meta.url);
+/** Where pages and assets come from: the web folder on a server, the asset store on Cloudflare. Names are relative to web/. */
+export interface Files {
+  read(name: string): Promise<Uint8Array>;
+}
 
 // Pages load only their own files: no inline script, no third-party origin, no framing.
 const PAGE_CSP =
@@ -28,14 +30,14 @@ const ASSETS: Record<string, string> = {
 };
 
 /** Files are read per request. The set is fixed by the table above, so a path can never reach outside web/. */
-function file(name: string, contentType: string): Reply {
-  const bytes = readFileSync(new URL(name, WEB));
+async function file(files: Files, name: string, contentType: string): Promise<Reply> {
+  const bytes = await files.read(name);
   return { status: 200, bytes, contentType, headers: { 'cache-control': 'no-cache' } };
 }
 
 // Safari probes the first two bytes before it decides whether it can play the clip.
-function veil(range?: string): Reply {
-  const clip = readFileSync(new URL('assets/veil.mp4', WEB));
+async function veil(files: Files, range?: string): Promise<Reply> {
+  const clip = await files.read('assets/veil.mp4');
   const size = clip.length;
   const headers = { 'accept-ranges': 'bytes', 'cache-control': 'no-cache' };
   const match = /^bytes=(\d+)-(\d*)$/.exec(range ?? '');
@@ -52,8 +54,8 @@ function veil(range?: string): Reply {
 }
 
 /** Link-preview tags need full addresses. The origin comes from configuration only, never from the request. */
-function page(name: string, origin: string): Reply {
-  const text = readFileSync(new URL(name, WEB), 'utf8').replaceAll('{{origin}}', origin);
+async function page(files: Files, name: string, origin: string): Promise<Reply> {
+  const text = new TextDecoder().decode(await files.read(name)).replaceAll('{{origin}}', origin);
   return { status: 200, text, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-cache', 'content-security-policy': PAGE_CSP } };
 }
 
@@ -69,14 +71,14 @@ export function publicOrigin(value: string | undefined): string {
 
 export const wantsHtml = (req: IncomingMessage): boolean => (req.headers.accept ?? '').includes('text/html');
 
-export function staticRoutes(configuredOrigin?: string): { routes: Route[]; status: () => Reply } {
+export function staticRoutes(files: Files, configuredOrigin?: string): { routes: Route[]; status: () => Promise<Reply> } {
   const origin = publicOrigin(configuredOrigin);
   const routes = [
-    route('GET', '/', async () => page('index.html', origin)),
-    route('GET', '/review', async () => page('review.html', origin)),
-    route('GET', '/proof', async () => page('proof.html', origin)),
-    route('GET', '/assets/veil\\.mp4', async ({ req }) => veil(req.headers.range)),
-    ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, async () => file(`assets/${name}`, type))),
+    route('GET', '/', () => page(files, 'index.html', origin)),
+    route('GET', '/review', () => page(files, 'review.html', origin)),
+    route('GET', '/proof', () => page(files, 'proof.html', origin)),
+    route('GET', '/assets/veil\\.mp4', ({ req }) => veil(files, req.headers.range)),
+    ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
-  return { routes, status: () => page('status.html', origin) };
+  return { routes, status: () => page(files, 'status.html', origin) };
 }

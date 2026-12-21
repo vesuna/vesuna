@@ -13,7 +13,7 @@ test(`C07 two workers race for the last 100000: one hold and one dispatch in eac
   let violations = 0;
   for (let trial = 0; trial < TRIALS; trial += 1) {
     const w = await world(db, 100_000n);
-    // Both calls are started before either is awaited, so each takes its own connection and transaction.
+    // Both calls are started before either is awaited, so their steps are interleaved and only the database's one-at-a-time rule keeps them apart.
     const results = await Promise.all([
       runOperation(db, w.operator, w.job.id, request('worker-a', 100_000n), w.model, clock()),
       runOperation(db, w.operator, w.job.id, request('worker-b', 100_000n), w.model, clock()),

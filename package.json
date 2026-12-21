@@ -9,35 +9,30 @@
     "node": ">=24"
   },
   "scripts": {
-    "db": "node scripts/with-db.ts --hold",
-    "dev": "node scripts/with-db.ts node src/api/main.ts",
+    "dev": "DATABASE_PATH=:memory: node src/api/main.ts",
     "start": "node src/api/main.ts",
     "admin": "node src/admin.ts",
-    "preview": "PORT=8792 node scripts/with-db.ts node src/api/main.ts",
-    "replay": "node scripts/with-db.ts node src/cli.ts replay",
-    "test": "node scripts/with-db.ts node --test \"tests/**/*.test.ts\"",
-    "coverage": "node scripts/with-db.ts node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/**/*.test.ts\"",
-    "evidence": "REQUIRE_BROWSER=1 node scripts/with-db.ts node scripts/evidence.ts",
+    "preview": "PORT=8792 DATABASE_PATH=:memory: node src/api/main.ts",
+    "replay": "node src/cli.ts replay",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/**/*.test.ts\"",
+    "evidence": "REQUIRE_BROWSER=1 node scripts/evidence.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "scan": "node scripts/scan.ts",
-    "check": "npm run lint && npm run scan && npm run typecheck && npm test"
+    "check": "npm run lint && npm run scan && npm run typecheck && npm test",
+    "cf:build": "node scripts/cloudflare-build.ts",
+    "cf:check": "node scripts/cloudflare-check.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.23.0",
-    "pg": "8.23.1"
+    "@anthropic-ai/sdk": "1.23.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
-    "@types/pg": "8.23.1",
-    "embedded-postgres": "18.7.0-beta.19",
     "playwright-core": "1.66.1",
-    "typescript": "7.1.2"
-  },
-  "allowScripts": {
-    "@embedded-postgres/darwin-arm64@18.7.0-beta.19": true,
-    "@embedded-postgres/linux-x64@18.7.0-beta.19": true
+    "typescript": "7.1.2",
+    "wrangler": "4.176.1"
   }
 }

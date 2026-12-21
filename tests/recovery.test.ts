@@ -41,7 +41,7 @@ test('C12 a confirmed no-charge failure releases the hold once and keeps the rea
   assert.equal(statement.releasedMicros, 100_000n);
   assert.equal(statement.availableMicros, 500_000n);
   assert.equal(statement.lines[0]!.reason, 'provider_confirmed_not_billed');
-  const releases = await db.query("SELECT COUNT(*)::int AS n FROM events WHERE job_id = $1 AND type = 'operation.released'", [w.job.id]);
+  const releases = await db.query("SELECT COUNT(*) AS n FROM events WHERE job_id = $1 AND type = 'operation.released'", [w.job.id]);
   assert.equal(releases.rows[0].n, 1);
 });
 

@@ -1,19 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import type pg from 'pg';
 import { type Behavior, ProviderDouble } from '../src/adapters/double.ts';
 import { CURRENCY } from '../src/core/money.ts';
 import type { Actor, Job, OperationRequest } from '../src/core/types.ts';
-import { connect } from '../src/ledger/db.ts';
+import type { Db } from '../src/ledger/db.ts';
 import { type CreateJobInput, createJob, createWorkspace } from '../src/ledger/ledger.ts';
+import { connect } from '../src/ledger/node-db.ts';
 
 export const NOW = new Date('2026-01-15T12:00:00.000Z');
 export const LATER = new Date('2026-01-15T13:00:00.000Z');
 export const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
-export function openDb(): pg.Pool {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('DATABASE_URL is not set. Run the suite with "npm test".');
-  return connect(url);
+export function openDb(): Db {
+  // Each test file gets its own database, in memory, with the current schema.
+  return connect(':memory:').db;
 }
 
 export interface World {
@@ -25,7 +24,7 @@ export interface World {
 
 /** A fresh workspace and job per test, so tests can share one database without seeing each other. */
 export async function world(
-  db: pg.Pool,
+  db: Db,
   limitMicros: bigint,
   options: { job?: Partial<CreateJobInput>; prices?: Record<string, bigint>; behaviors?: Record<string, Behavior> } = {},
 ): Promise<World> {
@@ -70,9 +69,9 @@ export const clock =
   () =>
     date;
 
-export async function counts(db: pg.Pool, jobId: string): Promise<{ operations: number; events: number }> {
+export async function counts(db: Db, jobId: string): Promise<{ operations: number; events: number }> {
   const result = await db.query(
-    'SELECT (SELECT COUNT(*) FROM operations WHERE job_id = $1)::int AS operations, (SELECT COUNT(*) FROM events WHERE job_id = $1)::int AS events',
+    'SELECT (SELECT COUNT(*) FROM operations WHERE job_id = $1) AS operations, (SELECT COUNT(*) FROM events WHERE job_id = $1) AS events',
     [jobId],
   );
   return result.rows[0];

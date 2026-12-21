@@ -14,7 +14,7 @@ after(() => db.end());
 const done = async () => app.close();
 
 const SECRET = 'SECRET-SENTINEL-sk-live-4f9a';
-const eventCount = async (jobId: string) => (await db.query('SELECT COUNT(*)::int AS n FROM events WHERE job_id = $1', [jobId])).rows[0].n as number;
+const eventCount = async (jobId: string) => (await db.query('SELECT COUNT(*) AS n FROM events WHERE job_id = $1', [jobId])).rows[0].n as number;
 
 test('a bearer token is required, and a revoked one stops working', async (t) => {
   t.after(done);
@@ -239,7 +239,7 @@ test('C21 the export carries no secret, no provider failure text and no live for
   await operator.operate(jobId, 'follow-up', key(), '-2+3');
 
   // The raw text is in the private ledger, which is what makes this a test of the export boundary.
-  const stored = await db.query("SELECT COUNT(*)::int AS n FROM operations WHERE job_id = $1 AND reason LIKE '%SECRET-SENTINEL%'", [jobId]);
+  const stored = await db.query("SELECT COUNT(*) AS n FROM operations WHERE job_id = $1 AND reason LIKE '%SECRET-SENTINEL%'", [jobId]);
   assert.equal(stored.rows[0].n, 1);
 
   const json = await operator.get(`/v1/jobs/${jobId}/statement`);
@@ -286,7 +286,7 @@ test('C11 and C13 over HTTP: a lost reply holds the money, a retry does not rese
   for (const result of callbacks) assert.deepEqual([result.status, result.json.state, result.json.confirmedMicros], [200, 'settled', '180000']);
   assert.equal((await operator.post(path, {})).json.balance.availableMicros, '320000');
   assert.equal(app.model.calls.length, 1);
-  const settled = await db.query("SELECT COUNT(*)::int AS n FROM events WHERE job_id = $1 AND type = 'operation.settled'", [jobId]);
+  const settled = await db.query("SELECT COUNT(*) AS n FROM events WHERE job_id = $1 AND type = 'operation.settled'", [jobId]);
   assert.equal(settled.rows[0].n, 1);
 });
 
@@ -344,7 +344,7 @@ test('the request log, the ledger and the adapter call log agree', async (t) => 
   const blockedIds = new Set(entries.filter((entry) => entry.decision === 'blocked').map((entry) => entry.operationId));
 
   const ledger = await db.query(
-    'SELECT state, COUNT(*)::int AS n, COALESCE(SUM(dispatch_attempts), 0)::int AS dispatches FROM operations WHERE job_id = $1 GROUP BY state',
+    'SELECT state, COUNT(*) AS n, COALESCE(SUM(dispatch_attempts), 0) AS dispatches FROM operations WHERE job_id = $1 GROUP BY state',
     [jobId],
   );
   const byState = Object.fromEntries(ledger.rows.map((row) => [row.state, row]));

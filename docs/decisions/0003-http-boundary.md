@@ -2,7 +2,7 @@
 
 ## Decision
 
-One Node HTTP process with no web framework, in front of the existing ledger. Two surfaces: an anonymous sandbox bound to a cookie session, and a workspace API with bearer tokens.
+One HTTP request handler with no web framework, in front of the existing ledger. It was written for a Node process, and since [0006](0006-sqlite-and-durable-object.md) the same handler also runs inside a Cloudflare Durable Object through a small adapter. Two surfaces: an anonymous sandbox bound to a cookie session, and a workspace API with bearer tokens.
 
 ## Rules
 
@@ -23,6 +23,6 @@ The surface is eleven routes. Routing, body limits and headers fit in one small 
 ## Known limits
 
 - Rate limiting is in memory. More than one process would need a shared store.
-- The client address comes from the socket. Behind a proxy this must be replaced by a trusted forwarded address, configured explicitly.
+- On Node the client address comes from the socket. Behind a proxy this must be replaced by a trusted forwarded address, configured explicitly with `TRUSTED_PROXY_HOPS`. On Cloudflare it comes from the `CF-Connecting-IP` header, which the platform sets (see [0006](0006-sqlite-and-durable-object.md)).
 - Tokens have no expiry and no self-service issuance yet.
 - The reconciler treats a provider with no record of a request as still unknown. Releasing such a hold needs a rule per provider about how long its records can lag.

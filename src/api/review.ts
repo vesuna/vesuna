@@ -217,7 +217,7 @@ async function attempt(
 
 /** Existing entries win, so a replayed request that sent nothing cannot overwrite the count from the first time. */
 const recordDispatches = (app: AppState, jobId: string, counts: Record<string, number>) =>
-  app.db.query("UPDATE sandbox_runs SET dispatches = $2::jsonb || COALESCE(dispatches, '{}'::jsonb) WHERE job_id = $1", [jobId, JSON.stringify(counts)]);
+  app.db.query("UPDATE sandbox_runs SET dispatches = json_patch($2, COALESCE(dispatches, '{}')) WHERE job_id = $1", [jobId, JSON.stringify(counts)]);
 
 async function enter(app: AppState, ctx: Context): Promise<Session> {
   app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
@@ -301,7 +301,7 @@ async function createReview(app: AppState, ctx: Context): Promise<Reply> {
     counts[first.result.operation.id] = first.dispatches;
 
     await app.db.query(
-      "UPDATE sandbox_runs SET job_id = $3, workspace_id = $4, response = '{}'::jsonb, dispatches = $5, meta = $6 WHERE session_hash = $1 AND idempotency_key = $2",
+      "UPDATE sandbox_runs SET job_id = $3, workspace_id = $4, response = '{}', dispatches = $5, meta = $6 WHERE session_hash = $1 AND idempotency_key = $2",
       [
         session.hash,
         key,
@@ -400,7 +400,7 @@ async function postContinuation(app: AppState, ctx: Context): Promise<Reply> {
 
   const priceRaised = run.meta.priceRaised || price === 'raised';
   if (priceRaised && !run.meta.priceRaised) {
-    await app.db.query(`UPDATE sandbox_runs SET meta = meta || '{"priceRaised": true}'::jsonb WHERE job_id = $1`, [run.jobId]);
+    await app.db.query(`UPDATE sandbox_runs SET meta = json_patch(meta, '{"priceRaised": true}') WHERE job_id = $1`, [run.jobId]);
   }
   const sent = await attempt(app, run, r, clientKey, fingerprint, priceRaised, ctx.now);
   await recordDispatches(app, run.jobId, { [sent.result.operation.id]: sent.dispatches });

@@ -8,23 +8,24 @@ An agency quotes a fixed fee for a report. Producing it takes several paid reque
 
 Local sandbox only. What exists today:
 
-- A Postgres ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
+- A SQLite ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
 - An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
 - A signed-out web page that compares separate jobs at different limits, with a printable statement and JSON and CSV downloads.
 - A second signed-out page, `/review`, that keeps one job: its third call is blocked three cents short, the operator asks for a higher limit or picks a cheaper route, a simulated owner approves or refuses, and the statement shows all of it under one job ID. Routes, models, questions and the dataset on that page are labeled fixtures.
 - Statements with provider failure text withheld and spreadsheet formulas made inert.
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
-- Automated tests against a real database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
+- Automated tests against a real SQLite database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
+- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. It has been checked in the local Workers runtime only and has never been deployed.
 
 - An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
-- A container image definition, a staging compose file and an admin command that creates a workspace and issues tokens. None of them has been run on a host.
+- A container image definition for running the Node server yourself, with the SQLite file on a volume, and an admin command that creates a workspace and issues tokens. Neither has been run on a host, and the image has not been built since the move to SQLite.
 
-What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted deployment, and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
+What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted deployment (nothing has been deployed to Cloudflare or anywhere else), and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 
-Requires Node.js 24 or newer on macOS (Apple silicon) or Linux x64. No database install is needed. The scripts start a disposable local Postgres, apply migrations, and delete it afterwards.
+Requires Node.js 24 or newer. No database install is needed: the code uses Node's built-in SQLite, and the replay keeps its database in memory.
 
 ```bash
 npm ci
@@ -42,7 +43,7 @@ These amounts are a sandbox illustration with simulated prices. They are not rea
 npm run dev
 ```
 
-It serves `http://127.0.0.1:8787` on a disposable database. Every environment variable is listed in [docs/configuration.md](docs/configuration.md). Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
+It serves `http://127.0.0.1:8787` with the database in memory, so everything is gone when the process exits. Every environment variable is listed in [docs/configuration.md](docs/configuration.md). Open that address for the comparison page and `/review` for the owner-review page. `/status` lists what this build can and cannot do, and `/proof` shows the recorded checks. Routes, request shapes and limits are in [docs/api.md](docs/api.md).
 
 ## Three kinds of result
 
@@ -51,7 +52,7 @@ They are kept apart everywhere: in the API, on statements, on `/status` and in t
 | Kind | What it is | Where it shows |
 | ---- | ---------- | -------------- |
 | Simulated | Sandbox jobs on test doubles with invented prices | Mode `sandbox`, the notice on every statement row, the sandbox pages |
-| Internal checks | This repository's own test runs on a developer machine or in CI | `/proof` and the evidence file, labeled local integration |
+| Internal checks | This repository's own test runs on a developer machine or in CI, including the local Workers runtime | `/proof` and the evidence file, labeled local integration |
 | Real usage | Jobs in mode `live` that reached a real provider | Mode `live` on statements. None exists today |
 
 There are no customers and no usage figures, and nothing in this repository reports any.
@@ -62,9 +63,17 @@ There are no customers and no usage figures, and nothing in this repository repo
 npm run check
 ```
 
-Runs lint, a scan for secrets and private paths, the type check and the full test suite on a fresh disposable database. Test names that start with a case ID such as `C07` map to the 34 acceptance cases in [evidence/cases.json](evidence/cases.json).
+Runs lint, a scan for secrets and private paths, the type check and the full test suite. Each test file opens its own in-memory SQLite database. Test names that start with a case ID such as `C07` map to the 34 acceptance cases in [evidence/cases.json](evidence/cases.json).
 
 The browser tests drive an installed Google Chrome. Without Chrome they are skipped and reported as skipped.
+
+```bash
+npm run cf:check
+```
+
+Runs the Cloudflare build in the local Workers runtime. No account is needed and nothing is deployed. It runs six engine checks inside a Durable Object (among them two workers racing for the last of a budget), then starts the real Worker and checks the sandbox over HTTP at four budgets: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left.
+
+Last local results: `npm run check` passed 150 of 150 tests with 0 skipped. `npm run cf:check` passed 6 of 6 engine checks, including 100 race trials with 0 violations, and every sandbox check. These are results on a developer machine. Nothing has run on Cloudflare's network.
 
 ## Evidence
 
@@ -76,15 +85,15 @@ Runs the suite once more and writes `artifacts/evidence/latest.json` and `latest
 
 `/proof` reads that file. It shows a pass only when the file is for the exact commit the server is running, the working tree is clean now and was clean during the run, every case has exactly one row that matches its test rows, and nothing failed or was skipped. The server checks its own commit and tree on each request, and works out the case results again from the test rows. Otherwise it says pending, stale, incomplete, failed or invalid, and lists why. The file is not committed, because committing it would change the commit it describes. CI uploads it as a build artifact.
 
-These results are local integration tests against test doubles. They are not a hosted test, a live provider test or a customer result.
+These results are local integration tests against test doubles. They are not a hosted test, a live provider test or a customer result. The evidence run has not been repeated since the move from Postgres to SQLite.
 
-To keep a database running for manual work:
+To keep data between runs for manual work, point the server at a file:
 
 ```bash
-npm run db
+DATABASE_PATH=./ledger.db npm start
 ```
 
-It prints a `DATABASE_URL` and stays up until you press Ctrl+C.
+The admin command reads the same variable. A full example is in [docs/examples/workspace-walkthrough.md](docs/examples/workspace-walkthrough.md).
 
 ## How the limit works
 
@@ -93,7 +102,7 @@ available = approved limit - confirmed charges - open reservations
 ```
 
 1. A request arrives with a client key and a quoted maximum cost. A request with no upper bound is refused.
-2. In one database transaction the job row is locked, the key is checked, and the request either reserves its full maximum or is denied. The same key with the same payload returns the stored decision. The same key with a different payload is a conflict.
+2. In one database transaction the job is read, the key is checked, and the request either reserves its full maximum or is denied. The database runs one transaction at a time, so no other request can change the balance in between. The same key with the same payload returns the stored decision. The same key with a different payload is a conflict.
 3. Right before the provider is contacted, the job and quote are checked again. Dispatch is granted at most once per operation.
 4. A confirmed bill settles the reservation once and releases the unused part. A confirmed no-charge failure releases all of it.
 5. If the reply is lost, the amount stays on hold until the provider confirms what happened. The request is not sent again automatically.
@@ -111,20 +120,21 @@ More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API]
 | Path            | Contents                                                                                |
 | --------------- | --------------------------------------------------------------------------------------- |
 | `src/core`      | Money rules, types and the statement derived from events. No database or provider code. |
-| `src/ledger`    | Postgres transactions: reserve, dispatch permit, settle, release, amend.                |
+| `src/ledger`    | SQLite schema and transactions: reserve, dispatch permit, settle, release, amend.       |
+| `src/cloudflare` | The Worker, the Durable Object that holds the service, and its storage driver.         |
 | `src/adapters`  | Provider interface, the in-process test double, the live adapter and the spend cap.     |
 | `src/config.ts` | The live provider opt-in, read from the environment.                                    |
-| `src/admin.ts`  | Operator command: migrate, create a workspace, issue a token.                           |
+| `src/admin.ts`  | Operator command for the Node server: schema version, create a workspace, issue a token. |
 | `src/fixtures`  | The market brief sandbox scenario.                                                      |
 | `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle.                     |
 | `src/cli.ts`    | The replay command.                                                                     |
-| `migrations`    | SQL schema.                                                                             |
 | `src/api`       | HTTP routes, sessions, tokens and static file serving.                                  |
 | `src/proof.ts`  | Rules that decide what the proof page may say.                                          |
 | `web`           | The sandbox, status and proof pages. Plain HTML, CSS and scripts.                       |
 | `evidence`      | The acceptance case list.                                                               |
-| `scripts`       | Disposable database, evidence run and repository scan.                                  |
-| `tests`         | Automated tests.                                                                        |
+| `scripts`       | Evidence run, repository scan, Cloudflare build and check, sandbox check.               |
+| `tests`         | Automated tests, and the engine checks that run on both database engines.               |
+| `wrangler.jsonc` | Configuration of the Cloudflare deployment.                                            |
 
 ## License
 

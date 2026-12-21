@@ -5,10 +5,12 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 ## Not built
 
 - No live call has been made. A live adapter exists and is tested against a local stand-in only. No real key has been used and no charge has been compared with an invoice. By default every provider is an in-process test double with fixed, simulated prices.
-- No hosted deployment. Nothing has run outside a developer machine. The container image has only been built in CI, where it starts and exits for lack of a database. The compose file has never been started.
+- No hosted deployment. Nothing has been deployed and nothing has run on Cloudflare's network. The Worker and the Durable Object have run only in the local Workers runtime on a developer machine. The deploy steps in [deployment.md](deployment.md) are written and have never been run.
+- The container image is one container with a SQLite file on a volume. It has only ever been built in CI, and it has not been built since the move to SQLite. The staging compose file was deleted.
+- No workspace or token can be created on Cloudflare. The admin command needs a database file and cannot reach a Durable Object's database, so a Cloudflare deployment would serve the signed-out sandbox only.
 - No customers, no pilot, no measured saving.
-- No external review score of any kind.
-- No sign-up and no login. Workspaces and tokens are created by an operator with a command on the server.
+- No external review result is claimed for this version.
+- No sign-up and no login. Workspaces and tokens are created by an operator with a command on the Node server.
 - No local-only processing. A job with a local-only policy is blocked, because no local runner exists.
 
 ## Boundary of the limit
@@ -16,6 +18,15 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - The limit covers requests routed through this service. A call made with a separate provider key is outside it.
 - A ceiling needs a bounded maximum price from the provider. A request with only an estimate is refused.
 - A blocked request has no cost. Its quoted maximum is a ceiling on one request and is never counted as money saved.
+
+## Limits of the hosted design
+
+- One Durable Object holds the whole service. That is one region and one queue of requests, and it is the capacity limit. No load has been measured. Splitting by workspace is future work.
+- Rate limits and counters are in the object's memory. They reset when the platform evicts or restarts the object.
+- Durable Object storage returns integers as JavaScript numbers. Amounts are capped at 10^15 microdollars (one billion dollars), which is inside the exact range, and a larger value is refused when it is written. The sum across all jobs that the provider spend cap reads is assumed to stay under 2^53 microdollars.
+- There are no row locks and no second connection. Every statement waits for the one before it.
+- No backup of the Durable Object's database is set up, and no restore or rollback has been rehearsed. See [rollback.md](rollback.md).
+- The evidence run (34 acceptance cases) has not been repeated since the move from Postgres to SQLite.
 
 ## Known gaps in what is built
 
@@ -27,11 +38,11 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - The live adapter discards the model's answer. It shows the cost control around a real call and nothing else.
 - The provider spend cap counts only what this database recorded. Another deployment using the same key is outside it.
 - A live job uses fixed prompts. There is no way to send your own text to the model.
-- The test doubles keep their records in memory. After a restart they have no record of earlier requests, so any outcome that was still unknown stays on hold.
+- The test doubles keep their records in memory. After a restart, or after the platform evicts the Durable Object, they have no record of earlier requests, so any outcome that was still unknown stays on hold.
 - The operation label is chosen by the caller and appears in statements as written. A caller who puts a prompt or a secret in a label will see it in the export.
 - The local-only case is shown by zero calls to the provider adapters and a visible reason. The code has no telemetry or other outbound channel, and no test watches the network to prove that.
 - A malformed request, an oversized body and a slow client are handled. A deliberate flood is not.
-- Rate limits live in memory per process and reset on restart. Behind a proxy they are correct only when `TRUSTED_PROXY_HOPS` matches the real number of proxies.
+- Rate limits live in memory and reset on restart. On Node behind a proxy they are correct only when `TRUSTED_PROXY_HOPS` matches the real number of proxies.
 - Workspace tokens do not expire.
 - The comparison page replays one scenario. The visitor chooses only the limit.
 - The owner review on `/review` is a simulation. One visitor plays the operator and the owner of a disposable job. It shows what each decision does to the ledger; it does not show two people, sign-in, or a notification reaching an owner.
@@ -40,8 +51,8 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - Cases C25 to C34 were written alongside the owner-review code, from the owner's brief for that flow. C01 to C24 came from the original acceptance list.
 - The `/review` page remembers its job per browser tab. A new tab starts without it, although the session can still reach the job.
 - A limit request that lapses unanswered is shown as lapsed on `/review` but stays `pending` in the exported statement until someone tries to decide it.
-- The page names STIX Two Text and Inter but ships no font files, so most machines show Georgia and the system sans.
-- The disposable database supports macOS on Apple silicon and Linux x64. macOS has been run by hand and Linux x64 only in CI.
+- The pages ship two font families as files, Inter and Newsreader, under their own licenses in `docs/licenses/`. No font is loaded from another site.
+- The SQLite version has been run on macOS on Apple silicon only. Linux x64 ran the Postgres version in CI, and CI has not run since the change.
 - The evidence file records pass, fail and skip per test. It does not record the trial count of the race test or a per-case log link.
 - Evidence is kept for the latest run only. There is no history of earlier runs.
 - The browser tests need an installed Google Chrome.

@@ -18,7 +18,7 @@ after(async () => {
 // Counted per session: other test files create sandbox jobs in the same database while these run.
 const runCount = async (visitor: Visitor) => {
   const session = createHash('sha256').update(visitor.cookie.split('=')[1]!).digest('hex');
-  return (await db.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session])).rows[0].n as number;
+  return (await db.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE session_hash = $1', [session])).rows[0].n as number;
 };
 
 test('C24 server side: a signed-out visitor runs $0.50, $0.53, $0.44 and $0.60 and gets four separate results', async () => {
@@ -155,7 +155,7 @@ test('a run belongs to its session: others get 404, no cookie gets 401, an expir
 
     const removed = await purgeExpiredSandbox({ db }, local.time.now);
     assert.ok(removed >= 2);
-    const left = await db.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE job_id = $1', [run.jobId]);
+    const left = await db.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE job_id = $1', [run.jobId]);
     assert.equal(left.rows[0].n, 0);
   } finally {
     await local.close();

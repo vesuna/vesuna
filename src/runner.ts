@@ -1,6 +1,6 @@
-import type pg from 'pg';
 import { type ProviderAdapter, ProviderTimeout } from './adapters/provider.ts';
 import type { Actor, Operation, OperationRequest } from './core/types.ts';
+import type { Db } from './ledger/db.ts';
 import { beginDispatch, confirmNoCharge, markUnknown, requestOperation, settle } from './ledger/ledger.ts';
 
 export type RunOutcome = 'settled' | 'denied' | 'released' | 'unknown' | 'frozen' | 'not_dispatched';
@@ -18,7 +18,7 @@ export interface RunResult {
  * A lost reply leaves the hold in place and is not retried here.
  */
 export async function runOperation(
-  db: pg.Pool,
+  db: Db,
   actor: Actor,
   jobId: string,
   request: OperationRequest,
@@ -59,7 +59,7 @@ export async function runOperation(
 
 /** Resolves an unknown outcome from the provider's own record. It never sends the request again. */
 export async function reconcile(
-  db: pg.Pool,
+  db: Db,
   actor: Actor,
   operation: Operation,
   adapter: ProviderAdapter,

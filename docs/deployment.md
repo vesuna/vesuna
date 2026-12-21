@@ -1,71 +1,142 @@
 # Deployment
 
-**Nothing has been deployed.** This page describes how a staging server is meant to be run. The container image builds in CI and starts far enough to refuse a missing database; it has never served a request, and the compose file has never been started. Treat the first run as a test of this page.
+**Nothing has been deployed.** The hosted deployment is meant to run on Cloudflare. The steps on this page are written and have never been run against a Cloudflare account. The Worker has only run in the local Workers runtime on a developer machine. Treat the first deploy as a test of this page.
 
 ## Shape
 
-One Node process and one Postgres database, behind a reverse proxy that terminates TLS.
+One Worker in front of one Durable Object.
 
 ```
-internet ──> TLS proxy ──> app container :8787 ──> Postgres
+internet ──> Cloudflare ──> Worker ──> Durable Object "main" (request handler + SQLite database)
+                              │
+                              └── asset store (pages, scripts, images, the evidence file)
 ```
 
-The process serves the pages and the API, applies migrations at start, and runs the reconciler and the sandbox cleanup every 30 seconds. It keeps rate-limit counters in memory, so run one instance.
+- The Worker (`src/cloudflare/worker.ts`) forwards every request to a single Durable Object of class `Ledger`.
+- The object owns a SQLite database and runs the same request handler as the Node server, through the adapter in `src/cloudflare/bridge.ts`. The schema in `src/ledger/schema.ts` is applied when the object starts, before it takes a request.
+- Pages and assets are uploaded with the Worker. `wrangler.jsonc` sends every request to the Worker first, so the application serves them itself and adds its security headers.
+- The object handles one event at a time, and only it can reach its database. That is what keeps two requests from spending the same balance. See [decision 0006](decisions/0006-sqlite-and-durable-object.md).
+- The reconciler and the sandbox cleanup run when a request arrives, at most once every 30 seconds. An alarm wakes the object every 15 minutes while any sandbox session is left, so expired sessions are removed even when nobody visits.
+- The sandbox cookie is always marked `Secure`. The client address used for rate limits comes from the `CF-Connecting-IP` header, which the platform sets.
 
-## Staging with the compose file
+Limits of this shape:
 
-Needs a host with Docker and a reverse proxy that forwards to `127.0.0.1:8787`.
+- One object holds the whole service. That means one region and one queue of requests, and it is the capacity limit. Splitting by workspace is future work.
+- Rate-limit counters live in the object's memory. They reset when the platform evicts or restarts the object.
+- The admin command works on a database file. It cannot reach the Durable Object's database, so a Cloudflare deployment has no way yet to create a workspace or issue a token. Until that is built, the hosted service is the signed-out sandbox only.
+
+## Prerequisites
+
+- Node.js 24 or newer and an installed Google Chrome (for the evidence run).
+- A clean checkout of the commit to deploy, with `npm ci` done. `wrangler` is a pinned development dependency, so nothing is installed globally.
+- A Cloudflare account, signed in with `npx wrangler login`. The owner chooses the account.
+- The public address. `wrangler.jsonc` names no route or custom domain. Without one, the Worker is published on the account's `workers.dev` address. Serving a domain of your own is a change to that file that has not been made.
+
+## Steps
+
+Run them in this order and stop at the first failure.
+
+1. The full local check:
 
 ```bash
-cp .env.example .env.staging
+npm run check
 ```
 
-Fill in `POSTGRES_PASSWORD`, `PUBLIC_ORIGIN` and `BUILD_ID` (the commit being deployed). Leave the live provider group empty for a sandbox-only server.
+2. The evidence run for this commit. It needs Chrome. Commit first: a run on a tree with uncommitted changes is recorded as such, and the proof page will not show a pass for it:
 
 ```bash
-BUILD_ID=$(git rev-parse --short=12 HEAD) docker compose -f compose.staging.yml --env-file .env.staging up -d --build
+npm run evidence
 ```
 
-Then check:
+3. The Cloudflare build in the local Workers runtime. No account is used and nothing is deployed:
 
 ```bash
-curl -s https://your-staging-host/status
+npm run cf:check
 ```
 
-It should return `"database":"ok"` and the build you stamped. The proxy must set `X-Forwarded-For`; with one proxy keep `TRUSTED_PROXY_HOPS=1`.
+It runs the six engine checks inside a Durable Object, then starts the real Worker and checks the sandbox over HTTP.
 
-## A workspace and a token
-
-The workspace API has no sign-up. An operator creates a workspace and issues tokens from inside the app container:
+4. Collect the files to upload:
 
 ```bash
-docker compose -f compose.staging.yml exec app node src/admin.ts workspace-create --id acme --name "Acme" --owner alice --operator bob
+npm run cf:build
 ```
+
+It copies `web/` and, when one exists, `artifacts/evidence/latest.json` into `dist/cloudflare/assets`, and prints the build id. The id is the 12-character commit, or the commit followed by `-modified` when the tree has uncommitted changes. Do not deploy a `-modified` build.
+
+5. Deploy, passing the printed id and the public address:
 
 ```bash
-docker compose -f compose.staging.yml exec app node src/admin.ts token-issue --workspace acme --actor bob
+npx wrangler deploy --var BUILD_ID:<printed id> --var PUBLIC_ORIGIN:https://<domain>
 ```
 
-The token is printed once. Only its hash is stored.
+6. Check the hosted sandbox, signed out:
 
-## Production settings
+```bash
+node scripts/sandbox-check.ts https://<domain>
+```
 
-A production server needs everything staging needs, plus decisions that have not been made:
+It reads `/status`, opens a session, and runs the four sandbox budgets. The expected answers are: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, and $0.60 completed with $0.07 left. It then sends one idempotency key twice at once and expects one job, and checks that a visitor without the session is refused the statement. Every run creates sandbox jobs in the ledger it is pointed at.
 
-| Item | State |
-| ---- | ----- |
-| Hosting provider and region | Not chosen |
-| Managed Postgres with backups and point-in-time recovery | Not chosen |
-| TLS certificate and domain | No domain registered |
-| Secret store for `ANTHROPIC_API_KEY` and the database password | Depends on hosting |
-| Log collection and alerting | Not set up. The process writes one JSON line per request to standard output |
-| Shared rate limits | Not built. One instance only |
-| Backup and restore rehearsal | Not done. See [rollback.md](rollback.md) |
+Then open `https://<domain>/status` in a browser and confirm the build id is the one you deployed.
+
+## What has been observed
+
+Local results only, on a developer machine:
+
+- `npm run check`: 150 of 150 tests passed, 0 skipped, on Node's built-in SQLite.
+- `npm run cf:check`: 6 of 6 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every sandbox check passed over HTTP against the locally served Worker.
+
+Not observed: steps 5 and 6. No deploy has been made, nothing has run on Cloudflare's network, and `scripts/sandbox-check.ts` has not been pointed at a hosted address. The evidence run has not been repeated since the move to SQLite.
 
 ## Proof page on a hosted server
 
-`/proof` shows a pass only when the evidence file matches the running build. The image does not contain an evidence file, so a hosted server reports the checks as pending until the evidence for its commit is mounted and `EVIDENCE_PATH` points at it. With a stamped `BUILD_ID` the server cannot check a working tree, so it compares the build name only.
+`/proof` shows a pass only when the evidence file matches the running build. `npm run cf:build` uploads the latest evidence file with the assets, and the Worker compares the commit recorded in it with `BUILD_ID`. If the file is for another commit the page says stale. If no file was uploaded it says pending. A Worker has no Git checkout, so it compares the build name only and cannot check a working tree.
+
+The evidence file itself is still a local integration result. Serving it from a hosted address does not make it a hosted test.
+
+## Live provider on Cloudflare
+
+Off unless the whole opt-in is set. A partial opt-in makes the Durable Object refuse every request, which is the intended failure. The variables, and how the key would be stored as a secret, are in [configuration.md](configuration.md). Live mode has never been enabled anywhere. Read [live-provider.md](live-provider.md) first.
+
+## Optional: one container on Node
+
+The same code runs as a single Node process with the ledger in one SQLite file. This is for running the service yourself. It is not the intended hosted deployment.
+
+- `DATABASE_PATH` names the file. The server refuses to start without it. The schema is applied at start.
+- Put the file on a volume, so it outlives the container. Back up that volume: it is the whole ledger.
+- Run one instance. One process owns the file, and rate-limit counters are in its memory.
+- Put a reverse proxy that terminates TLS in front, and set `PUBLIC_ORIGIN`, `SECURE_COOKIES=1` and `TRUSTED_PROXY_HOPS` as described in [configuration.md](configuration.md).
+
+The `Dockerfile` builds an image that sets `DATABASE_PATH` to a file on a volume and stamps `BUILD_ID` from a build argument. The image has only ever been built in CI, and it has not been built since the move to SQLite. `compose.staging.yml` was deleted, because there is no separate database container any more.
+
+The workspace API has no sign-up. On Node, an operator creates a workspace and issues tokens with the admin command, run where `DATABASE_PATH` points at the same file the server uses:
+
+```bash
+node src/admin.ts workspace-create --id acme --name "Acme" --owner alice --operator bob
+```
+
+```bash
+node src/admin.ts token-issue --workspace acme --actor bob
+```
+
+The token is printed once. Only its hash is stored. A full local run of these commands is in [examples/workspace-walkthrough.md](examples/workspace-walkthrough.md).
+
+## Decisions not made
+
+| Item | State |
+| ---- | ----- |
+| Cloudflare account and plan | Not chosen by the owner |
+| Domain | No domain registered. No route in `wrangler.jsonc` |
+| Secret for `ANTHROPIC_API_KEY` | Would be a Worker secret. Never set |
+| Backups of the Durable Object's database | Not set up. See [rollback.md](rollback.md) |
+| Log collection and alerting | Not set up. The handler writes one JSON line per request, and `wrangler.jsonc` turns on the platform's log collection. Nobody has looked at those logs, because nothing is deployed |
+| Shared rate limits | Not built. Counters are in the object's memory |
+| Workspaces and tokens on Cloudflare | Not built. The admin command needs a database file |
+| Rollback rehearsal | Not done. See [rollback.md](rollback.md) |
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request: dependency audit, lint, repository scan, type check, the replay at two limits, the full suite with evidence, and a build of the container image without pushing it. Its first run, on the commit that added the license, passed on Linux. There is no deploy workflow: deploying needs a host, and none is chosen.
+`.github/workflows/ci.yml` runs on every push and pull request. Its first run, on the commit that added the license, passed on Linux. That run was on the Postgres version.
+
+The workflow on this branch runs the dependency audit, lint, the repository scan, the type check, the replay at two limits, the full suite with evidence and `npm run cf:check`. A second job builds the container image without pushing it. This version of the workflow has not run in CI yet. There is no deploy workflow.

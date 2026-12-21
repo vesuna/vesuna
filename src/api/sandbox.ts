@@ -149,15 +149,14 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
 }
 
 /**
- * Claims an idempotency key for a new sandbox job. The session row is locked while the quota is counted and the key
- * is claimed, so parallel requests cannot all see the same count. False means the key was already taken.
+ * Claims an idempotency key for a new sandbox job. The quota is counted and the key is claimed in one transaction,
+ * and transactions run one at a time, so parallel requests cannot all see the same count. False means the key was already taken.
  */
 export async function claimRun(app: AppState, session: Session, key: string, fingerprint: string, now: Date, kind = 'replay'): Promise<boolean> {
   return tx(app.db, async (client) => {
-    await client.query('SELECT 1 FROM sandbox_sessions WHERE session_hash = $1 FOR UPDATE', [session.hash]);
     const taken = await client.query('SELECT 1 FROM sandbox_runs WHERE session_hash = $1 AND idempotency_key = $2', [session.hash, key]);
     if (taken.rowCount) return false;
-    const used = await client.query('SELECT COUNT(*)::int AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
+    const used = await client.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
     if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
       throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
     }

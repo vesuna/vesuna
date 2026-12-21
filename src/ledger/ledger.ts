@@ -1,15 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type pg from 'pg';
 import { conflict, forbidden, invalid, notFound } from '../core/errors.ts';
 import { assertAmount, assertCurrency, CURRENCY } from '../core/money.ts';
 import { foldEvents, type Statement } from '../core/statement.ts';
 import type { Actor, Amendment, Job, JobMode, LedgerEvent, Operation, OperationRequest, Role } from '../core/types.ts';
-import { tx } from './db.ts';
+import { type Db, type Queryable, tx } from './db.ts';
 
-type Db = pg.Pool;
-type Client = pg.PoolClient;
-
-const HOLDING = ['reserved', 'dispatching', 'unknown'];
+type Client = Queryable;
 
 /** Data class of a job whose material may only be processed by a local runner. No hosted provider is allowed. */
 export const LOCAL_ONLY = 'local_only';
@@ -108,18 +104,19 @@ async function roleOf(client: Client | Db, actor: Actor): Promise<Role | null> {
 }
 
 /**
- * Takes the job row lock that serializes every balance decision for the job.
+ * Reads the job inside the caller's transaction. The database runs one transaction at a time, so no other
+ * decision can change the job or its balance until this one commits.
  * A job in another workspace looks exactly like a missing one, so no metadata crosses tenants.
  */
 async function lockJob(client: Client, actor: Actor, jobId: string): Promise<Job> {
   if (!(await roleOf(client, actor))) throw notFound('job_not_found');
-  const result = await client.query('SELECT * FROM jobs WHERE id = $1 AND workspace_id = $2 FOR UPDATE', [jobId, actor.workspaceId]);
+  const result = await client.query('SELECT * FROM jobs WHERE id = $1 AND workspace_id = $2', [jobId, actor.workspaceId]);
   if (!result.rows[0]) throw notFound('job_not_found');
   return toJob(result.rows[0]);
 }
 
 async function lockOperation(client: Client, job: Job, operationId: string): Promise<Operation> {
-  const result = await client.query('SELECT * FROM operations WHERE id = $1 AND job_id = $2 FOR UPDATE', [operationId, job.id]);
+  const result = await client.query('SELECT * FROM operations WHERE id = $1 AND job_id = $2', [operationId, job.id]);
   if (!result.rows[0]) throw notFound('operation_not_found');
   return toOperation(result.rows[0]);
 }
@@ -133,9 +130,9 @@ async function jobIdOfOperation(db: Db, actor: Actor, operationId: string): Prom
 async function balance(client: Client, job: Job): Promise<{ confirmed: bigint; held: bigint; available: bigint }> {
   const result = await client.query(
     `SELECT COALESCE(SUM(confirmed_micros) FILTER (WHERE state = 'settled'), 0) AS confirmed,
-            COALESCE(SUM(reserved_micros) FILTER (WHERE state = ANY($2)), 0) AS held
+            COALESCE(SUM(reserved_micros) FILTER (WHERE state IN ('reserved', 'dispatching', 'unknown')), 0) AS held
        FROM operations WHERE job_id = $1`,
-    [job.id, HOLDING],
+    [job.id],
   );
   const confirmed = BigInt(result.rows[0].confirmed);
   const held = BigInt(result.rows[0].held);
@@ -652,7 +649,7 @@ export async function decideAmendment(
   return tx(db, async (client) => {
     const job = await lockJob(client, actor, lookup.rows[0].job_id);
     if ((await roleOf(client, actor)) !== 'owner') throw forbidden('owner_required');
-    const row = await client.query('SELECT * FROM amendments WHERE id = $1 FOR UPDATE', [amendmentId]);
+    const row = await client.query('SELECT * FROM amendments WHERE id = $1', [amendmentId]);
     const amendment = toAmendment(row.rows[0]);
     if (amendment.state !== 'pending') return { amendment, job, applied: false };
 
@@ -744,8 +741,8 @@ export async function listAwaitingOutcome(
 ): Promise<AwaitingOutcome[]> {
   const result = await db.query(
     `SELECT id, job_id, workspace_id, provider, state, updated_at FROM operations
-      WHERE (state = 'unknown' OR (state IN ('dispatching', 'reserved') AND updated_at < $1)) AND ($3::text IS NULL OR workspace_id = $3)
-        AND ($4::timestamptz IS NULL OR (updated_at, id) > ($4, $5))
+      WHERE (state = 'unknown' OR (state IN ('dispatching', 'reserved') AND updated_at < $1)) AND ($3 IS NULL OR workspace_id = $3)
+        AND ($4 IS NULL OR (updated_at, id) > ($4, $5))
       ORDER BY updated_at, id LIMIT $2`,
     [staleBefore, limit, workspaceId, after?.updatedAt ?? null, after?.operationId ?? null],
   );

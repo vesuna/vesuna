@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type pg from 'pg';
+import CASE_LIST from '../../evidence/cases.json' with { type: 'json' };
+import MANIFEST from '../../release-manifest.json' with { type: 'json' };
 import type { Registry } from '../adapters/registry.ts';
 import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
+import type { Db } from '../ledger/db.ts';
 import { type CaseDefinition, evaluateProof } from '../proof.ts';
 import { type Context, clientAddress, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
 import { reviewRoutes } from './review.ts';
 import { sandboxRoutes } from './sandbox.ts';
-import { staticRoutes, wantsHtml } from './static.ts';
+import { type Files, staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
 
 export interface Limits {
@@ -41,7 +42,7 @@ export interface RequestLogEntry {
 }
 
 export interface AppOptions {
-  db: pg.Pool;
+  db: Db;
   registry: Registry;
   build: string;
   schemaVersion: number;
@@ -49,9 +50,11 @@ export interface AppOptions {
   log?: (entry: RequestLogEntry) => void;
   secureCookies?: boolean;
   allowedOrigins?: string[];
-  /** File written by the evidence run. Without it the proof route reports that checks are pending. */
-  evidencePath?: string;
-  /** Build of the tree as it is right now. Pages are read from disk per request, so the proof must not use a startup value. */
+  /** Pages and assets. */
+  files: Files;
+  /** Text of the file written by the evidence run, or null when there is none. Without it the proof route reports that checks are pending. */
+  readEvidence?: () => Promise<string | null>;
+  /** Build of the tree as it is right now. Pages are read per request, so the proof must not use a startup value. */
   currentBuild?: () => string;
   /** Public address of this deployment, scheme and host only. Link previews need absolute addresses; without it the pages use paths. */
   publicOrigin?: string;
@@ -65,13 +68,12 @@ export interface AppState extends Omit<AppOptions, 'limits' | 'clock' | 'log'> {
   limiter: RateLimiter;
 }
 
-const CASES: CaseDefinition[] = JSON.parse(readFileSync(new URL('../../evidence/cases.json', import.meta.url), 'utf8'));
-const MANIFEST = JSON.parse(readFileSync(new URL('../../release-manifest.json', import.meta.url), 'utf8'));
+const CASES = CASE_LIST as CaseDefinition[];
 
 const COMMON_LIMITATIONS = [
   'The limit covers requests routed through this service. Calls made with a separate provider key are outside it.',
   'Local-only processing is not available. Jobs under a local-only policy are blocked.',
-  'Rate limits are per process and reset on restart.',
+  'Rate limits are kept in memory and reset when the service restarts.',
 ];
 
 /** What the status route says about providers. It follows the registry, so it cannot claim more than is switched on. */
@@ -134,20 +136,12 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     };
   };
 
-  // Read on every request, so a new evidence run shows up without a restart and a deleted file stops showing.
   const proof = async (): Promise<Reply> => {
-    let raw: string | null = null;
-    if (app.evidencePath && existsSync(app.evidencePath)) {
-      try {
-        raw = readFileSync(app.evidencePath, 'utf8');
-      } catch {
-        raw = '';
-      }
-    }
+    const raw = (await app.readEvidence?.()) ?? null;
     return { status: 200, json: evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES), headers: { 'cache-control': 'no-store' } };
   };
 
-  const pages = staticRoutes(app.publicOrigin);
+  const pages = staticRoutes(app.files, app.publicOrigin);
   const routes: Route[] = [
     ...pages.routes,
     ...sandboxRoutes(app),

@@ -35,6 +35,9 @@ jobs:
       # No step here has a provider key, and none may. Live code paths run against a stand-in on loopback.
       - name: Full suite with evidence
         run: npm run evidence
+      # Local Workers runtime only. No account, no deployment.
+      - name: Cloudflare build in the local runtime
+        run: npm run cf:check
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -51,8 +54,9 @@ jobs:
       # Builds the image to prove the Dockerfile works. Nothing is pushed or deployed from CI.
       - name: Build the container image
         run: docker build --build-arg BUILD_ID=${GITHUB_SHA::12} -t vesuna:ci .
-      - name: The image starts and refuses to run without a database
+      - name: The image starts and answers a signed-out sandbox check
         run: |
-          set +e
-          docker run --rm vesuna:ci
-          test $? -eq 2
+          docker run -d --name vesuna -p 127.0.0.1:8787:8787 vesuna:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/status -H 'accept: application/json' >/dev/null && break; sleep 1; done
+          docker run --rm --network host -v "$PWD/scripts:/scripts:ro" node:26-bookworm-slim node /scripts/sandbox-check.ts http://127.0.0.1:8787
+          docker logs vesuna | tail -5

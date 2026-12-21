@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type pg from 'pg';
 import type { ProviderDouble } from '../src/adapters/double.ts';
 import { type Registry, sandboxRegistry } from '../src/adapters/registry.ts';
 import { type AppOptions, createApp, type RequestLogEntry } from '../src/api/app.ts';
 import { issueToken } from '../src/api/auth.ts';
+import { webFiles } from '../src/api/node-files.ts';
+import type { Db } from '../src/ledger/db.ts';
 import { createWorkspace } from '../src/ledger/ledger.ts';
 import { NOW } from './helpers.ts';
 
@@ -20,12 +21,12 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(db: pg.Pool, overrides: Partial<AppOptions> = {}): Promise<TestApp> {
+export async function startApp(db: Db, overrides: Partial<AppOptions> = {}): Promise<TestApp> {
   const registry = sandboxRegistry();
   const log: RequestLogEntry[] = [];
   const time = { now: NOW };
   const server: Server = createServer(
-    createApp({ db, registry, build: 'test-build', schemaVersion: 2, clock: () => time.now, log: (entry) => log.push(entry), ...overrides }),
+    createApp({ db, registry, files: webFiles, build: 'test-build', schemaVersion: 1, clock: () => time.now, log: (entry) => log.push(entry), ...overrides }),
   );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
@@ -138,7 +139,7 @@ export class Client {
   }
 }
 
-export async function team(db: pg.Pool, app: TestApp): Promise<{ workspaceId: string; owner: Client; operator: Client }> {
+export async function team(db: Db, app: TestApp): Promise<{ workspaceId: string; owner: Client; operator: Client }> {
   const workspaceId = `http-${randomUUID()}`;
   await createWorkspace(
     db,

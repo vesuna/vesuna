@@ -2,7 +2,7 @@
 
 Local sandbox. Every provider behind this API is an in-process test double with simulated prices. Nothing here contacts an external service or charges anyone.
 
-Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and uses a disposable database that is deleted on exit.
+Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and keeps its database in memory, so everything is gone when the process exits. The same routes are served by the Cloudflare Worker, which has only run in the local Workers runtime (`npm run cf:check`).
 
 ## Conventions
 
@@ -172,6 +172,7 @@ The request log records the route template, status, duration and identifiers. It
 
 ## Limits of this stage
 
-- Rate limits are held in memory per process and reset on restart. Behind a proxy they need `TRUSTED_PROXY_HOPS`.
+- Rate limits are held in memory and reset on restart. On Node behind a proxy they need `TRUSTED_PROXY_HOPS`. On Cloudflare they are keyed on the `CF-Connecting-IP` header and reset whenever the platform evicts or restarts the Durable Object.
+- All requests go through one queue: the database runs one statement or one transaction at a time. On Cloudflare that queue is a single Durable Object in one region.
 - Job creation is not idempotent. A retried `POST /v1/jobs` creates a second job.
 - A sandbox run that fails midway frees its key, and the retry starts a new job.

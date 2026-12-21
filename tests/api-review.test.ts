@@ -282,7 +282,7 @@ test('C32 route choice: no eligible route when none fits, and a higher limit nev
 
 /** Requests the ledger recorded for a provider on this job, refused or not. */
 async function modelCallsTo(provider: string, jobId: string): Promise<number> {
-  return (await db.query('SELECT COUNT(*)::int AS n FROM operations WHERE job_id = $1 AND provider = $2', [jobId, provider])).rows[0].n;
+  return (await db.query('SELECT COUNT(*) AS n FROM operations WHERE job_id = $1 AND provider = $2', [jobId, provider])).rows[0].n;
 }
 
 test('C33 the operator can stop the job: it is canceled, nothing more can be sent, and the statement says why', async () => {
@@ -312,7 +312,7 @@ test('C26 asking twice is one request, and starting twice with one key is one jo
   for (const ask of asks) assert.ok(ask.status === 201 || ask.status === 200, `status ${ask.status}`);
   const now = await v.get(base(started));
   assert.equal(now.json.requests.length, 1);
-  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM amendments WHERE job_id = $1', [started.json.jobId])).rows[0].n, 1);
+  assert.equal((await db.query('SELECT COUNT(*) AS n FROM amendments WHERE job_id = $1', [started.json.jobId])).rows[0].n, 1);
   // While the owner has not answered, the operator cannot send anything.
   const early = await v.post(`${base(started)}/continuations`, { routeId: 'standard' }, key());
   assert.deepEqual([early.status, early.json.error.code], [409, 'owner_review_pending']);
@@ -333,7 +333,7 @@ test('C30 role isolation: the visitor never holds a token or picks a role, and n
   // No token exists for the disposable workspace, and no member other than the two fixed roles.
   const workspace = (await db.query('SELECT workspace_id FROM jobs WHERE id = $1', [jobId])).rows[0].workspace_id;
   assert.match(workspace, /^sandbox-/);
-  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM api_tokens WHERE workspace_id = $1', [workspace])).rows[0].n, 0);
+  assert.equal((await db.query('SELECT COUNT(*) AS n FROM api_tokens WHERE workspace_id = $1', [workspace])).rows[0].n, 0);
   assert.equal(JSON.stringify(started.json).includes('token'), false);
 
   // A role or an actor in the body is an unknown field, not an instruction.

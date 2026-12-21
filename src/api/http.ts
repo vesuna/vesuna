@@ -113,7 +113,7 @@ export function format(url: URL): 'json' | 'csv' {
   return value;
 }
 
-/** Fixed-window counter held in memory. It resets on restart and is per process, which is enough for one deployable app. */
+/** Fixed-window counter held in memory. It resets on restart and belongs to one running instance, which is enough for one deployable app. */
 export class RateLimiter {
   private readonly windows = new Map<string, { count: number; resetAt: number }>();
 

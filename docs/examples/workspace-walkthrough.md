@@ -2,13 +2,13 @@
 
 A sandbox job from an empty database to a statement, with the commands an operator would type. It uses test doubles with simulated prices. Nothing here reaches a real provider.
 
-Start a disposable database in one terminal. It prints a `DATABASE_URL`:
+The walkthrough runs on the Node server with the ledger in one SQLite file. The admin command and the server must use the same file, so set `DATABASE_PATH` to the same path in every terminal you use. The file is created on first use:
 
 ```bash
-npm run db
+export DATABASE_PATH="${TMPDIR:-/tmp}/vesuna-walkthrough.db"
 ```
 
-In a second terminal, export that `DATABASE_URL`, then create a workspace and two tokens:
+Create a workspace and two tokens:
 
 ```bash
 node src/admin.ts workspace-create --id acme --name "Acme" --owner alice --operator bob
@@ -22,11 +22,17 @@ OPERATOR=$(node src/admin.ts token-issue --workspace acme --actor bob)
 OWNER=$(node src/admin.ts token-issue --workspace acme --actor alice)
 ```
 
-Start the server against the same database:
+In a second terminal, set the same `DATABASE_PATH` and start the server:
+
+```bash
+export DATABASE_PATH="${TMPDIR:-/tmp}/vesuna-walkthrough.db"
+```
 
 ```bash
 npm start
 ```
+
+It prints the address it listens on, `http://127.0.0.1:8787` unless `PORT` is set. Go back to the first terminal for the rest.
 
 Create a job with a $0.50 limit. Amounts are integer microdollars as strings:
 
@@ -67,5 +73,11 @@ curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer 
 ```bash
 curl -s "localhost:8787/v1/jobs/JOB/statement?format=csv" -H "authorization: Bearer $OPERATOR"
 ```
+
+The statement has four operation rows, one limit request row and a total row: confirmed $0.53, nothing on hold, $0.02 released, $0.00 available.
+
+When you are done, stop the server with Ctrl+C and delete the file. SQLite may leave two files next to it, with `-wal` and `-shm` added to the name. Delete those too.
+
+These commands were run as written on a developer machine against a temporary file, and gave the answers described here. That is a local result. The admin command cannot reach a Cloudflare deployment's database, so this walkthrough is for the Node server only.
 
 The same sequence is checked by `tests/three-cent-approval.test.ts`: dispatch counts 1, 1, 0, 1 and a confirmed total of $0.53. A live job follows the same steps with the policy `live-model-brief`, the provider `anthropic` and the tool `budget-brief`, on a server where the live provider is enabled. See [../live-provider.md](../live-provider.md) first.

@@ -34,7 +34,7 @@ const evidence: EvidenceFile = {
   commit,
   dirty,
   generatedAt: new Date().toISOString(),
-  level: 'Local integration: disposable Postgres, in-process test doubles, installed Chrome. No hosted test, no live provider.',
+  level: 'Local integration: in-memory SQLite database, in-process test doubles, installed Chrome. No hosted test, no live provider.',
   command: 'npm run evidence',
   runtime: `Node ${process.version}, ${process.platform} ${process.arch}`,
   tests,

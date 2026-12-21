@@ -1,8 +1,8 @@
-import type pg from 'pg';
+import type { Db } from '../ledger/db.ts';
 import type { DispatchRequest, ProviderAdapter, ProviderOutcome, Quote } from './provider.ts';
 
 /** Confirmed charges plus open holds for one provider, across every job on this database. */
-export async function providerExposureMicros(db: pg.Pool, provider: string): Promise<bigint> {
+export async function providerExposureMicros(db: Db, provider: string): Promise<bigint> {
   const result = await db.query(
     `SELECT COALESCE(SUM(CASE WHEN state = 'settled' THEN confirmed_micros
                                WHEN state IN ('reserved', 'dispatching', 'unknown') THEN reserved_micros
@@ -18,7 +18,7 @@ export async function providerExposureMicros(db: pg.Pool, provider: string): Pro
  * The check runs after the operation's own hold is written, so concurrent requests each see the other's hold
  * and the total can stop early but never go over.
  */
-export function withSpendCap(adapter: ProviderAdapter, db: pg.Pool, capMicros: bigint): ProviderAdapter {
+export function withSpendCap(adapter: ProviderAdapter, db: Db, capMicros: bigint): ProviderAdapter {
   return {
     name: adapter.name,
     quote: (tool: string, now: Date): Promise<Quote | null> => adapter.quote(tool, now),

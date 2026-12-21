@@ -4,8 +4,28 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ## Unreleased
 
+### Changed
+
+- The database is now SQLite everywhere. Postgres is gone. The hosted deployment is meant to be a Cloudflare Worker in front of one Durable Object, which owns the database and runs the same request handler. Locally, in the tests and for self-hosting, the same code uses Node's built-in SQLite. Nothing has been deployed.
+- The ledger no longer takes row locks. The database runs one statement or one transaction at a time on an engine with a single writer, which gives every balance decision the same guarantee. The reasoning is in decision 0006.
+- The server reads `DATABASE_PATH` (a file, or `:memory:`) in place of `DATABASE_URL`. `npm run dev`, `npm run preview` and `npm run replay` keep their database in memory.
+- The four SQL files in `migrations/` became one schema, version 1, in `src/ledger/schema.ts`.
+- The container image is one container with the SQLite file on a volume. It has not been built since this change.
+- Amounts are refused when written if they are above 10^15 microdollars, because Durable Object storage returns integers as JavaScript numbers.
+
+### Removed
+
+- `npm run db` and `scripts/with-db.ts`. No database server has to be started any more.
+- The staging compose file.
+- The npm packages `pg`, `@types/pg` and `embedded-postgres`. `wrangler` was added as a pinned development dependency.
+
 ### Added
 
+- Six engine checks that run the same way on both database engines: a failed transaction leaves nothing behind, two workers racing for the last of a budget, an append-only journal, a deleted session takes its runs with it, a typed duplicate key, and exact storage of the largest amount, a date and a list.
+- `npm run cf:check`: runs those checks inside a Durable Object in the local Workers runtime, then starts the real Worker and checks the sandbox over HTTP. `npm run cf:build` collects the files a deploy uploads and prints the build id.
+- `scripts/sandbox-check.ts`: a signed-out check of any running sandbox, local or hosted, at the four example budgets.
+- Local results for this change: `npm run check` passed 150 of 150 tests with 0 skipped, and `npm run cf:check` passed 6 of 6 engine checks, including 100 race trials with 0 violations, and every sandbox check. The evidence run has not been repeated yet, and nothing has run on Cloudflare's network.
+- Documents for the Cloudflare deployment, its configuration and its rollback. The deploy steps are written and have never been run.
 - The MIT license, chosen by the owner.
 - First CI run on Linux: every step passed, including the container image build.
 - CI actions updated to their current major versions.

@@ -1,12 +1,14 @@
 # Configuration
 
-Everything is set through environment variables read once at start. There is no configuration file and no remote settings service. A value that fails validation stops the server with a message that names the variable and never prints its value.
+Everything is set through environment variables read once at start. There is no remote settings service. A value that fails validation stops the server with a message that names the variable and never prints its value.
 
-## Server
+The service runs in two places, and they take different settings. The Node server (local development, tests, optional self-hosting) reads the process environment. The Cloudflare Worker reads the variables and secrets of its deployment. The live provider group is the same in both.
+
+## Node server
 
 | Variable | Required | Default | Meaning |
 | -------- | -------- | ------- | ------- |
-| `DATABASE_URL` | yes | none | Postgres connection string. Migrations in `migrations/` are applied at start. |
+| `DATABASE_PATH` | yes | none | Path of the SQLite file that holds the ledger, or `:memory:` for a database that lives only as long as the process. The schema in `src/ledger/schema.ts` is applied at start. `npm run dev` and `npm run preview` set `:memory:`. The admin command reads the same variable. |
 | `PORT` | no | `8787` | Listening port. |
 | `HOST` | no | `127.0.0.1` | Listening address. Loopback unless set. The container image sets `0.0.0.0`. |
 | `PUBLIC_ORIGIN` | for a hosted server | none | Public address, scheme and host only, such as `https://example.com`. Makes link-preview addresses absolute and restricts state-changing sandbox calls to that origin. |
@@ -34,9 +36,38 @@ All of these are empty by default, and then every provider is an in-process test
 
 There are no default prices on purpose. A built-in price would go stale silently, and a stale price makes every ceiling wrong.
 
-## Staging compose file
+`.env.example` lists the Node variables. Copy it, fill it in and keep the copy out of Git.
 
-`compose.staging.yml` also reads `POSTGRES_PASSWORD`, which sets the password of its own Postgres container. Copy `.env.example`, fill it in and keep the copy out of Git.
+## Cloudflare
+
+The Worker has no listening port, no database path and no proxy setting. The database belongs to the Durable Object, the sandbox cookie is always marked `Secure`, and the client address comes from the `CF-Connecting-IP` header, which the platform sets. `DATABASE_PATH`, `PORT`, `HOST`, `SECURE_COOKIES`, `TRUSTED_PROXY_HOPS` and `EVIDENCE_PATH` are not read there.
+
+| Variable | Required | Default | Meaning |
+| -------- | -------- | ------- | ------- |
+| `BUILD_ID` | yes, at deploy | `unstamped` | The id printed by `npm run cf:build`. Shown on pages, statements and `/status`, and compared with the evidence file by `/proof`. |
+| `PUBLIC_ORIGIN` | yes, at deploy | none | Same meaning as on Node. |
+
+Both are passed on the deploy command, on every deploy, as shown in [deployment.md](deployment.md):
+
+```bash
+npx wrangler deploy --var BUILD_ID:<printed id> --var PUBLIC_ORIGIN:https://<domain>
+```
+
+The bindings (the Durable Object `LEDGER` and the asset store `ASSETS`) are fixed in `wrangler.jsonc` and are not settings.
+
+### Live provider on Cloudflare
+
+**Live mode has never been enabled, on Cloudflare or anywhere else.** No secret has been set and no deploy has been made. This is how it would be done.
+
+The Worker reads the same live provider group as the Node server. The key is a secret, stored with:
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY
+```
+
+The command asks for the value, so the key never appears in a file or in shell history. The other variables of the group are not secret. They would be passed as `--var NAME:value` on the deploy command, next to `BUILD_ID` and `PUBLIC_ORIGIN`.
+
+A partial group makes the Durable Object refuse every request, the sandbox included. That is the intended failure: a half-configured deployment must not serve anything. Follow "Before the first paid call" in [live-provider.md](live-provider.md) before setting any of it.
 
 ## What is not configurable
 

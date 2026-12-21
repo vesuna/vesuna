@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type pg from 'pg';
 import type { LiveConfig } from '../config.ts';
 import { sandboxDoubles } from '../fixtures/market-brief.ts';
+import type { Db } from '../ledger/db.ts';
 import { AnthropicAdapter } from './anthropic.ts';
 import { LIVE_TOOLS } from './live-tools.ts';
 import type { ProviderAdapter } from './provider.ts';
@@ -32,7 +32,7 @@ export function sandboxRegistry(): Registry {
 }
 
 /** Adds the live provider to a registry. The client is passed in by tests that point it at a local stand-in. */
-export function registerLiveProvider(registry: Registry, db: pg.Pool, live: LiveConfig, client?: Anthropic): Registry {
+export function registerLiveProvider(registry: Registry, db: Db, live: LiveConfig, client?: Anthropic): Registry {
   const adapter = new AnthropicAdapter({
     name: LIVE_PROVIDER_NAME,
     // The address is fixed here so an environment variable cannot send the key somewhere else. Retries are off

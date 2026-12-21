@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { LedgerError } from './core/errors.ts';
 import { formatUsd, parseUsd } from './core/money.ts';
 import { MARKET_BRIEF, type Replay, replayMarketBrief } from './fixtures/market-brief.ts';
-import { connect, migrate, schemaVersion } from './ledger/db.ts';
+import { connect } from './ledger/node-db.ts';
 
 const USAGE = `Usage: npm run replay -- --cap <usd> [--json]
 
@@ -91,11 +91,6 @@ async function main(): Promise<number> {
     console.error(USAGE);
     return 2;
   }
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    console.error('DATABASE_URL is not set. Use "npm run replay", which starts a disposable local database first.');
-    return 2;
-  }
 
   let capMicros: bigint;
   try {
@@ -106,12 +101,11 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const db = connect(databaseUrl);
+  // The replay is self-contained: it runs on a database that exists only for this command.
+  const { db, schemaVersion: schema } = connect(':memory:');
   try {
-    await migrate(db);
     const replay = await replayMarketBrief(db, capMicros);
     const build = buildId();
-    const schema = await schemaVersion(db);
     console.log(values.json ? toJson({ build, schemaVersion: schema, limitMicros: capMicros, ...replay }) : render(replay, capMicros, build, schema));
     return 0;
   } finally {

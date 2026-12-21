@@ -3,9 +3,10 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { registerLiveProvider, sandboxRegistry } from '../adapters/registry.ts';
 import { ConfigError, readLiveConfig } from '../config.ts';
-import { connect, migrate } from '../ledger/db.ts';
+import { connect } from '../ledger/node-db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
+import { evidenceFile, webFiles } from './node-files.ts';
 import { purgeExpiredSandbox } from './sandbox.ts';
 
 /** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
@@ -24,14 +25,13 @@ function buildId(): string {
   }
 }
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set. Use "npm run dev", which starts a disposable local database first.');
+const databasePath = process.env.DATABASE_PATH;
+if (!databasePath) {
+  console.error('DATABASE_PATH is not set. Use "npm run dev", which keeps a throwaway database in memory, or point it at a file.');
   process.exit(2);
 }
 
-const db = connect(databaseUrl);
-const schemaVersion = await migrate(db);
+const { db, schemaVersion } = connect(databasePath);
 const registry = sandboxRegistry();
 try {
   const live = readLiveConfig(process.env);
@@ -73,7 +73,8 @@ const server = createServer(
     // With a public address configured, state-changing sandbox calls are accepted from that origin only.
     allowedOrigins: process.env.PUBLIC_ORIGIN ? [process.env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
     trustedProxyHops,
-    evidencePath: process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url)),
+    files: webFiles,
+    readEvidence: evidenceFile(process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url))),
     log: (entry) => console.log(JSON.stringify(entry)),
   }),
 );

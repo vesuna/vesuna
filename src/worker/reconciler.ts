@@ -1,5 +1,5 @@
-import type pg from 'pg';
 import type { Registry } from '../adapters/registry.ts';
+import type { Db } from '../ledger/db.ts';
 import { type AwaitingCursor, getOperation, listAwaitingOutcome, markUnknown, releaseUndispatched, systemActor } from '../ledger/ledger.ts';
 import { reconcile } from '../runner.ts';
 
@@ -16,7 +16,7 @@ export interface ReconcileReport {
  * The one hold it frees on its own is a stale reservation that was never dispatched.
  */
 export async function reconcileOnce(
-  db: pg.Pool,
+  db: Db,
   registry: Registry,
   options: { now?: Date; staleAfterMs?: number; workspaceId?: string; pageSize?: number } = {},
 ): Promise<ReconcileReport> {

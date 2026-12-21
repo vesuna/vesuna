@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { evidenceFile } from '../src/api/node-files.ts';
 import { type CaseDefinition, caseIds, type EvidenceFile, evaluateProof, foldCases } from '../src/proof.ts';
 import { openDb } from './helpers.ts';
 import { startApp } from './http-helpers.ts';
@@ -240,7 +241,7 @@ after(async () => {
 
 test('C23 over HTTP: /api/proof follows the evidence file for the served build and never upgrades it', async () => {
   const evidencePath = join(directory, 'latest.json');
-  const app = await startApp(db, { build: BUILD, evidencePath });
+  const app = await startApp(db, { build: BUILD, readEvidence: evidenceFile(evidencePath) });
   const read = async () =>
     (await (await fetch(`${app.url}/api/proof`)).json()) as { status: string; message: string; evidence: { totals: { cases: number } } | null };
   try {

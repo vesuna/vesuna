@@ -1,0 +1,62 @@
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Runs the Cloudflare build in the local Workers runtime. Nothing is deployed and no account is needed.
+//   1. The engine checks, inside a Durable Object, on the storage driver the deployment uses.
+//   2. The service itself, checked signed out over HTTP with the four sandbox budgets.
+const root = fileURLToPath(new URL('../', import.meta.url));
+const wrangler = join(root, 'node_modules/.bin/wrangler');
+const state = mkdtempSync(join(tmpdir(), 'vesuna-workers-'));
+
+async function serve(args: string[], port: number): Promise<ChildProcess> {
+  const child = spawn(wrangler, ['dev', ...args, '--port', String(port), '--ip', '127.0.0.1', '--persist-to', join(state, String(port))], {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' },
+  });
+  let output = '';
+  child.stdout?.on('data', (chunk) => (output += chunk));
+  child.stderr?.on('data', (chunk) => (output += chunk));
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`The local runtime stopped early.\n${output}`);
+    if (output.includes('Ready on')) return child;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  child.kill();
+  throw new Error(`The local runtime did not start within 60 s.\n${output}`);
+}
+
+let failed = false;
+const running: ChildProcess[] = [];
+try {
+  const engine = await serve(['-c', 'tests/cloudflare/wrangler.jsonc'], 8795);
+  running.push(engine);
+  const checks: { name: string; ok: boolean; detail: string }[] = await (await fetch('http://127.0.0.1:8795/')).json();
+  console.log('Engine checks inside a Durable Object:');
+  for (const check of checks) {
+    console.log(`${check.ok ? 'ok  ' : 'FAIL'} ${check.name}${check.detail ? ` (${check.detail})` : ''}`);
+    if (!check.ok) failed = true;
+  }
+  if (checks.length !== 6) {
+    console.error(`Expected 6 engine checks, got ${checks.length}.`);
+    failed = true;
+  }
+  engine.kill();
+
+  const build = execFileSync(process.execPath, ['scripts/cloudflare-build.ts'], { cwd: root }).toString().trim();
+  running.push(await serve(['--var', `BUILD_ID:${build}`], 8794));
+  console.log(`\nSandbox served by the Worker, build ${build}:`);
+  try {
+    execFileSync(process.execPath, ['scripts/sandbox-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
+  } catch {
+    failed = true;
+  }
+} finally {
+  for (const child of running) child.kill();
+  rmSync(state, { recursive: true, force: true });
+}
+process.exitCode = failed ? 1 : 0;

@@ -1,5 +1,7 @@
 # 0001: Runtime and local database
 
+**Status: the storage part is superseded by [0006](0006-sqlite-and-durable-object.md).** The service no longer uses Postgres, and the `embedded-postgres` package was removed. The runtime part (TypeScript run directly on Node.js) still holds. The text below is kept as the record of what was decided at the time.
+
 ## Decision
 
 TypeScript on Node.js, run directly with Node's built-in type stripping. Postgres for storage. For local work and tests, a disposable Postgres started from the `embedded-postgres` npm package.

@@ -178,7 +178,7 @@ test('C10 the same completion delivered twice leaves exactly one charge', async 
   const statement = await getStatement(db, w.operator, w.job.id);
   assert.equal(statement.confirmedMicros, 180_000n);
   assert.equal(statement.releasedMicros, 20_000n);
-  const settledEvents = await db.query("SELECT COUNT(*)::int AS n FROM events WHERE job_id = $1 AND type = 'operation.settled'", [w.job.id]);
+  const settledEvents = await db.query("SELECT COUNT(*) AS n FROM events WHERE job_id = $1 AND type = 'operation.settled'", [w.job.id]);
   assert.equal(settledEvents.rows[0].n, 1);
 });
 
@@ -268,5 +268,5 @@ test('events cannot be rewritten or deleted', async () => {
   const w = await world(db, 500_000n);
   await assert.rejects(db.query("UPDATE events SET type = 'edited' WHERE job_id = $1", [w.job.id]), /append-only/);
   await assert.rejects(db.query('DELETE FROM events WHERE job_id = $1', [w.job.id]), /append-only/);
-  await assert.rejects(db.query('TRUNCATE events'), /append-only/);
+  await assert.rejects(db.query('DELETE FROM events'), /append-only/);
 });

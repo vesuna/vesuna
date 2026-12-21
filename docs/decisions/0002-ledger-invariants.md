@@ -4,6 +4,8 @@
 
 Every balance decision for a job is made inside a transaction that first locks the job row. Operation rows hold current state. An append-only `events` table holds the history, and the statement is rebuilt from that history.
 
+**Update:** this record was written for Postgres. Since [0006](0006-sqlite-and-durable-object.md) the database runs one transaction at a time and there is no row lock. Where the text below says a transaction locks the job row, read: the transaction runs alone, so nothing else can change the job or its balance until it commits. The rules themselves are unchanged.
+
 ## Rules
 
 - `available = limit - confirmed - held`. Operations in `reserved`, `dispatching` or `unknown` state hold their full reserved amount.
@@ -19,10 +21,10 @@ Every balance decision for a job is made inside a transaction that first locks t
 
 ## Why events and rows both
 
-Rows make the locking decision cheap and simple. Events give an ordered record that cannot be edited: a trigger rejects updates, deletes and truncation. A test compares the totals from both, so a drift between them fails the suite.
+Rows make the locking decision cheap and simple. Events give an ordered record that cannot be edited: triggers reject updates and deletes. A test compares the totals from both, so a drift between them fails the suite.
 
 ## Known limits
 
 - Zero is a valid limit. Such a job blocks every request.
-- Amounts are capped at one billion dollars to keep sums far inside the 64-bit column range.
+- Amounts are capped at one billion dollars (10^15 microdollars). That is inside the range a JavaScript number holds exactly, which matters because Durable Object storage returns integers as numbers. A larger value is refused when it is written.
 - The amount of margin shown is the agreed fee minus reconciled model and tool costs. It stays unavailable while the fee is unknown, a charge is pending or an incident is open. It is not net profit.
