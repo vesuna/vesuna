@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   // The public address. BUILD_ID is passed at deploy time. No live provider variable is set here: sandbox only.
-  "routes": [{ "pattern": "vesuna.app", "custom_domain": true }],
+  "routes": [{ "pattern": "vesuna.app", "custom_domain": true }, { "pattern": "www.vesuna.app", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
   "vars": { "PUBLIC_ORIGIN": "https://vesuna.app" },

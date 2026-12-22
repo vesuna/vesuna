@@ -32,8 +32,8 @@ Needs the owner's approval for each item marked (owner).
 - [x] First Cloudflare deploy made on 2026-12-22, sandbox only, no live provider variable and no secret
 - [x] Hosted sandbox check: `node scripts/sandbox-check.ts https://vesuna.app` passed once on 2026-12-22 against build `e171b78926a8`
 - [x] `BUILD_ID` and `PUBLIC_ORIGIN` set on the deploy, and `/status` on the host shows the deployed build
-- [ ] `www.vesuna.app` answers or redirects. It returned an error on 2026-12-22
-- [ ] `HEAD` requests answered. The host returned 405 to `HEAD /` on 2026-12-22
+- [x] `www.vesuna.app` redirects to the public address
+- [x] `HEAD` answered for pages and the status, and refused where a `GET` would open a session
 - [ ] The `Secure` cookie and the client address from `CF-Connecting-IP` observed on the host
 - [ ] Rate limits moved out of the Durable Object's memory, or the reset on eviction accepted in writing
 - [ ] The single Durable Object (one region, one queue of requests) accepted in writing as the capacity limit, or the ledger split by workspace

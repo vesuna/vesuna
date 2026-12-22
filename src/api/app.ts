@@ -166,7 +166,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         'x-request-id': requestId,
         ...reply.headers,
       });
-      res.end(body);
+      res.end(req.method === 'HEAD' ? undefined : body);
       log({ requestId, method: req.method ?? '', route: template, status: reply.status, durationMs: Math.round(performance.now() - started), ...notes });
     };
 
@@ -179,7 +179,9 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
       }
       const onPath = routes.filter((r) => r.pattern.test(url.pathname));
       if (onPath.length === 0) throw new HttpError(404, 'not_found', 'No such route.');
-      const matched = onPath.find((r) => r.method === req.method);
+      // HEAD is answered for pages and the status only. Some GET routes here create a session, and a probe must not.
+      const probe = req.method === 'HEAD';
+      const matched = onPath.find((r) => (probe ? r.method === 'GET' && (pages.routes.includes(r) || r.template === '/status') : r.method === req.method));
       if (!matched) throw new HttpError(405, 'method_not_allowed', 'Method not allowed.', { allow: onPath.map((r) => r.method).join(', ') });
       template = matched.template;
       const params = { ...matched.pattern.exec(url.pathname)!.groups };

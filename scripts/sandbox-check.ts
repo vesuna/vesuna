@@ -21,6 +21,8 @@ expect('mode', statusBody.mode, 'sandbox');
 expect('database', statusBody.database, 'ok');
 console.log(`     build ${statusBody.build}, schema version ${statusBody.schemaVersion}`);
 
+expect('page answers HEAD', (await fetch(`${base}/`, { method: 'HEAD' })).status, 200);
+
 const opened = await fetch(`${base}/api/sandbox/session`);
 const cookie = (opened.headers.getSetCookie()[0] ?? '').split(';')[0] ?? '';
 const { csrfToken } = await opened.json();

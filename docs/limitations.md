@@ -5,7 +5,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 ## Not built
 
 - No live call has been made. A live adapter exists and is tested against a local stand-in only. No real key has been used and no charge has been compared with an invoice. By default every provider is an in-process test double with fixed, simulated prices.
-- The hosted deployment is new and thinly tested. The Worker and the Durable Object were deployed to Cloudflare once, on 2026-12-22, as a signed-out sandbox at `https://vesuna.app`. One hosted check passed (`scripts/sandbox-check.ts`: status, a session, the four sandbox budgets, one job for one key sent twice, a stranger refused the statement). Nothing else has been observed on the host: no browser test, no load, no eviction, no rollback. `www.vesuna.app` returned an error and `HEAD /` returned 405 on that day.
+- The hosted deployment is new and thinly tested. The Worker and the Durable Object were deployed to Cloudflare once, on 2026-12-22, as a signed-out sandbox at `https://vesuna.app`. One hosted check passed (`scripts/sandbox-check.ts`: status, a session, the four sandbox budgets, one job for one key sent twice, a stranger refused the statement). Nothing else has been observed on the host: no browser test, no load, no eviction, no rollback.
 - The container image is one container with a SQLite file on a volume. It has only ever been built in CI, and it has not been built since the move to SQLite. The staging compose file was deleted.
 - No workspace or token can be created on Cloudflare. The admin command needs a database file and cannot reach a Durable Object's database, so a Cloudflare deployment would serve the signed-out sandbox only.
 - No customers, no pilot, no measured saving.

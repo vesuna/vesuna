@@ -104,6 +104,11 @@ export class Ledger extends DurableObject<Env> {
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
+    // The www name only forwards to the public address. It never reaches the ledger.
+    const url = new URL(request.url);
+    if (env.PUBLIC_ORIGIN && url.hostname === `www.${new URL(env.PUBLIC_ORIGIN).hostname}`) {
+      return Promise.resolve(Response.redirect(`${env.PUBLIC_ORIGIN.replace(/\/$/, '')}${url.pathname}${url.search}`, 301));
+    }
     return env.LEDGER.getByName('main').fetch(request);
   },
 };

@@ -258,6 +258,15 @@ test('status, proof and error responses are honest and carry security headers', 
   assert.equal((await fetch(`${app.url}/nope`)).status, 404);
   const wrongMethod = await fetch(`${app.url}/status`, { method: 'DELETE' });
   assert.deepEqual([wrongMethod.status, wrongMethod.headers.get('allow')], [405, 'GET']);
+
+  // A link checker's HEAD gets the page's headers and no body, and never opens a session.
+  const head = await fetch(`${app.url}/`, { method: 'HEAD' });
+  assert.deepEqual([head.status, head.headers.get('content-type'), await head.text()], [200, 'text/html; charset=utf-8', '']);
+  assert.match(head.headers.get('content-security-policy')!, /default-src 'none'/);
+  assert.equal((await fetch(`${app.url}/status`, { method: 'HEAD' })).status, 200);
+  const before = await db.query('SELECT count(*) AS n FROM sandbox_sessions');
+  assert.equal((await fetch(`${app.url}/api/sandbox/session`, { method: 'HEAD' })).status, 405);
+  assert.deepEqual((await db.query('SELECT count(*) AS n FROM sandbox_sessions')).rows, before.rows);
 });
 
 test('twenty parallel runs cannot exceed a session quota of five', async () => {
