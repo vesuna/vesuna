@@ -18,7 +18,7 @@ This returns the Worker's code to a previous version. With no argument it picks 
 - The older version comes back with the `BUILD_ID` it was deployed with, so `/status` and statements name the older build again.
 - A version that changed the Durable Object classes in `wrangler.jsonc` may not be reachable by a rollback. No such change exists yet: the file declares one class, once.
 
-This has not been rehearsed. No version has ever been deployed, so the command has never been run for this project.
+This has not been rehearsed. One version has been deployed and the command has never been run for this project.
 
 ### On Node
 

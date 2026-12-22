@@ -21,7 +21,7 @@ evidence run ──> artifacts/evidence/latest.json ──> /api/proof ──> /
 | Pages and assets | The Workers asset store. Every request reaches the Worker first, so the application adds its security headers | Read from `web/` per request |
 | Housekeeping | On a request, at most every 30 seconds, plus an alarm every 15 minutes while a sandbox session is left | A timer every 30 seconds |
 | Client address | The `CF-Connecting-IP` header, set by the platform | The socket, or `X-Forwarded-For` with `TRUSTED_PROXY_HOPS` |
-| State | Never deployed. Checked in the local Workers runtime only | Run locally |
+| State | Deployed once as a signed-out sandbox at `https://vesuna.app`. One hosted sandbox check passed on 2026-12-22 | Run locally |
 
 Why this shape was chosen is in [decision 0006](decisions/0006-sqlite-and-durable-object.md).
 

@@ -28,10 +28,12 @@ Needs the owner's approval for each item marked (owner).
 - [x] Repository pushed to GitHub and CI has passed there on Linux
 - [x] Repository made public (owner)
 - [x] Hosting chosen by the owner: Cloudflare, one Worker in front of one Durable Object
-- [ ] Cloudflare account and public address chosen (owner)
-- [ ] First Cloudflare deploy made, following `docs/deployment.md`. Those steps have never been run
-- [ ] Hosted sandbox check: `node scripts/sandbox-check.ts https://<domain>` passes against the deployed address
-- [ ] `BUILD_ID` and `PUBLIC_ORIGIN` set on the deploy, and `/status` on the host shows the deployed build
+- [x] Cloudflare account and public address chosen (owner): `vesuna.app`
+- [x] First Cloudflare deploy made on 2026-12-22, sandbox only, no live provider variable and no secret
+- [x] Hosted sandbox check: `node scripts/sandbox-check.ts https://vesuna.app` passed once on 2026-12-22 against build `e171b78926a8`
+- [x] `BUILD_ID` and `PUBLIC_ORIGIN` set on the deploy, and `/status` on the host shows the deployed build
+- [ ] `www.vesuna.app` answers or redirects. It returned an error on 2026-12-22
+- [ ] `HEAD` requests answered. The host returned 405 to `HEAD /` on 2026-12-22
 - [ ] The `Secure` cookie and the client address from `CF-Connecting-IP` observed on the host
 - [ ] Rate limits moved out of the Durable Object's memory, or the reset on eviction accepted in writing
 - [ ] The single Durable Object (one region, one queue of requests) accepted in writing as the capacity limit, or the ledger split by workspace

@@ -64,4 +64,4 @@ Design reasoning is in [decisions](decisions). The threat model lists each contr
 
 ## Known weak points
 
-Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that nothing has run on a host, the history was written by one author and pushed by a bot in one day, rate limits are kept in memory, the whole hosted service would sit in one Durable Object, and live charges are computed rather than read from an invoice.
+Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that the hosted service is a signed-out sandbox that has passed one hosted check and nothing more, the history was written by one author and pushed by a bot in one day, rate limits are kept in memory, the whole hosted service sits in one Durable Object, and live charges are computed rather than read from an invoice.

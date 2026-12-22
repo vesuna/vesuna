@@ -21,7 +21,7 @@ Local sandbox only. What exists today:
 - An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
 - A container image definition for running the Node server yourself, with the SQLite file on a volume, and an admin command that creates a workspace and issues tokens. Neither has been run on a host, and the image has not been built since the move to SQLite.
 
-What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted deployment (nothing has been deployed to Cloudflare or anywhere else), and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
+What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted service with accounts (the address `https://vesuna.app` serves the signed-out sandbox only, with simulated prices), and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 

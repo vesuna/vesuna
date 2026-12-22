@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing has been deployed.** The hosted deployment is meant to run on Cloudflare. The steps on this page are written and have never been run against a Cloudflare account. The Worker has only run in the local Workers runtime on a developer machine. Treat the first deploy as a test of this page.
+**Deployed once, on 2026-12-22, as a signed-out sandbox at `https://vesuna.app`.** The steps on this page were followed for that deploy. It is the only one so far, so treat the page as lightly tested. If the hostname already has a DNS record, the custom domain is refused until that record is deleted.
 
 ## Shape
 
@@ -87,7 +87,7 @@ Local results only, on a developer machine:
 - `npm run check`: 150 of 150 tests passed, 0 skipped, on Node's built-in SQLite.
 - `npm run cf:check`: 6 of 6 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every sandbox check passed over HTTP against the locally served Worker.
 
-Not observed: steps 5 and 6. No deploy has been made, nothing has run on Cloudflare's network, and `scripts/sandbox-check.ts` has not been pointed at a hosted address. The evidence run has not been repeated since the move to SQLite.
+Observed once on 2026-12-22: steps 5 and 6. The deploy attached `vesuna.app`, `/status` reported sandbox mode with build `e171b78926a8`, and `scripts/sandbox-check.ts` passed against the hosted address. That is one hosted test. It says nothing about load, eviction or rollback.
 
 ## Proof page on a hosted server
 
