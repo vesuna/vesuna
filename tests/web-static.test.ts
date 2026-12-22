@@ -33,7 +33,9 @@ test('pages are served with a policy that allows only their own files', async ()
       path === '/developers'
         ? html.replace('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
         : html;
-    assert.doesNotMatch(markup, /https?:\/\//, 'no page references another origin');
+    const sourceLink = '<a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub ↗</a>';
+    assert.ok(markup.includes(sourceLink));
+    assert.doesNotMatch(markup.replace(sourceLink, ''), /https?:\/\//, 'only the repository link may point off site');
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|style="/, 'no inline script, handler or style');
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
   }

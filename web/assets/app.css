@@ -1322,20 +1322,42 @@ h3 {
   margin-top: 0.45rem;
   font-size: 0.875rem;
 }
-.build {
+.rules > :last-child {
   border-right: 1px dashed #eedac23b;
+}
+.footer-links h2 {
+  margin: 0 0 0.6rem;
+  font: 550 0.73rem / 1.5 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--action);
+}
+.build {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.65rem;
-  font-size: 0.875rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  max-width: 1160px;
+  width: calc(100% - 2 * var(--gutter));
+  margin: auto;
+  border-top: 1px solid #eedac23b;
+  padding-block: 1rem;
+  font-size: 0.83rem;
+  color: #ccc3b9;
+}
+.build a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
   color: var(--heading);
 }
-.build > span {
-  font:
-    0.76rem / 1.6 ui-monospace,
-    monospace;
-  color: #b6aca1;
+.build a:hover {
+  color: var(--action);
+}
+.build [data-build] {
+  font-family: ui-monospace, monospace;
   overflow-wrap: anywhere;
 }
 .engraving {
@@ -1978,8 +2000,9 @@ h4 {
   .footer-brand p {
     font-size: 0.8rem;
   }
-  .build > span {
-    font-size: 0.69rem;
+  .build {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 @media (max-width: 360px) {
