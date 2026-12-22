@@ -16,6 +16,10 @@ const ASSETS: Record<string, string> = {
   'newsreader.woff2': 'font/woff2',
   'newsreader-italic.woff2': 'font/woff2',
   'inter.woff2': 'font/woff2',
+  'guide.css': 'text/css; charset=utf-8',
+  'guide.js': 'text/javascript; charset=utf-8',
+  'developers.js': 'text/javascript; charset=utf-8',
+  'report.vtt': 'text/vtt; charset=utf-8',
   'app.css': 'text/css; charset=utf-8',
   'motion.js': 'text/javascript; charset=utf-8',
   'shared.js': 'text/javascript; charset=utf-8',
@@ -36,8 +40,8 @@ async function file(files: Files, name: string, contentType: string): Promise<Re
 }
 
 // Safari probes the first two bytes before it decides whether it can play the clip.
-async function veil(files: Files, range?: string): Promise<Reply> {
-  const clip = await files.read('assets/veil.mp4');
+async function video(files: Files, name: 'veil' | 'report', range?: string): Promise<Reply> {
+  const clip = await files.read(`assets/${name}.mp4`);
   const size = clip.length;
   const headers = { 'accept-ranges': 'bytes', 'cache-control': 'no-cache' };
   const match = /^bytes=(\d+)-(\d*)$/.exec(range ?? '');
@@ -77,7 +81,9 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     route('GET', '/', () => page(files, 'index.html', origin)),
     route('GET', '/review', () => page(files, 'review.html', origin)),
     route('GET', '/proof', () => page(files, 'proof.html', origin)),
-    route('GET', '/assets/veil\\.mp4', ({ req }) => veil(files, req.headers.range)),
+    route('GET', '/assets/veil\\.mp4', ({ req }) => video(files, 'veil', req.headers.range)),
+    route('GET', '/assets/report\\.mp4', ({ req }) => video(files, 'report', req.headers.range)),
+    route('GET', '/developers', () => page(files, 'developers.html', origin)),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
   return { routes, status: () => page(files, 'status.html', origin) };

@@ -1,0 +1,94 @@
+(() => {
+  async function runReport(limitMicros) {
+    const session = await fetch('/api/sandbox/session');
+    if (!session.ok) throw new Error('Session unavailable');
+    const { csrfToken } = await session.json();
+    const response = await fetch('/api/sandbox/jobs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken,
+        'Idempotency-Key': crypto.randomUUID(),
+      },
+      body: JSON.stringify({ scenarioId: 'market-brief', limitMicros }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
+
+  const { usd, setBuild, getJson, el } = window.JobBudget;
+  const button = document.getElementById('api-run');
+  const state = document.getElementById('api-state');
+  const summary = document.getElementById('api-summary');
+  const data = document.getElementById('result-data');
+  const example = document.getElementById('client-code');
+  const pick = () => document.querySelector('input[name=budget]:checked').value;
+  const choices = document.querySelector('.api-input fieldset');
+  function reset() {
+    example.textContent = `${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
+    data.hidden = true;
+    state.textContent = `Expected at ${usd(pick())}`;
+    summary.textContent =
+      pick() === '500000'
+        ? 'Two steps cost $0.43. The last step needs $0.10, so it stays blocked.'
+        : 'All three steps fit. The final request leaves $0.00 available.';
+  }
+  choices.addEventListener('change', reset);
+  reset();
+  button.disabled = false;
+  button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    choices.disabled = button.disabled = true;
+    state.textContent = 'Running a new sandbox job…';
+    summary.textContent = '';
+    data.hidden = true;
+    try {
+      const job = await runReport(pick());
+      setBuild(job.build);
+      const last = job.operations.at(-1);
+      state.textContent = `Sandbox response · ${job.decision.status}`;
+      summary.textContent =
+        usd(job.totals.confirmedMicros) +
+        ' spent. ' +
+        usd(job.totals.availableMicros) +
+        ' left. Final step sent ' +
+        last.dispatches +
+        (last.dispatches === 1 ? ' time.' : ' times.');
+      data.textContent = JSON.stringify({ jobId: job.jobId, decision: job.decision, totals: job.totals, operations: job.operations }, null, 2);
+      data.hidden = false;
+    } catch (error) {
+      state.textContent = 'No result available';
+      summary.textContent =
+        error.message === 'HTTP 429'
+          ? 'Sandbox limit reached. Wait before starting another job.'
+          : 'Could not confirm the result. Check your connection. Another click starts a separate sandbox job.';
+    } finally {
+      choices.disabled = button.disabled = false;
+    }
+  });
+  for (const block of document.querySelectorAll('pre code')) {
+    const copy = el('button', { class: 'copy', type: 'button', text: 'Copy code' });
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(block.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(block);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        copy.textContent = 'Selected for manual copy';
+      }
+      setTimeout(() => {
+        copy.textContent = 'Copy code';
+      }, 2200);
+    });
+    block.parentElement.before(copy);
+  }
+  getJson('/api/proof').then(
+    (answer) => {
+      if (answer.ok) setBuild(answer.body.build);
+    },
+    () => {},
+  );
+})();

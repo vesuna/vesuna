@@ -91,7 +91,10 @@ for (const size of WIDTHS) {
 
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('h1').innerText(), 'Give AI autonomy. Keep the authority.');
-    assert.equal(await page.locator('.intro .lede').innerText(), 'Your agent can spend. It can’t raise its own limit.');
+    assert.equal(
+      await page.locator('.intro .lede').innerText(),
+      'Set one budget for each AI task. If a model call or paid lookup costs more than what’s left, Vesuna blocks it before it runs.',
+    );
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
     assert.deepEqual(await page.locator('#result meter').evaluateAll((meters: HTMLMeterElement[]) => meters.map(({ value, max }) => [value, max])), [
       [200000, 250000],
@@ -181,7 +184,7 @@ for (const size of WIDTHS) {
 
     assert.equal(new Set(jobs).size, 4);
     assert.doesNotMatch(await page.locator('main').innerText(), /\[object|\b(null|undefined|NaN)\b/, 'no empty value leaks into the page as text');
-    assert.equal(await page.locator('#sandbox-note').innerText(), 'Sandbox · Simulated prices · No external charges');
+    assert.equal(await page.locator('#sandbox-note').innerText(), 'Sandbox · Simulated prices · No key or payment required');
     assert.match(await page.locator('#paper .paper-mode').innerText(), /^Sandbox\./);
 
     const layout = await page.evaluate(() => {
@@ -213,15 +216,15 @@ for (const size of WIDTHS) {
 test('the headline button names the $0.50 example only while the amount is the example amount', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
-  assert.ok(await page.getByRole('button', { name: 'Test the $0.50 limit' }).isVisible());
+  assert.ok(await page.getByRole('button', { name: 'Try the $0.50 demo' }).isVisible());
   await page.getByLabel('Budget (USD)').fill('0.61');
-  assert.equal(await page.locator('#run').innerText(), 'Test this limit');
+  assert.equal(await page.locator('#run').innerText(), 'Run the demo');
   await page.locator('#run').click();
   await page.getByRole('heading', { name: 'Run 1 result' }).waitFor();
-  assert.equal(await page.locator('#run').innerText(), 'Test this limit');
+  assert.equal(await page.locator('#run').innerText(), 'Run the demo');
   assert.equal((await shown(page)).figures[3], '$0.08');
   await page.getByLabel('Budget (USD)').fill('0.5');
-  assert.equal(await page.locator('#run').innerText(), 'Test the $0.50 limit');
+  assert.equal(await page.locator('#run').innerText(), 'Try the $0.50 demo');
   await context.close();
 });
 
@@ -432,12 +435,12 @@ test('background motion can be paused and the engraving releases its canvas on r
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open();
   try {
-    if (await page.locator('video').evaluate((video: HTMLVideoElement) => video.canPlayType('video/mp4') !== '')) {
-      await page.waitForFunction(() => document.querySelector('video')!.currentTime > 0);
+    if (await page.locator('.landscape video').evaluate((video: HTMLVideoElement) => video.canPlayType('video/mp4') !== '')) {
+      await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.currentTime > 0);
       await page.getByRole('button', { name: 'Pause background motion' }).click();
-      assert.ok(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused));
+      assert.ok(await page.locator('.landscape video').evaluate((video: HTMLVideoElement) => video.paused));
       await page.getByRole('button', { name: 'Play background motion' }).click();
-      await page.waitForFunction(() => !document.querySelector('video')!.paused);
+      await page.waitForFunction(() => !document.querySelector<HTMLVideoElement>('.landscape video')!.paused);
     }
     await page.locator('.engraving').scrollIntoViewIfNeeded();
     await page.locator('.engraving canvas').waitFor();
@@ -454,7 +457,7 @@ test('background motion can be paused and the engraving releases its canvas on r
 test('reduced motion shows the final state with no animation, and print shows only the labeled statement', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open({ reducedMotion: 'reduce' });
-  assert.equal(await page.locator('video').getAttribute('src'), null);
+  assert.equal(await page.locator('.landscape video').getAttribute('src'), null);
   assert.ok(await page.locator('.motion-control').isHidden());
   const still = await page.evaluate(() => ({
     h1: getComputedStyle(document.querySelector('h1')!).animationName,
@@ -517,3 +520,61 @@ test('the status and proof pages render what their routes report, at phone width
     await context.close();
   }
 });
+
+test('the report walkthrough explains the shared budget and pauses the film when dismissed', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { context, page, errors } = await open({ width: 390, height: 844, reducedMotion: 'reduce' });
+  try {
+    assert.equal(await page.locator('#faq details').count(), 11);
+    const picks = page.locator('.step-picks button');
+    for (const [index, price] of ['$0.18 spent', '$0.25 spent', 'Blocked'].entries()) {
+      await picks.nth(index).click();
+      assert.equal(await picks.nth(index).getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#sent').innerText(), price);
+    }
+    await page.locator('#watch').click();
+    const film = page.locator('#film video');
+    await film.waitFor();
+    if (await film.evaluate((v: HTMLVideoElement) => !!v.canPlayType('video/mp4'))) {
+      await page.waitForFunction(
+        () => {
+          const v = document.querySelector<HTMLVideoElement>('#film video')!;
+          return v.currentTime > 0 && (v.textTracks[0]?.cues?.length ?? 0) > 0;
+        },
+        undefined,
+        { timeout: 8000 },
+      );
+    }
+    await page.keyboard.press('Escape');
+    await page.locator('#film').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#film video')!.paused);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+for (const width of [320, 721, 1440])
+  test(`developer guide at ${width}px compares real sandbox responses`, async (t) => {
+    if (!browser) return t.skip(unavailable);
+    const { context, page, errors, requests } = await open({ width, path: '/developers' });
+    try {
+      for (const [value, sends, available] of [
+        ['500000', 0, '70000'],
+        ['530000', 1, '0'],
+      ] as const) {
+        await page.locator(`input[value="${value}"]`).check();
+        await page.locator('#api-run').click();
+        await page.locator('#result-data').waitFor({ timeout: 5000 });
+        const job = JSON.parse(await page.locator('#result-data').innerText());
+        assert.equal(job.operations.at(-1).dispatches, sends);
+        assert.equal(job.totals.availableMicros, available);
+        assert.ok((await page.locator('#client-code').textContent())?.includes(`runReport('${value}')`));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      assert.ok(requests.every((url) => url.startsWith(app.url)));
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  });

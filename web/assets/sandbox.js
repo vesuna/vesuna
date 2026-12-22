@@ -63,7 +63,7 @@
   }
 
   // The headline example is the default amount. Any other amount gets a label that promises nothing about it.
-  const runLabel = () => (toMicros(input.value) === '500000' ? 'Test the $0.50 limit' : 'Test this limit');
+  const runLabel = () => (toMicros(input.value) === '500000' ? 'Try the $0.50 demo' : 'Run the demo');
 
   function setBusy(busy) {
     state.busy = busy;
@@ -137,14 +137,16 @@
     });
   }
 
+  const stepNames = { 'Model step': 'AI summary', 'Additional request': 'Follow-up analysis' };
+  const displayName = (label) => stepNames[label] ?? label;
   function renderPlanned() {
-    frameTitle.textContent = 'Market brief';
+    frameTitle.textContent = 'Client report';
     const rows = state.scenario.steps.map((step, index) => {
       const summary = el(
         'summary',
         { class: 'plan-step' },
         el('span', { class: 'step-index', text: String(index + 1).padStart(2, '0') }),
-        el('span', { class: 'step-name' }, el('strong', { text: step.label }), el('span', { class: 'where', text: step.provider })),
+        el('span', { class: 'step-name' }, el('strong', { text: displayName(step.label) }), el('span', { class: 'where', text: step.provider })),
         el('meter', { 'aria-hidden': 'true', min: 0 }),
         el('span', { class: 'step-quote' }),
         el('span', { class: 'request-state', text: 'Planned' }),
@@ -194,12 +196,12 @@
       return {
         title: 'Request blocked',
         explain: `This step needs up to ${usd(d.neededMicros)}. You have ${usd(d.availableMicros)} left.`,
-        gap: `Short by ${usd(d.shortfallMicros)}. ${d.label} was not sent.`,
+        gap: `Short by ${usd(d.shortfallMicros)}. ${displayName(d.label)} was not sent.`,
       };
     }
     return {
       title: d.status === 'blocked' ? 'Request blocked' : 'Job stopped early',
-      explain: d.label ? `${d.label} did not complete.` : 'The job did not complete.',
+      explain: d.label ? `${displayName(d.label)} did not complete.` : 'The job did not complete.',
       gap: d.reason ? `Reason recorded by the server: ${d.reason}.` : '',
     };
   }
@@ -240,15 +242,22 @@
     return el(
       'li',
       { class: `request${op.state === 'denied' ? ' blocked' : ''}${op.state === 'denied' && fresh ? ' fresh' : ''}` },
-      el('div', { class: 'request-top' }, el('strong', { text: op.label }), el('span', { class: 'request-state', text: STATE_TEXT[op.state] ?? op.state })),
+      el(
+        'div',
+        { class: 'request-top' },
+        el('strong', { text: displayName(op.label) }),
+        el('span', { class: 'request-state', text: STATE_TEXT[op.state] ?? op.state }),
+      ),
       el('p', { class: 'where', text: parts.join(' · ') }),
       el(
         'details',
         null,
-        el('summary', { text: `Details for ${op.label}` }),
+        el('summary', { text: `Details for ${displayName(op.label)}` }),
         el(
           'dl',
           null,
+          el('dt', { text: 'API label' }),
+          el('dd', { text: op.label }),
           el('dt', { text: 'Request ID' }),
           el('dd', { text: op.operationId ?? 'None. The request was never created.' }),
           el('dt', { text: 'Destination' }),
@@ -309,6 +318,9 @@
                 el('button', { class: 'secondary', type: 'button', text: 'Keep partial result', onclick: () => keepPartial(entry) }),
               )
             : null,
+          canRetry
+            ? el('p', { class: 'next-job' }, 'A new run starts a separate job. ', el('a', { text: 'Try owner approval in another example', href: '/review' }))
+            : null,
           entry.kept ? el('p', { class: 'blocked-note', text: 'Partial result kept. The statement below lists what was charged.' }) : null,
           el(
             'p',
@@ -355,7 +367,7 @@
       ['Released back', (r) => usd(r.totals.releasedMicros)],
       ['Available', (r) => usd(r.totals.availableMicros)],
       ['Requests sent', sent],
-      ['Blocked step', (r) => (r.decision.status === 'blocked' ? r.decision.label : 'None')],
+      ['Blocked step', (r) => (r.decision.status === 'blocked' ? displayName(r.decision.label) : 'None')],
       ['Job', (r) => r.jobId],
     ];
     put(
@@ -483,7 +495,7 @@
             el(
               'tr',
               null,
-              el('th', { scope: 'row', text: op.label }),
+              el('th', { scope: 'row', text: displayName(op.label) }),
               cell('Outcome', STATE_TEXT[op.state] ?? op.state),
               cell('Maximum', usd(op.quotedMaxMicros), true),
               cell('Confirmed', money(op.confirmedMicros), true),

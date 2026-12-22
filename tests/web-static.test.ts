@@ -17,7 +17,7 @@ after(async () => {
 });
 
 test('pages are served with a policy that allows only their own files', async () => {
-  for (const path of ['/', '/review', '/proof']) {
+  for (const path of ['/', '/developers', '/review', '/proof']) {
     const page = await fetch(`${app.url}${path}`);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type') ?? '', /^text\/html/);
@@ -29,7 +29,11 @@ test('pages are served with a policy that allows only their own files', async ()
     assert.match(csp, /frame-ancestors 'none'/);
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:/);
     const html = await page.text();
-    assert.doesNotMatch(html, /https?:\/\//, 'no page references another origin');
+    const markup =
+      path === '/developers'
+        ? html.replace('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
+        : html;
+    assert.doesNotMatch(markup, /https?:\/\//, 'no page references another origin');
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|style="/, 'no inline script, handler or style');
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
   }
@@ -47,26 +51,27 @@ test('illustrations and fonts load from the app with their correct file types', 
   }
 });
 
-test('the local background clip supports browser media probes and seeking', async () => {
-  const url = `${app.url}/assets/veil.mp4`;
-  const whole = await fetch(url);
-  assert.equal(whole.status, 200);
-  assert.equal(whole.headers.get('content-type'), 'video/mp4');
-  const data = Buffer.from(await whole.arrayBuffer());
-  assert.equal(data.toString('ascii', 4, 8), 'ftyp');
-  const probe = await fetch(url, { headers: { range: 'bytes=0-1' } });
-  assert.equal(probe.status, 206);
-  assert.equal(probe.headers.get('content-range'), `bytes 0-1/${data.length}`);
-  assert.deepEqual(Buffer.from(await probe.arrayBuffer()), data.subarray(0, 2));
-  const tail = await fetch(url, { headers: { range: `bytes=${data.length - 12}-` } });
-  assert.deepEqual(Buffer.from(await tail.arrayBuffer()), data.subarray(-12));
-  const invalid = await fetch(url, { headers: { range: `bytes=${data.length}-` } });
-  assert.equal(invalid.status, 416);
-  assert.equal(invalid.headers.get('content-range'), `bytes */${data.length}`);
-});
+for (const file of ['veil.mp4', 'report.mp4'])
+  test(`${file} supports browser media probes and seeking`, async () => {
+    const url = `${app.url}/assets/${file}`;
+    const whole = await fetch(url);
+    assert.equal(whole.status, 200);
+    assert.equal(whole.headers.get('content-type'), 'video/mp4');
+    const data = Buffer.from(await whole.arrayBuffer());
+    assert.equal(data.toString('ascii', 4, 8), 'ftyp');
+    const probe = await fetch(url, { headers: { range: 'bytes=0-1' } });
+    assert.equal(probe.status, 206);
+    assert.equal(probe.headers.get('content-range'), `bytes 0-1/${data.length}`);
+    assert.deepEqual(Buffer.from(await probe.arrayBuffer()), data.subarray(0, 2));
+    const tail = await fetch(url, { headers: { range: `bytes=${data.length - 12}-` } });
+    assert.deepEqual(Buffer.from(await tail.arrayBuffer()), data.subarray(-12));
+    const invalid = await fetch(url, { headers: { range: `bytes=${data.length}-` } });
+    assert.equal(invalid.status, 416);
+    assert.equal(invalid.headers.get('content-range'), `bytes */${data.length}`);
+  });
 
 test('only the listed assets are served, and API responses keep the strict policy', async () => {
-  for (const name of ['app.css', 'shared.js', 'motion.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
+  for (const name of ['app.css', 'guide.css', 'guide.js', 'developers.js', 'shared.js', 'motion.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
     const asset = await fetch(`${app.url}/assets/${name}`);
     assert.equal(asset.status, 200, name);
     assert.doesNotMatch(await asset.text(), /https?:\/\/(?!local)/, `${name} references no other origin`);
@@ -106,9 +111,13 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
 
   const compare = await (await fetch(`${app.url}/`)).text();
   assert.ok(compare.includes('<h1>Give AI autonomy. <em>Keep the authority.</em></h1>'));
-  assert.ok(compare.includes('<p class="lede">Your agent can spend. It can’t raise its own limit.</p>'));
+  assert.ok(
+    compare.includes(
+      '<p class="lede">Set one budget for each AI task. If a model call or paid lookup costs more than what’s left, Vesuna blocks it before it runs.</p>',
+    ),
+  );
   assert.ok(compare.includes(`Two calls use ${usd(used)} of a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
-  assert.ok(compare.includes(`type="submit">Test the ${usd(start)} limit</button>`));
+  assert.ok(compare.includes(`type="submit">Try the ${usd(start)} demo</button>`));
 
   const review = await (await fetch(`${app.url}/review`)).text();
   assert.ok(review.includes(`<h1>Your agent is ${usd(shortfall)} short. <em>Do you approve?</em></h1>`));
@@ -120,7 +129,7 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
 });
 
 test('every page carries the one brand name, its mark and its tab icon, and the images are plain SVG', async () => {
-  for (const path of ['/', '/review', '/proof', '/status']) {
+  for (const path of ['/', '/developers', '/review', '/proof', '/status']) {
     const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     assert.match(html, /<a class="home" href="\/"><img src="\/assets\/mark\.svg" alt="" width="28" height="28" \/>Vesuna<\/a>/, path);
     assert.match(html, /<link rel="icon" href="\/assets\/favicon\.svg" type="image\/svg\+xml" \/>/, path);
@@ -139,6 +148,7 @@ test('every page carries the one brand name, its mark and its tab icon, and the 
 test('every page carries link-preview tags, and the preview image is a 1200 by 630 PNG', async () => {
   const pages = {
     '/': 'Vesuna · Job budgets for AI agents',
+    '/developers': 'Vesuna developer guide',
     '/review': 'Vesuna sandbox: one job, one owner decision',
     '/proof': 'Proof: Vesuna sandbox',
     '/status': 'Status: Vesuna sandbox',

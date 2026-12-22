@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vesuna developer guide</title>
+    <meta name="description" content="Try the Vesuna API with simulated prices, connect a local workspace and see how to handle a blocked operation." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vesuna" />
+    <meta property="og:title" content="Vesuna developer guide" />
+    <meta property="og:description" content="Try the Vesuna API with simulated prices, connect a local workspace and see how to handle a blocked operation." />
+    <meta property="og:url" content="{{origin}}/developers" />
+    <meta property="og:image" content="{{origin}}/assets/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Vesuna mark and name on a dark background" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <link rel="stylesheet" href="/assets/guide.css" />
+    <script src="/assets/shared.js" defer></script>
+    <script src="/assets/motion.js" defer></script>
+    <script src="/assets/developers.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/">Compare limits</a>
+        <a href="/review">Owner review</a>
+        <a href="/developers" aria-current="page">Developers</a>
+        <a href="/proof">Proof</a>
+        <a href="/status">Status</a>
+      </nav>
+    </header>
+    <main id="main" class="developer">
+      <p class="chapter">Developer guide</p>
+      <h1>One job ID. <em>One spending limit.</em></h1>
+      <p class="overview">Route your agent’s paid steps through Vesuna. Before a provider gets a request, Vesuna checks whether the full quoted price fits the job’s remaining budget.</p>
+      <nav aria-label="Guide" class="doc-jumps"><a href="#sandbox">Run the sandbox</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
+      <section id="sandbox">
+        <p class="chapter">01 · No token required</p>
+        <h2>See a real API response.</h2>
+        <p>Run a preset client report with simulated providers. Start at $0.50, then compare $0.53. Each click creates a separate job. Prices are fixed for this example.</p>
+        <div class="api-lab">
+          <div class="api-input">
+            <code>POST /api/sandbox/jobs</code>
+            <fieldset><legend>Choose a budget</legend>
+              <label><input type="radio" name="budget" value="500000" checked /> $0.50</label>
+              <label><input type="radio" name="budget" value="530000" /> $0.53</label>
+            </fieldset>
+            <button type="button" class="primary" id="api-run" disabled>Run sandbox request</button>
+            <noscript>Enable JavaScript to run this example.</noscript>
+          </div>
+          <div class="api-output">
+            <p id="api-state" role="status">Expected at $0.50</p>
+            <p id="api-summary">Two steps cost $0.43. The last step needs $0.10, so it stays blocked.</p>
+            <pre id="result-data" hidden></pre>
+          </div>
+        </div>
+        <details class="sample"><summary>Show browser code</summary>
+          <p>This example uses the current site’s session cookie and CSRF token. Run the code on this origin. Every new run uses its own idempotency key.</p>
+          <pre><code id="client-code"></code></pre>
+        </details>
+      </section>
+      <section id="workspace">
+        <p class="chapter">02 · Workspace API</p>
+        <h2>Connect your backend.</h2>
+        <p>Use a server-side workspace token to control individual operations. The public demo cannot issue tokens. This local example uses the sandbox policy and requires a checkout of Vesuna, Node.js 24+ and a fresh SQLite file.</p>
+        <p>Clone the repository, install dependencies and start a local server. Keep this terminal open.</p>
+        <pre><code id="local-server">git clone https://github.com/vesuna/vesuna.git
+cd vesuna
+npm ci
+DATABASE_PATH=./report-demo.sqlite PORT=8787 npm start</code></pre>
+        <p>In another terminal at the same location, create a workspace once. Store the operator token in the shell without printing it. Keep provider keys and workspace tokens out of client code.</p>
+        <pre><code id="local-auth">export DATABASE_PATH=./report-demo.sqlite
+node src/admin.ts workspace-create --id demo --name Demo --owner alice --operator sam
+export VESUNA_TOKEN="$(node src/admin.ts token-issue --workspace demo --actor sam)"</code></pre>
+        <p>Save this Node.js example as <code>report.mjs</code> and run <code>node report.mjs</code> in the second terminal. Amounts are strings in millionths of a dollar. <code>500000</code> means $0.50.</p>
+        <pre><code id="workspace-code">const base = 'http://127.0.0.1:8787/v1/jobs';
+const token = process.env.VESUNA_TOKEN;
+if (!token) throw new Error('Missing workspace token');
+
+async function post(path, body, key) {
+  const response = await fetch(base + path, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+      ...(key ? { 'Idempotency-Key': key } : {})
+    },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+const job = await post('', {
+  policyId: 'sandbox-market-brief',
+  clientRef: 'client-report',
+  limitMicros: '500000'
+});
+console.log('Job', job.jobId);
+
+for (const [provider, tool] of [
+  ['sandbox-model', 'summarize'],
+  ['sandbox-data', 'dataset-lookup'],
+  ['sandbox-model', 'follow-up']
+]) {
+  const result = await post('/' + job.jobId + '/operations',
+    { provider, tool, label: tool }, job.jobId + '-' + tool);
+  console.log(tool, result.decision, result.state,
+    result.balance.availableMicros);
+  if (result.state !== 'settled') break;
+}</code></pre>
+        <p>Expect two settled operations and a blocked follow-up with <code>70000</code> micros left. HTTP 200 alone does not mean a request was sent. Inspect <code>decision</code> and <code>state</code>.</p>
+      </section>
+      <section id="decisions">
+        <p class="chapter">03 · Keep the same job</p>
+        <h2>Handle a blocked step.</h2>
+        <dl class="choices">
+          <div><dt><code>POST /v1/jobs/{id}/amendments</code></dt><dd>The operator can request a new total limit of <code>{"limitMicros":"530000"}</code>. Keep the returned amendment ID. The job limit has not changed yet.</dd></div>
+          <div><dt><code>POST /v1/jobs/{id}/approvals</code></dt><dd>The owner submits <code>amendmentId</code>, <code>decision</code> (approve or reject) and <code>expectedPolicyVersion</code>. Approval changes the limit without sending a provider request.</dd></div>
+          <div><dt><code>POST /v1/jobs/{id}/operations</code></dt><dd>To try again after approval, send a new operation with a new key. Vesuna checks a fresh quote. To recover a lost response, repeat the original payload with its original key. If the state is unknown, reconcile it before continuing.</dd></div>
+          <div><dt><code>GET /v1/jobs/{id}/statement</code></dt><dd>Read confirmed costs, pending holds and blocked steps. Use <code>?format=csv</code> for a spreadsheet.</dd></div>
+        </dl>
+        <p>Only registered tools are supported. A provider call made outside Vesuna bypasses the job limit. The optional live adapter accepts a fixed set of tools and requires separate server configuration. These examples use no live services.</p>
+        <a class="go" href="/review">Try both roles in owner review</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="rules">
+        <div class="footer-brand">
+          <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+          <p>Job budgets for AI agents</p>
+        </div>
+        <nav class="footer-links" aria-label="Sandbox">
+          <a href="/">Compare limits</a>
+          <a href="/review">Owner review</a>
+          <a href="/#faq">FAQ</a>
+        </nav>
+        <nav class="footer-links" aria-label="Verification">
+          <a href="/developers">Developers</a>
+          <a href="/proof">Proof</a>
+          <a href="/status">Status</a>
+        </nav>
+        <p class="build">Sandbox only<span>Build <span data-build>not loaded</span></span></p>
+      </div>
+      <div class="engraving" aria-hidden="true">
+        <img src="/assets/beacon.webp" loading="lazy" decoding="async" alt="" />
+      </div>
+    </footer>
+  </body>
+</html>

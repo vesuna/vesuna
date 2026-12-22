@@ -4,6 +4,12 @@ Job budgets for AI agents: a cost controller for one client job.
 
 An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
 
+## Try one client report
+
+Start the local server as described below. Open `/` and try the $0.50 budget. The first two simulated charges total $0.43. The last request needs $0.10, so its statement shows zero sends. Try $0.53 to compare a separate job.
+
+Open `/review` to keep the same job and test the owner's decision. Approval changes the limit. A separate retry checks the price again before sending. At `/developers`, run both budgets against the sandbox API and follow the Node.js example to route individual operations through a local workspace. Only calls routed through Vesuna count toward the job.
+
 ## Status
 
 Local sandbox only. What exists today:
@@ -16,7 +22,7 @@ Local sandbox only. What exists today:
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
 - Automated tests against a real SQLite database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
-- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. It has been checked in the local Workers runtime only and has never been deployed.
+- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. The hosted sandbox uses simulated prices and has no workspace sign-up.
 
 - An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
 - A container image definition for running the Node server yourself, with the SQLite file on a volume, and an admin command that creates a workspace and issues tokens. Neither has been run on a host, and the image has not been built since the move to SQLite.
