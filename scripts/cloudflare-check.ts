@@ -48,7 +48,10 @@ try {
   engine.kill();
 
   const build = execFileSync(process.execPath, ['scripts/cloudflare-build.ts'], { cwd: root }).toString().trim();
-  running.push(await serve(['--var', `BUILD_ID:${build}`], 8794));
+  // The deployed configuration names the public address. Locally the runtime would rewrite every request to that
+  // address, so this run is told to keep its own and to accept writes from it.
+  const local = '127.0.0.1:8794';
+  running.push(await serve(['--var', `BUILD_ID:${build}`, '--var', `PUBLIC_ORIGIN:http://${local}`, '--local-upstream', local], 8794));
   console.log(`\nSandbox served by the Worker, build ${build}:`);
   try {
     execFileSync(process.execPath, ['scripts/sandbox-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
