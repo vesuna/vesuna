@@ -1,0 +1,17 @@
+{
+  "id": "a0zz92t125rzr0d2mk7apes7wc",
+  "model": "black-forest-labs/flux-schnell",
+  "status": "succeeded",
+  "created_at": "2026-12-23T21:28:30.225Z",
+  "completed_at": "2026-12-23T21:28:33.565958Z",
+  "metrics": {
+    "predict_time": 3.267103,
+    "total_time": 3.340958
+  },
+  "output": [
+    "https://ai-gateway-outputs.0d37909e38d3e99c29fa2cd343ac421a.r2.cloudflarestorage.com/provider-outputs/01a2a4ce-419a-7024-8037-2dd69207d3d9/1f3b6448-b678-4824-922a-12f8bba5b76b?X-Amz-Expires=86400&X-Amz-Date=20261223T212832Z&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=766732b82d28513d70fca8df61685d41%2F20261223%2Fauto%2Fs3%2Faws4_request&X-Amz-SignedHeaders=host&X-Amz-Signature=3d4c9d5853637acf2617651f496af27dafcab57cd4057b419d11b20513d9e370"
+  ],
+  "provider_record": "https://api.replicate.com/v1/predictions/a0zz92t125rzr0d2mk7apes7wc",
+  "unit_price_source": "https://replicate.com/black-forest-labs/flux-schnell",
+  "invoice_reconciled": false
+}

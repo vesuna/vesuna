@@ -1,0 +1,50 @@
+{
+  "jobId": "417729e1-f452-4f51-ae43-48b590450930",
+  "mode": "live",
+  "currency": "USD",
+  "status": "open",
+  "statusReason": null,
+  "policyVersion": 1,
+  "limitMicros": "3000",
+  "limitHistory": [],
+  "limitRequests": [],
+  "confirmedMicros": "3000",
+  "heldMicros": "0",
+  "releasedMicros": "0",
+  "availableMicros": "0",
+  "rejectedCount": 1,
+  "incidents": [],
+  "marginAfterApiChargesMicros": null,
+  "marginUnavailableReason": "client_fee_unknown",
+  "lines": [
+    {
+      "operationId": "b090778e-a656-4050-9a23-9c1fa3d9e983",
+      "label": "one-cover",
+      "provider": "replicate",
+      "tool": "report-cover",
+      "quotedMaxMicros": "3000",
+      "state": "settled",
+      "heldMicros": "0",
+      "confirmedMicros": "3000",
+      "releasedMicros": "0",
+      "reason": null,
+      "providerRequestId": "a0zz92t125rzr0d2mk7apes7wc",
+      "dispatchAttempts": 1
+    },
+    {
+      "operationId": "06534555-9d92-4455-8802-07b5ec29f2d5",
+      "label": "second-cover",
+      "provider": "replicate",
+      "tool": "report-cover",
+      "quotedMaxMicros": "3000",
+      "state": "denied",
+      "heldMicros": "0",
+      "confirmedMicros": null,
+      "releasedMicros": "0",
+      "reason": "over_limit",
+      "providerRequestId": null,
+      "dispatchAttempts": 0
+    }
+  ],
+  "lastSeq": "5"
+}
