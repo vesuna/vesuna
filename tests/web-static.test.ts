@@ -35,7 +35,9 @@ test('pages are served with a policy that allows only their own files', async ()
         : html;
     const sourceLink = '<a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub ↗</a>';
     assert.ok(markup.includes(sourceLink));
-    assert.doesNotMatch(markup.replace(sourceLink, ''), /https?:\/\//, 'only the repository link may point off site');
+    const receipt = 'https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run';
+    if (path === '/proof') assert.ok(markup.includes(receipt));
+    assert.doesNotMatch(markup.replace(sourceLink, '').replace(receipt, ''), /https?:\/\//, 'only the repository link may point off site');
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|style="/, 'no inline script, handler or style');
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
   }
