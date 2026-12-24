@@ -2370,3 +2370,6 @@ h4 {
     padding: 0 0.4rem;
   }
 }
+.site-header .site-nav a {
+  white-space: nowrap;
+}
