@@ -129,13 +129,21 @@
             <p>The agent can ask for more. Only the owner can raise the limit. Play both roles on one sandbox job and check the receipt after each decision.</p>
             <a class="primary go" href="/review">Try owner review</a>
           </div>
-          <dl class="choices">
-            <div><dt>Approve the extra $0.03</dt><dd>The limit becomes $0.53. Approval sends nothing. Retry to check the current price before the request goes out.</dd></div>
+          <div class="decision-record">
+            <figure class="report-balance">
+              <figcaption>Client report <span>Sandbox</span></figcaption>
+              <p><strong>$0.07</strong> left of $0.50</p>
+              <div class="balance-strip" aria-hidden="true"></div>
+              <div class="balance-key"><span>$0.43 spent</span><span>$0.07 left</span></div>
+            </figure>
+            <dl class="choices">
+            <div><dt>Raise the limit by $0.03</dt><dd>Only the owner can approve. A retry checks the current price against the new $0.53 limit.</dd></div>
             <div><dt>Choose a cheaper analysis</dt><dd>If a short answer will do, the compact option needs at most $0.06. It fits the $0.07 left.</dd></div>
             <div><dt>Stop at $0.43</dt><dd>Keep the two completed steps. The blocked one stays off the bill.</dd></div>
           </dl>
+          </div>
         </section>
-        <section class="split" aria-labelledby="who">
+        <section class="split use-story" aria-labelledby="who">
           <div>
             <p class="chapter">Who it’s for</p>
             <h2 id="who">Where would you <em>set a limit?</em></h2>
@@ -150,18 +158,26 @@
         <section class="split build-story" aria-labelledby="integrate">
           <div>
             <p class="chapter">For developers</p>
-            <h2 id="integrate">Check the cost <em>before dispatch.</em></h2>
+            <h2 id="integrate">Check the cost <em>before sending.</em></h2>
             <p>Put Vesuna between your agent and its paid tools. Create one job per task and submit each operation through its ID. Vesuna reserves the quoted maximum, then releases any unused amount.</p>
             <a href="/developers" class="go">Run the API example</a>
           </div>
           <div class="trace">
-            <p>Workspace API example</p>
+            <p class="trace-title">Workspace API example</p>
+            <ol class="api-sequence">
+              <li>
             <code>POST /v1/jobs</code>
             <p>Create a job with a $0.50 limit.</p>
-            <code>POST /v1/jobs/{id}/operations</code>
+              </li>
+              <li>
+                <code>POST /v1/jobs/{id}/operations</code>
             <p>Check a $0.10 request with $0.07 left.</p>
-            <code>decision &nbsp; <b>blocked</b></code>
+              </li>
+              <li>
+                <code>decision &nbsp; <b>blocked</b></code>
             <p>Nothing sent. Inspect the job statement.</p>
+              </li>
+            </ol>
           </div>
         </section>
         <section class="checks" aria-labelledby="check-title">
@@ -180,19 +196,30 @@
           <p class="evidence" id="evidence">Checks pending. <a href="/proof">Open the proof page</a></p>
         </section>
         <section class="split" id="faq" aria-labelledby="faq-title">
-          <div><p class="chapter">FAQ</p><h2 id="faq-title">Before your <em>first run.</em></h2></div>
+          <div>
+            <p class="chapter">FAQ</p>
+            <h2 id="faq-title">Before your <em>first run.</em></h2>
+            <nav class="faq-links" aria-label="FAQ topics">
+              <a href="#faq-start">Getting started</a>
+              <a href="#faq-cost">Budgets and payments</a>
+              <a href="#faq-connect">Connecting an agent</a>
+            </nav>
+          </div>
           <div class="questions">
+            <h3 class="faq-group" id="faq-start">Getting started</h3>
             <details><summary>What does Vesuna do?</summary><p>It controls what an AI agent can spend on one task. You choose a limit. Vesuna checks each paid step against what’s left before sending it.</p></details>
             <details><summary>Who needs a budget per job?</summary><p>Start with work that has a fixed price or allowance. Examples include a client report, a research brief or one automated task in a larger workflow.</p></details>
             <details><summary>Is Vesuna an AI model or a wallet?</summary><p>Vesuna is software that checks costs. Your agent plans the work and your configured providers run approved requests.</p></details>
-            <details><summary>Does Vesuna hold my money?</summary><p>No. A reservation earmarks part of the job budget in a ledger. It does not transfer funds. In a live setup the provider bills its own account.</p></details>
-            <details><summary>How does it stop a request?</summary><p>The full quoted maximum has to fit after confirmed costs and outstanding reservations. If it doesn’t fit, Vesuna records the block and keeps the request from the provider.</p></details>
-            <details><summary>Can my agent bypass Vesuna?</summary><p>Yes, if it can call a provider directly. Keep provider credentials on the server and route paid actions through Vesuna. Direct calls are outside the job budget.</p></details>
-            <details><summary>How is this different from an API spending limit?</summary><p>An account limit can cover an entire team at one provider. A Vesuna limit follows a single job across supported providers. You can use both limits together.</p></details>
-            <details><summary>Which providers can I use?</summary><p>This demo uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. It has been tested with a stand-in. Live billing remains unverified.</p></details>
-            <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Start with the <a href="/developers">developer guide</a>. The sandbox accepts predefined actions, not arbitrary prompts or URLs.</p></details>
             <details><summary>Do I need an API key to try it?</summary><p>No. <a href="#demo">Run the demo</a> with its example budget. The separate workspace API uses a server-side token.</p></details>
             <details><summary>Does the demo cost real money?</summary><p>No. All prices here are simulated. The demo shows spending decisions and a statement. It does not buy data or generate a real report.</p></details>
+            <h3 class="faq-group" id="faq-cost">Budgets and payments</h3>
+            <details><summary>Does Vesuna hold my money?</summary><p>No. A reservation earmarks part of the job budget in a ledger. It does not transfer funds. In a live setup the provider bills its own account.</p></details>
+            <details><summary>How does it stop a request?</summary><p>The full quoted maximum has to fit after confirmed costs and outstanding reservations. If it doesn’t fit, Vesuna records the block and keeps the request from the provider.</p></details>
+            <details><summary>How is this different from an API spending limit?</summary><p>An account limit can cover an entire team at one provider. A Vesuna limit follows a single job across supported providers. You can use both limits together.</p></details>
+            <h3 class="faq-group" id="faq-connect">Connecting an agent</h3>
+            <details><summary>Can my agent bypass Vesuna?</summary><p>Yes, if it can call a provider directly. Keep provider credentials on the server and route paid actions through Vesuna. Direct calls are outside the job budget.</p></details>
+            <details><summary>Which providers can I use?</summary><p>This demo uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. It has been tested with a stand-in. Live billing remains unverified.</p></details>
+            <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Start with the <a href="/developers">developer guide</a>. The sandbox accepts predefined actions, not arbitrary prompts or URLs.</p></details>
           </div>
         </section>
       </div>
