@@ -17,7 +17,7 @@ after(async () => {
 });
 
 test('pages are served with a policy that allows only their own files', async () => {
-  for (const path of ['/', '/developers', '/review', '/proof']) {
+  for (const path of ['/', '/docs', '/developers', '/review', '/proof']) {
     const page = await fetch(`${app.url}${path}`);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type') ?? '', /^text\/html/);
@@ -138,14 +138,14 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
 });
 
 test('every page carries the one brand name, its mark and its tab icon, and the images are plain SVG', async () => {
-  for (const path of ['/', '/developers', '/review', '/proof', '/status']) {
+  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status']) {
     const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     assert.match(html, /<a class="home" href="\/"><img src="\/assets\/mark\.svg" alt="" width="28" height="28" \/>Vesuna<\/a>/, path);
     assert.match(html, /<link rel="icon" href="\/assets\/favicon\.svg" type="image\/svg\+xml" \/>/, path);
     assert.match(html, /<title>[^<]*Vesuna[^<]*<\/title>/, path);
     assert.doesNotMatch(html, /Job budget\b(?!s for AI agents)/, path);
   }
-  for (const name of ['mark.svg', 'favicon.svg']) {
+  for (const name of ['mark.svg', 'favicon.svg', 'x.svg']) {
     const image = await fetch(`${app.url}/assets/${name}`);
     assert.equal(image.status, 200, name);
     assert.equal(image.headers.get('content-type'), 'image/svg+xml', name);
@@ -157,6 +157,7 @@ test('every page carries the one brand name, its mark and its tab icon, and the 
 test('every page carries link-preview tags, and the preview image is a 1200 by 630 PNG', async () => {
   const pages = {
     '/': 'Vesuna · Job budgets for AI agents',
+    '/docs': 'Vesuna documentation',
     '/developers': 'Vesuna developer guide',
     '/review': 'Vesuna sandbox: one job, one owner decision',
     '/proof': 'Proof: Vesuna sandbox',

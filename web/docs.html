@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vesuna documentation</title>
+    <meta name="description" content="Learn how Vesuna checks job budgets, handles approvals and retries, and records each provider request in a statement." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vesuna" />
+    <meta property="og:title" content="Vesuna documentation" />
+    <meta property="og:description" content="Learn how Vesuna checks job budgets, handles approvals and retries, and records each provider request in a statement." />
+    <meta property="og:url" content="{{origin}}/docs" />
+    <meta property="og:image" content="{{origin}}/assets/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Vesuna mark and name on a dark background" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <link rel="stylesheet" href="/assets/guide.css" />
+    <script src="/assets/shared.js" defer></script>
+    <script src="/assets/motion.js" defer></script>
+    <script src="/assets/docs.js" defer></script>
+  </head>
+  <body class="inner-coast">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/">Budget demo</a>
+        <a href="/review">Owner review</a>
+        <a href="/developers">Developers</a>
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/proof">Proof</a>
+        <a href="/status">Status</a>
+      </nav>
+      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
+    </header>
+    <main id="main" class="manual">
+      <header class="manual-heading">
+        <div><p class="chapter">Vesuna documentation</p>
+          <h1>The job budget <em>manual.</em></h1>
+          <p>Give an agent a spending limit for one task. Follow a client report from its first quote to its final statement.</p>
+          <a class="go" href="#quickstart">Start with the $0.50 example</a></div>
+        <figure class="manual-ledger">
+          <figcaption>Client report <span>Sandbox example</span></figcaption>
+          <dl><div><dt>Job limit</dt><dd>$0.50</dd></div><div><dt>Already spent</dt><dd>$0.43</dd></div><div><dt>Available for the next call</dt><dd>$0.07</dd></div></dl>
+          <p>The next call needs $0.10. Vesuna records the block before dispatch.</p>
+        </figure>
+      </header>
+      <div class="manual-body">
+        <nav class="manual-index" aria-label="Documentation topics">
+          <label for="manual-search" hidden>Search the manual</label>
+          <input id="manual-search" type="search" placeholder="Try “retry” or “CSV”" hidden />
+          <p id="manual-count" role="status"></p>
+          <a href="#quickstart">Quickstart</a><a href="#balance">How the balance works</a><a href="#workspace-api">Workspace API</a><a href="#approval">Owner decisions</a><a href="#recovery">Retries and recovery</a><a href="#statements">Statements and proof</a>
+        </nav>
+        <div class="manual-articles">
+          <section id="quickstart"><h2>Run your first report</h2>
+            <ol><li>Open the <a href="/#demo">budget demo</a> and run the report with <strong>$0.50</strong>. The summary costs $0.18 and the market lookup costs $0.25.</li>
+            <li>Inspect the follow-up. Its $0.10 maximum exceeds the $0.07 available. The statement shows zero dispatches for that step.</li>
+            <li>Try <strong>$0.53</strong> to finish all three steps in a new job. To rehearse raising the limit on one job, use the <a href="/review">Owner Review sandbox</a>.</li></ol>
+            <h3>Replay it locally</h3><p>From the Vesuna repository with Node.js 24 or newer, run these commands. The example uses simulated providers and needs no provider key.</p>
+            <pre><code>npm ci
+npm run replay -- --cap 0.50
+npm run replay -- --cap 0.53</code></pre>
+          </section>
+          <section id="balance"><h2>How the balance works</h2>
+            <p>A job is one task with its own ID and limit. Each supported paid step goes through that job. Calls made directly to a provider fall outside its limit.</p>
+            <p class="manual-formula">Available = limit − confirmed costs − outstanding holds</p>
+            <dl><div><dt>Reserve</dt><dd>The full quoted maximum must fit before Vesuna sends a call. A $0.20 quote temporarily reserves $0.20.</dd></div>
+            <div><dt>Settle</dt><dd>If the call costs $0.18, Vesuna confirms $0.18 and releases the remaining $0.02.</dd></div>
+            <div><dt>Block</dt><dd>When the quote exceeds the available amount, Vesuna records the decision. No provider call or charge occurs for that attempt.</dd></div></dl>
+          </section>
+          <section id="workspace-api"><h2>Connect a backend</h2>
+            <p>The public sandbox uses a session cookie and CSRF token. For your own integration, start a local server and issue a workspace token. Keep the bearer token on your backend. The <a href="/developers#workspace">developer guide</a> includes the setup commands and a runnable Node.js client.</p>
+            <h3>Create one job per task</h3><pre><code>POST /v1/jobs
+Authorization: Bearer &lt;workspace-token&gt;
+Content-Type: application/json
+
+{
+  "policyId": "sandbox-market-brief",
+  "clientRef": "client-report",
+  "limitMicros": "500000"
+}</code></pre>
+            <p>Amounts use decimal strings in millionths of one US dollar. Keep the returned <code>jobId</code>. Submit each step to <code>POST /v1/jobs/{id}/operations</code> with the registered provider, tool, and an <code>Idempotency-Key</code>. Read the response’s <code>decision</code> and <code>state</code>: a blocked operation can return HTTP 200.</p>
+          </section>
+          <section id="approval"><h2>Decide what happens after a block</h2>
+            <p>With $0.07 left, the operator can stop the job, choose an eligible cheaper route, or request a new total limit. In the example a compact short answer quotes at most $0.06 and costs $0.05.</p>
+            <dl><div><dt>Request</dt><dd>The operator posts the proposed total to <code>/v1/jobs/{id}/amendments</code>. For a $0.03 increase from $0.50, send <code>{"limitMicros":"530000"}</code>.</dd></div>
+            <div><dt>Approve or reject</dt><dd>The owner posts the amendment ID, decision, and expected policy version to <code>/v1/jobs/{id}/approvals</code>. Approval raises the ceiling. The blocked step is still unsent.</dd></div>
+            <div><dt>Continue</dt><dd>Submit a new operation with a new key. Vesuna checks a fresh quote against the updated balance before dispatch.</dd></div></dl>
+            <a href="/review">Play both roles on one sandbox job</a>
+          </section>
+          <section id="recovery"><h2>Retries and recovery</h2>
+            <dl><div><dt>Lost HTTP response</dt><dd>Repeat the same operation with the original payload and idempotency key. Reusing that key with different input can return <code>409</code>.</dd></div>
+            <div><dt>Unknown provider result</dt><dd>A pending hold still counts against the budget. Use <code>POST /v1/jobs/{id}/operations/{operationId}/reconcile</code> to check the provider record before starting another operation.</dd></div>
+            <div><dt>Stale approval</dt><dd>Reload the job before deciding. Check the current limit and policy version so the owner sees what they are approving.</dd></div>
+            <div><dt>Rate limit</dt><dd>For <code>429</code>, respect the <code>Retry-After</code> header. For a <code>403</code>, check the actor’s role or the sandbox session’s CSRF token and origin.</dd></div></dl>
+          </section>
+          <section id="statements"><h2>Read the statement</h2>
+            <p>Fetch <code>GET /v1/jobs/{id}/statement</code> for the itemized record. Append <code>?format=csv</code> for a spreadsheet. In the web demo, use the statement export buttons on the completed or blocked job.</p>
+            <p>Compare confirmed charges, outstanding holds, dispatch counts, and limit changes. A blocked step has zero dispatches. An unresolved provider reply can leave money on hold until reconciliation finishes.</p>
+            <p>Open <a href="/proof">Proof</a> for checks tied to the serving build and the <a href="/proof#provider-record">recorded Replicate request</a> for live dispatch evidence. The recorded price uses the published unit price. Invoice reconciliation is pending. For the sandbox’s current database response, open <a href="/status">Status</a>.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="engraving" aria-hidden="true">
+        <img src="/assets/beacon.webp" loading="lazy" decoding="async" alt="" />
+        <span class="beacon-orbit"></span>
+        <span class="coast-name">Vesuna</span>
+      </div>
+      <div class="rules">
+        <div class="footer-brand">
+          <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+          <p>Job budgets for AI agents</p>
+          <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
+        </div>
+        <nav class="footer-links" aria-label="Product">
+          <h2>Product</h2>
+          <a href="/#demo">Try the demo</a>
+          <a href="/#how">How it works</a>
+          <a href="/review">Owner review</a>
+        </nav>
+        <nav class="footer-links" aria-label="Developers">
+          <h2>Developers</h2>
+          <a href="/docs">Documentation</a>
+          <a href="/developers">API guide</a>
+          <a href="/developers#workspace">Local setup</a>
+        </nav>
+        <nav class="footer-links" aria-label="Resources">
+          <h2>Resources</h2>
+          <a href="/proof">Test results</a>
+          <a href="/status">System status</a>
+          <a href="/#faq">FAQ</a>
+        </nav>
+      </div>
+      <div class="build">
+        <span>© 2026 Vesuna</span>
+        <span>Sandbox · Simulated prices</span>
+        <span>Build <span data-build>not loaded</span></span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

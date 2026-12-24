@@ -20,6 +20,7 @@ const ASSETS: Record<string, string> = {
   'inter.woff2': 'font/woff2',
   'guide.css': 'text/css; charset=utf-8',
   'explore.js': 'text/javascript; charset=utf-8',
+  'docs.js': 'text/javascript; charset=utf-8',
   'guide.js': 'text/javascript; charset=utf-8',
   'developers.js': 'text/javascript; charset=utf-8',
   'report.vtt': 'text/vtt; charset=utf-8',
@@ -30,6 +31,7 @@ const ASSETS: Record<string, string> = {
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
+  'x.svg': 'image/svg+xml',
   'github.svg': 'image/svg+xml',
   'mark.svg': 'image/svg+xml',
   'favicon.svg': 'image/svg+xml',
@@ -87,6 +89,7 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     route('GET', '/proof', () => page(files, 'proof.html', origin)),
     route('GET', '/assets/veil\\.mp4', ({ req }) => video(files, 'veil', req.headers.range)),
     route('GET', '/assets/report\\.mp4', ({ req }) => video(files, 'report', req.headers.range)),
+    route('GET', '/docs', () => page(files, 'docs.html', origin)),
     route('GET', '/developers', () => page(files, 'developers.html', origin)),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
