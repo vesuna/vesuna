@@ -251,8 +251,8 @@ test('keyboard only: skip link, typed amount, Enter to run, focus lands on the r
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Menu');
 
   await page.keyboard.press('Tab');
-  if (await page.locator('.motion-control').isVisible()) {
-    assert.ok(await page.locator('.motion-control').evaluate((button) => button === document.activeElement));
+  for (const label of ['X', 'GitHub']) {
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), label);
     await page.keyboard.press('Tab');
   }
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'limit');
@@ -437,16 +437,14 @@ test('a planned quote can be inspected as a share of the typed limit without run
   }
 });
 
-test('background motion can be paused and the engraving releases its canvas on reduced motion', async (t) => {
+test('background motion ends automatically and the engraving releases its canvas on reduced motion', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open();
   try {
     if (await page.locator('.landscape video').evaluate((video: HTMLVideoElement) => video.canPlayType('video/mp4') !== '')) {
       await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.currentTime > 0);
-      await page.getByRole('button', { name: 'Pause background motion' }).click();
-      assert.ok(await page.locator('.landscape video').evaluate((video: HTMLVideoElement) => video.paused));
-      await page.getByRole('button', { name: 'Play background motion' }).click();
-      await page.waitForFunction(() => !document.querySelector<HTMLVideoElement>('.landscape video')!.paused);
+      await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.paused, undefined, { timeout: 8000 });
+      assert.equal(await page.locator('.motion-control').count(), 0);
     }
     await page.locator('.engraving').scrollIntoViewIfNeeded();
     await page.locator('.engraving canvas').waitFor();

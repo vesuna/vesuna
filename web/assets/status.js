@@ -24,7 +24,25 @@
       items.map((text) => el('li', { text })),
     );
 
+  const check = document.getElementById('check-now');
+  const samples = document.getElementById('health-samples');
+  function record(message, ok) {
+    const now = new Date();
+    samples.prepend(
+      el(
+        'li',
+        { 'data-health': ok ? 'ok' : 'warning' },
+        el('time', { datetime: now.toISOString(), text: now.toISOString().slice(11, 19) + ' UTC' }),
+        el('strong', { text: message }),
+      ),
+    );
+    if (samples.children.length > 6) samples.lastElementChild.remove();
+    check.disabled = false;
+  }
+  check.addEventListener('click', load);
   async function load() {
+    if (check.disabled) return;
+    check.disabled = true;
     lede.textContent = 'Loading the current status.';
     put(body);
     delete lede.dataset.health;
@@ -33,16 +51,17 @@
       answer = await getJson('/status');
     } catch {
       lede.textContent = 'The status could not be loaded because the server did not answer.';
-      put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
+      record('No response', false);
       return;
     }
     if (!answer.body || typeof answer.body.database !== 'string' || !answer.body.capabilities) {
       lede.textContent = 'The server could not report its status.';
-      put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
+      record('Invalid response', false);
       return;
     }
     const s = answer.body;
     lede.dataset.health = s.database === 'ok' ? 'ok' : 'warning';
+    record(s.database === 'ok' ? 'Database answering' : 'Database unavailable', s.database === 'ok');
     setBuild(s.build);
     lede.textContent =
       s.database === 'ok'

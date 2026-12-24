@@ -1,41 +1,27 @@
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const video = document.querySelector('.landscape video');
-  const control = document.querySelector('.motion-control');
-
   function setupVideo() {
     let visible = false;
-    let paused = false;
-    let failed = false;
-    const label = () => {
-      const action = paused ? 'Play background motion' : 'Pause background motion';
-      control.setAttribute('aria-label', action);
-      control.title = action;
-      control.classList.toggle('paused', paused);
-    };
-    const update = () => {
-      control.hidden = reduced.matches || failed;
-      if (control.hidden || !visible || paused || document.hidden) {
+    let finished = false;
+    function stop() {
+      finished = true;
+      video.pause();
+    }
+    function update() {
+      if (reduced.matches || document.hidden || !visible || finished) {
         video.pause();
         return;
       }
       if (!video.src) video.src = '/assets/veil.mp4';
       video.play().catch((error) => {
-        if (error.name === 'AbortError') return;
-        paused = true;
-        label();
+        if (error.name !== 'AbortError') stop();
       });
-    };
-    video.addEventListener('error', () => {
-      failed = true;
-      control.hidden = true;
+    }
+    video.addEventListener('timeupdate', () => {
+      if (video.currentTime >= 4) stop();
     });
-    control.addEventListener('click', () => {
-      paused = !paused;
-      label();
-      update();
-    });
-    label();
+    video.addEventListener('ended', stop);
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       update();
@@ -128,7 +114,7 @@
   }
 
   if (!('IntersectionObserver' in window)) return;
-  if (video && control && !navigator.connection?.saveData && video.canPlayType('video/mp4')) setupVideo();
+  if (video && !navigator.connection?.saveData && video.canPlayType('video/mp4')) setupVideo();
   const scene = document.querySelector('.engraving');
   if (scene && !reduced.matches) {
     const image = scene.querySelector('img');

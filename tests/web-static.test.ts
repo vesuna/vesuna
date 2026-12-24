@@ -33,11 +33,16 @@ test('pages are served with a policy that allows only their own files', async ()
       path === '/developers'
         ? html.replace('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
         : html;
-    const sourceLink = '<a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub ↗</a>';
-    assert.ok(markup.includes(sourceLink));
+    const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
+    let checkedMarkup = markup;
+    for (const url of profiles) {
+      const href = 'href="' + url + '"';
+      assert.equal(markup.split(href).length - 1, 2, 'profile in the header and footer');
+      checkedMarkup = checkedMarkup.replaceAll(href, '');
+    }
     const receipt = 'https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run';
     if (path === '/proof') assert.ok(markup.includes(receipt));
-    assert.doesNotMatch(markup.replace(sourceLink, '').replace(receipt, ''), /https?:\/\//, 'only the repository link may point off site');
+    assert.doesNotMatch(checkedMarkup.replace(receipt, ''), /https?:\/\//);
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|style="/, 'no inline script, handler or style');
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
   }

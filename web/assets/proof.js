@@ -93,6 +93,13 @@
         ? window.JobBudget.fold(
             'Case by case (' + e.cases.length + ')',
             el(
+              'label',
+              { class: 'case-filter' },
+              'Find a check',
+              el('input', { id: 'case-search', type: 'search', placeholder: 'Case, result or description' }),
+            ),
+            el('p', { id: 'case-count', 'aria-live': 'polite', text: e.cases.length + ' checks shown' }),
+            el(
               'table',
               { class: 'cases' },
               el(
@@ -130,6 +137,14 @@
         el('pre', null, 'npm ci\nnpm run evidence'),
       ),
     );
+    const search = document.getElementById('case-search');
+    if (search)
+      search.addEventListener('input', () => {
+        const rows = [...details.querySelectorAll('tbody tr')];
+        const term = search.value.trim().toLowerCase();
+        for (const row of rows) row.hidden = !row.textContent.toLowerCase().includes(term);
+        document.getElementById('case-count').textContent = rows.filter((row) => !row.hidden).length + ' of ' + rows.length + ' checks shown';
+      });
   }
 
   load();

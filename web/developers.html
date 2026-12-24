@@ -23,6 +23,7 @@
     <script src="/assets/shared.js" defer></script>
     <script src="/assets/motion.js" defer></script>
     <script src="/assets/developers.js" defer></script>
+    <script src="/assets/explore.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -36,6 +37,7 @@
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
+      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
     </header>
     <main id="main" class="developer">
       <div class="guide-intro"><div>
@@ -126,12 +128,12 @@ for (const [provider, tool] of [
       <section id="decisions">
         <p class="chapter">03 · Keep the same job</p>
         <h2>Handle a blocked step.</h2>
-        <dl class="choices">
+        <div class="endpoint-walk"><fieldset class="lab-picks" aria-label="Workspace API steps" id="endpoint-picks"></fieldset><dl class="choices">
           <div><dt><code>POST /v1/jobs/{id}/amendments</code></dt><dd>The operator can request a new total limit of <code>{"limitMicros":"530000"}</code>. Keep the returned amendment ID. The job limit has not changed yet.</dd></div>
           <div><dt><code>POST /v1/jobs/{id}/approvals</code></dt><dd>The owner submits <code>amendmentId</code>, <code>decision</code> (approve or reject) and <code>expectedPolicyVersion</code>. Approval changes the limit without sending a provider request.</dd></div>
           <div><dt><code>POST /v1/jobs/{id}/operations</code></dt><dd>To try again after approval, send a new operation with a new key. Vesuna checks a fresh quote. To recover a lost response, repeat the original payload with its original key. If the state is unknown, reconcile it before continuing.</dd></div>
           <div><dt><code>GET /v1/jobs/{id}/statement</code></dt><dd>Read confirmed costs, pending holds and blocked steps. Use <code>?format=csv</code> for a spreadsheet.</dd></div>
-        </dl>
+        </dl></div>
         <p>Only registered tools are supported. A provider call made outside Vesuna bypasses the job limit. The optional live adapter accepts a fixed set of tools and requires separate server configuration. These examples use no live services.</p>
         <a class="go" href="/review">Try both roles in owner review</a>
       </section>
@@ -157,7 +159,6 @@ for (const [provider, tool] of [
           <h2>Developers</h2>
           <a href="/developers">API guide</a>
           <a href="/developers#workspace">Local setup</a>
-          <a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub ↗</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
@@ -166,6 +167,7 @@ for (const [provider, tool] of [
           <a href="/#faq">FAQ</a>
         </nav>
       </div>
+      <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
       <div class="build">
         <span>© 2026 Vesuna</span>
         <span>Sandbox · Simulated prices</span>

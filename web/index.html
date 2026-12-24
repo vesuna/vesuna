@@ -25,6 +25,7 @@
     <script src="/assets/motion.js" defer></script>
     <script src="/assets/guide.js" defer></script>
     <script src="/assets/sandbox.js" defer></script>
+    <script src="/assets/explore.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -38,10 +39,10 @@
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
-      <button type="button" class="motion-control" aria-label="Pause background motion" hidden></button>
+      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
     </header>
     <div class="landscape" aria-hidden="true">
-      <video muted playsinline loop preload="none"></video>
+      <video muted playsinline preload="none"></video>
     </div>
     <main id="main">
       <section class="intro home-intro" id="demo">
@@ -130,6 +131,27 @@
             <p id="why" aria-live="polite">Only $0.07 remains. Vesuna blocks the $0.10 request before it reaches the model. No charge for this step.</p>
           </div>
           <p class="scope">Example with simulated prices. Vesuna can check only requests your app routes through it.</p>
+        </section>
+        <section class="lab-console" id="budget-lab" aria-labelledby="lab-title">
+          <div class="lab-copy"><p class="chapter">Budget explorer · Simulated prices</p>
+            <h2 id="lab-title">How far will <em>your budget go?</em></h2>
+            <p>Slide the limit to see how many steps the client report can finish. Each step must fit its maximum price before it starts.</p>
+            <label for="lab-limit">Report budget <output id="lab-value" for="lab-limit">$0.50</output></label>
+            <input type="range" id="lab-limit" min="10" max="60" step="1" value="50" />
+            <a href="#demo" id="use-limit" class="go">Try this budget in the demo</a>
+          </div>
+          <figure class="budget-plot"><figcaption>Cost through the report</figcaption>
+            <svg viewBox="0 0 420 158" aria-hidden="true" focusable="false">
+              <defs><pattern id="plot-grid" width="34" height="24" patternUnits="userSpaceOnUse"><path d="M34 0H0V24" fill="none" stroke="#b9a384" stroke-opacity=".22"/></pattern></defs>
+              <rect width="420" height="158" fill="url(#plot-grid)"/>
+              <path id="plot-fill" fill="#c6986540"/><path id="plot-line" fill="none" stroke="#f1c99c" stroke-width="3"/>
+              <line id="plot-ceiling" x1="8" x2="412" stroke="#a8c9bc" stroke-width="2" stroke-dasharray="5 5"/>
+              <g id="plot-points" fill="#f7d6b3"></g>
+            </svg>
+            <div class="plot-key"><span>Spent</span><span>Budget limit</span></div>
+            <div class="plot-stages" id="plot-stages"></div>
+            <p id="plot-reading" aria-live="polite"></p>
+          </figure>
         </section>
         <section class="split owner-story" aria-labelledby="decide">
           <div>
@@ -261,7 +283,6 @@
           <h2>Developers</h2>
           <a href="/developers">API guide</a>
           <a href="/developers#workspace">Local setup</a>
-          <a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub ↗</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
@@ -270,6 +291,7 @@
           <a href="/#faq">FAQ</a>
         </nav>
       </div>
+      <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
       <div class="build">
         <span>© 2026 Vesuna</span>
         <span>Sandbox · Simulated prices</span>

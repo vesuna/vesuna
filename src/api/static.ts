@@ -17,6 +17,7 @@ const ASSETS: Record<string, string> = {
   'newsreader-italic.woff2': 'font/woff2',
   'inter.woff2': 'font/woff2',
   'guide.css': 'text/css; charset=utf-8',
+  'explore.js': 'text/javascript; charset=utf-8',
   'guide.js': 'text/javascript; charset=utf-8',
   'developers.js': 'text/javascript; charset=utf-8',
   'report.vtt': 'text/vtt; charset=utf-8',
