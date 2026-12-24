@@ -32,7 +32,7 @@
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
-        <a href="/" aria-current="page">Compare limits</a>
+        <a href="/" aria-current="page">Budget demo</a>
         <a href="/review">Owner review</a>
         <a href="/developers">Developers</a>
         <a href="/proof">Proof</a>
@@ -45,18 +45,26 @@
     </div>
     <main id="main">
       <section class="intro home-intro" id="demo">
-        <p class="eyebrow">AI agent spending control</p>
-        <h1>Give AI autonomy. <em>Keep the authority.</em></h1>
-        <p class="lede">Set one budget for each AI task. If a model call or paid lookup costs more than what’s left, Vesuna blocks it before it runs.</p>
+        <div class="hero-message">
+          <p class="eyebrow">Spending limits for AI agents</p>
+          <h1>Give AI autonomy. <em>Keep the authority.</em></h1>
+          <p class="lede">Give an AI task a spending limit. Vesuna checks each paid step and stops it if it costs more than the task has left.</p>
+        </div>
         <form class="composer" id="composer" novalidate>
+          <div class="budget-heading"><span>Try a client report</span><span>Sandbox</span></div>
           <div class="composer-row">
             <div class="amount" id="amount">
               <label for="limit">Budget (USD)</label>
               <span aria-hidden="true">$</span>
               <input id="limit" name="limit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.50" aria-describedby="limit-error sandbox-note" />
             </div>
-            <button class="primary" id="run" type="submit">Try the $0.50 demo</button>
           </div>
+          <div class="quote-preview" hidden>
+            <div><span>First step · AI summary</span><strong id="quote-cost"></strong></div>
+            <progress id="quote-share" aria-label="First step’s maximum share of the job budget"></progress>
+            <p id="quote-caption" aria-live="polite"></p>
+          </div>
+          <button class="primary" id="run" type="submit">Try the $0.50 demo</button>
           <p class="field-error" id="limit-error" hidden></p>
           <p class="sandbox-note" id="sandbox-note">Sandbox · Simulated prices · No key or payment required</p>
           <noscript><p class="sandbox-note">This page needs JavaScript to run a check. The same replay runs from the command line with npm run replay.</p></noscript>
@@ -78,8 +86,9 @@
         </div>
         <p class="frame-status" id="status" role="status" aria-live="polite">Loading the planned requests.</p>
         <div class="notice" id="notice" role="alert" hidden></div>
+        <p class="plan-context"><strong>Planned steps</strong> Each bar shows the most that step can cost. Run the report to see the actual decisions.</p>
         <div class="frame-body" id="result"></div>
-        <p class="plan-context">Your agent drafts a summary, buys market data and requests one more analysis. The bars show maximum prices. Run the demo to see the simulated charges.</p>
+
       </section>
 
       <section class="compare" id="compare" aria-labelledby="compare-title" hidden>

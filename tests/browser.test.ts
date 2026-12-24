@@ -90,10 +90,10 @@ for (const size of WIDTHS) {
     const { context, page, errors, requests } = await open(size);
 
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('h1').innerText(), 'Give AI autonomy. Keep the authority.');
+    assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'Give AI autonomy. Keep the authority.');
     assert.equal(
       await page.locator('.intro .lede').innerText(),
-      'Set one budget for each AI task. If a model call or paid lookup costs more than what’s left, Vesuna blocks it before it runs.',
+      'Give an AI task a spending limit. Vesuna checks each paid step and stops it if it costs more than the task has left.',
     );
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
     assert.deepEqual(await page.locator('#result meter').evaluateAll((meters: HTMLMeterElement[]) => meters.map(({ value, max }) => [value, max])), [
@@ -217,6 +217,12 @@ test('the headline button names the $0.50 example only while the amount is the e
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
   assert.ok(await page.getByRole('button', { name: 'Try the $0.50 demo' }).isVisible());
+  await page.getByLabel('Budget (USD)').fill('0.05');
+  assert.equal(await page.locator('#quote-caption').innerText(), 'This step exceeds your budget by $0.15.');
+  await page.getByLabel('Budget (USD)').fill('0.20');
+  assert.equal(await page.locator('#quote-caption').innerText(), 'This step fits within your $0.20 budget.');
+  await page.getByLabel('Budget (USD)').fill('');
+  assert.ok(await page.locator('.quote-preview').isHidden());
   await page.getByLabel('Budget (USD)').fill('0.61');
   assert.equal(await page.locator('#run').innerText(), 'Run the demo');
   await page.locator('#run').click();

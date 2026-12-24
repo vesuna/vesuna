@@ -2341,3 +2341,26 @@ h4 {
     row-gap: 0.8rem;
   }
 }
+@media (min-width: 721px) {
+  .site-header .site-nav {
+    border-radius: 0.55rem;
+    background: linear-gradient(115deg, #221f19ec, #101210ef);
+    border-color: #bd99704d;
+    box-shadow: inset 0 1px #fff1dc12;
+  }
+  .site-nav a {
+    border-radius: 0.28rem;
+  }
+  .site-nav a[aria-current] {
+    color: #ffddb9;
+    box-shadow: inset 0 -2px #d5a677;
+  }
+}
+@media (max-width: 720px) {
+  .js .site-nav.open {
+    border: 1px solid #ae8c6059;
+    border-radius: 0.65rem;
+    background: #121411;
+    box-shadow: 0 12px 24px #0009;
+  }
+}

@@ -96,11 +96,24 @@
 
   const [dollars, shares] = document.querySelectorAll('.chart-units button');
   function updateChart() {
-    const plan = result.querySelector('.plan');
-    if (!plan) return;
+    if (!state.scenario) return;
     const limit = BigInt(toMicros(input.value) ?? 0);
     const steps = state.scenario.steps;
     const budget = limit > 0n && limit <= BigInt(state.scenario.maxLimitMicros) ? limit : null;
+    const first = BigInt(steps[0].quotedMaxMicros);
+    const preview = document.querySelector('.quote-preview');
+    preview.hidden = !budget;
+    if (budget) {
+      const share = document.getElementById('quote-share');
+      share.max = Number(budget);
+      share.value = Number(first < budget ? first : budget);
+      preview.dataset.fits = String(first <= budget);
+      document.getElementById('quote-cost').textContent = 'Up to ' + usd(first);
+      document.getElementById('quote-caption').textContent =
+        first <= budget ? 'This step fits within your ' + usd(budget) + ' budget.' : 'This step exceeds your budget by ' + usd(first - budget) + '.';
+    }
+    const plan = result.querySelector('.plan');
+    if (!plan) return;
     const asShare = shares.getAttribute('aria-pressed') === 'true';
     const largest = Math.max(1, ...steps.map((step) => Number(step.quotedMaxMicros)));
     const max = asShare && budget ? Number(budget) : largest;
@@ -312,6 +325,7 @@
                   text: `Run again with ${usd(run.minimumLimitToCompleteMicros)}`,
                   onclick: () => {
                     input.value = usd(run.minimumLimitToCompleteMicros).slice(1);
+                    updateChart();
                     submit();
                   },
                 }),
