@@ -251,8 +251,8 @@ test('keyboard only: skip link, typed amount, Enter to run, focus lands on the r
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Menu');
 
   await page.keyboard.press('Tab');
-  for (const label of ['X', 'GitHub']) {
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent), label);
+  for (const label of ['Vesuna on X', 'Vesuna on GitHub']) {
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), label);
     await page.keyboard.press('Tab');
   }
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'limit');
@@ -437,13 +437,15 @@ test('a planned quote can be inspected as a share of the typed limit without run
   }
 });
 
-test('background motion ends automatically and the engraving releases its canvas on reduced motion', async (t) => {
+test('background motion continues after interaction and the engraving releases its canvas on reduced motion', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, errors } = await open();
   try {
     if (await page.locator('.landscape video').evaluate((video: HTMLVideoElement) => video.canPlayType('video/mp4') !== '')) {
       await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.currentTime > 0);
-      await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.paused, undefined, { timeout: 8000 });
+      await page.locator('#limit').click();
+      await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.landscape video')!.currentTime > 4.2, undefined, { timeout: 9000 });
+      assert.ok(await page.locator('.landscape video').evaluate((v: HTMLVideoElement) => v.loop && !v.paused));
       assert.equal(await page.locator('.motion-control').count(), 0);
     }
     await page.locator('.engraving').scrollIntoViewIfNeeded();

@@ -2,30 +2,15 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const video = document.querySelector('.landscape video');
   function setupVideo() {
-    let visible = false;
-    let finished = false;
-    function stop() {
-      finished = true;
-      video.pause();
-    }
     function update() {
-      if (reduced.matches || document.hidden || !visible || finished) {
+      if (reduced.matches || document.hidden) {
         video.pause();
         return;
       }
       if (!video.src) video.src = '/assets/veil.mp4';
-      video.play().catch((error) => {
-        if (error.name !== 'AbortError') stop();
-      });
+      video.play().catch(() => {});
     }
-    video.addEventListener('timeupdate', () => {
-      if (video.currentTime >= 4) stop();
-    });
-    video.addEventListener('ended', stop);
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      update();
-    }).observe(video);
+    update();
     document.addEventListener('visibilitychange', update);
     reduced.addEventListener('change', update);
   }
@@ -113,10 +98,11 @@
     requestAnimationFrame(paint);
   }
 
+  if (video && video.canPlayType('video/mp4')) setupVideo();
   if (!('IntersectionObserver' in window)) return;
-  if (video && !navigator.connection?.saveData && video.canPlayType('video/mp4')) setupVideo();
+  const lightScene = matchMedia('(max-width: 720px)').matches || navigator.connection?.saveData;
   const scene = document.querySelector('.engraving');
-  if (scene && !reduced.matches) {
+  if (scene && !lightScene && !reduced.matches) {
     const image = scene.querySelector('img');
     scene.classList.add('waiting');
     const observer = new IntersectionObserver(async ([entry]) => {

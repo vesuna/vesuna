@@ -39,10 +39,10 @@
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
       </nav>
-      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
+      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
     </header>
     <div class="landscape" aria-hidden="true">
-      <video muted playsinline preload="none"></video>
+      <video muted loop playsinline preload="none"></video>
     </div>
     <main id="main">
       <section class="intro home-intro" id="demo">
@@ -149,7 +149,8 @@
               <g id="plot-points" fill="#f7d6b3"></g>
             </svg>
             <div class="plot-key"><span>Spent</span><span>Budget limit</span></div>
-            <div class="plot-stages" id="plot-stages"></div>
+            <fieldset class="plot-stages" id="plot-stages"><legend>Inspect a step</legend></fieldset>
+            <p id="plot-detail" role="status"></p>
             <p id="plot-reading" aria-live="polite"></p>
           </figure>
         </section>
@@ -160,13 +161,15 @@
             <p>The agent can ask for more. Only the owner can raise the limit. Play both roles on one sandbox job and check the receipt after each decision.</p>
             <a class="primary go" href="/review">Try owner review</a>
           </div>
-          <div class="decision-record">
+          <div class="decision-record" id="decision-preview">
             <figure class="report-balance">
-              <figcaption>Client report <span>Sandbox</span></figcaption>
-              <p><strong>$0.07</strong> left of $0.50</p>
-              <div class="balance-strip" aria-hidden="true"></div>
-              <div class="balance-key"><span>$0.43 spent</span><span>$0.07 left</span></div>
+              <figcaption>Client report <span>Sandbox preview</span></figcaption>
+              <p><strong id="preview-left">$0.07</strong> left of <span id="preview-limit">$0.50</span></p>
+              <div class="balance-strip" aria-hidden="true"><i></i></div>
+              <div class="balance-key"><span id="preview-spent">$0.43 spent</span><span id="preview-extra">No further charge</span></div>
             </figure>
+            <fieldset class="lab-picks outcome-picks" hidden><legend>Preview an outcome</legend><button type="button" aria-pressed="true">Stop here</button><button type="button" aria-pressed="false">Use compact</button><button type="button" aria-pressed="false">Raise and retry</button></fieldset>
+            <p id="outcome-note" role="status" hidden></p>
             <dl class="choices">
             <div><dt>Raise the limit by $0.03</dt><dd>Only the owner can approve. A retry checks the current price against the new $0.53 limit.</dd></div>
             <div><dt>Choose a cheaper analysis</dt><dd>If a short answer will do, the compact option needs at most $0.06. It fits the $0.07 left.</dd></div>
@@ -230,6 +233,7 @@
           <div>
             <p class="chapter">FAQ</p>
             <h2 id="faq-title">Before your <em>first run.</em></h2>
+            <div id="faq-search-tools" hidden><label for="faq-search">Find a question</label><input id="faq-search" type="search" placeholder="Try “API key” or “payment”" /><p id="faq-count" role="status"></p></div>
             <nav class="faq-links" aria-label="FAQ topics">
               <a href="#faq-start">Getting started</a>
               <a href="#faq-cost">Budgets and payments</a>
@@ -291,7 +295,7 @@
           <a href="/#faq">FAQ</a>
         </nav>
       </div>
-      <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer">GitHub</a></nav>
+      <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X">X</a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
       <div class="build">
         <span>© 2026 Vesuna</span>
         <span>Sandbox · Simulated prices</span>

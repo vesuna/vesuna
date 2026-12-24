@@ -1910,3 +1910,132 @@ body:has(#film[open]) {
     display: none;
   }
 }
+
+#decision-preview .balance-strip {
+  position: relative;
+  overflow: hidden;
+  background: repeating-linear-gradient(-45deg, #473c31 0 3px, #ba9d7e 3px 4px);
+}
+#decision-preview .balance-strip i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #87674e, #e4b888);
+  transform: scaleX(0.86);
+}
+#decision-preview[data-outcome="1"] .balance-strip i {
+  transform: scaleX(0.96);
+}
+#decision-preview[data-outcome="2"] .balance-strip i {
+  transform: scaleX(1);
+}
+#preview-left {
+  font-variant-numeric: tabular-nums;
+}
+.outcome-picks {
+  margin: 1.15rem clamp(1rem, 2vw, 2rem) 0.75rem;
+}
+.outcome-picks legend,
+#faq-search-tools label {
+  margin-bottom: 0.6rem;
+  color: #eee4d7;
+  font-size: 0.94rem;
+  font-weight: 550;
+}
+#outcome-note {
+  margin: 0.5rem clamp(1rem, 2vw, 2rem) 1.4rem;
+  min-height: 3lh;
+  color: #e2d4c6;
+}
+#faq-search-tools {
+  margin: 1.15rem 0;
+}
+#faq-search-tools label {
+  display: block;
+}
+#faq-search {
+  width: 100%;
+  max-width: 23rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #8e7865;
+  border-radius: 0.5rem;
+  color: #f7e8dc;
+  background: #161613;
+  font: inherit;
+  min-height: 44px;
+}
+#faq-count:not(:empty) {
+  margin: 0.5rem 0;
+  color: #f5cfa9;
+}
+#faq [hidden],
+#decision-preview [hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #decision-preview .balance-strip i {
+    transition: transform 280ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .site-header .social-links a,
+    .tour-links a,
+    .footer-links a {
+      text-decoration: underline transparent;
+      text-underline-offset: 0.36em;
+      transition:
+        text-decoration-color 170ms,
+        color 170ms;
+    }
+    .site-header .social-links a:hover,
+    .tour-links a:hover,
+    .footer-links a:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+fieldset.plot-stages {
+  border: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  min-width: 0;
+}
+.plot-stages legend {
+  font-size: 0.84rem;
+  margin-top: 0.7rem;
+  color: #d9cbbc;
+}
+.plot-stages button {
+  text-align: left;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.45rem clamp(0.3rem, 1vw, 0.65rem);
+  border: 1px solid #776756;
+  border-radius: 0.4rem;
+  background: #1c1d18;
+  color: #f2e7da;
+  cursor: pointer;
+}
+.plot-stages button[aria-pressed="true"] {
+  background: #332b23;
+  border-color: #d5ac83;
+}
+.plot-stages small {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+#plot-detail {
+  min-height: 3lh;
+  margin: 0.75rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #e6d8c8;
+}
+.social-links img {
+  display: block;
+  filter: invert(0.93);
+}
+.social-links a:hover img,
+.social-links a:focus-visible img {
+  filter: invert(1);
+}

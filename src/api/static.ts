@@ -28,6 +28,7 @@ const ASSETS: Record<string, string> = {
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
+  'github.svg': 'image/svg+xml',
   'mark.svg': 'image/svg+xml',
   'favicon.svg': 'image/svg+xml',
   'mark-ink.svg': 'image/svg+xml',

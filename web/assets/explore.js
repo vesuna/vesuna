@@ -1,5 +1,5 @@
 (() => {
-  const { el, put } = window.JobBudget;
+  const { el } = window.JobBudget;
   const money = (cents) => '$' + (cents / 100).toFixed(2);
   const slider = document.getElementById('lab-limit');
   if (slider) {
@@ -9,12 +9,25 @@
       ['Follow-up', 10, 10],
     ];
     const y = (cents) => 148 - 2.2 * cents;
+    const stages = document.getElementById('plot-stages');
+    const detail = document.getElementById('plot-detail');
+    let selected = 2;
+    let explanations = [];
+    function inspect(index) {
+      selected = index;
+      for (const [i, button] of [...stages.querySelectorAll('button')].entries()) button.setAttribute('aria-pressed', String(i === selected));
+      for (const [i, point] of [...document.querySelectorAll('#plot-points circle')].entries()) point.setAttribute('r', i === selected ? '6' : '3');
+      detail.textContent = explanations[index];
+    }
+    const labels = steps.map(([name], index) => el('button', { type: 'button', onclick: () => inspect(index) }, el('small', { text: name }), el('strong')));
+    stages.append(...labels);
     function draw() {
       const cap = Number(slider.value);
       const points = [[16, y(0)]];
       let spent = 0;
       let sent = 0;
-      const labels = steps.map(([name, quote, charge], i) => {
+      explanations = steps.map(([name, quote, charge], i) => {
+        const available = cap - spent;
         const allowed = sent === i && spent + quote <= cap;
         const blocked = !allowed && sent === i;
         if (allowed) {
@@ -22,12 +35,11 @@
           sent++;
         }
         points.push([94 + i * 148, y(spent)]);
-        return el(
-          'div',
-          { 'data-result': allowed ? 'sent' : blocked ? 'blocked' : 'waiting' },
-          el('small', { text: name }),
-          el('strong', { text: allowed ? money(charge) : blocked ? 'Blocked' : 'Skipped' }),
-        );
+        labels[i].dataset.result = allowed ? 'sent' : blocked ? 'blocked' : 'waiting';
+        labels[i].lastElementChild.textContent = allowed ? money(charge) : blocked ? 'Blocked' : 'Skipped';
+        if (allowed) return name + ': ' + money(quote) + ' maximum fits the ' + money(available) + ' left. The simulated charge is ' + money(charge) + '.';
+        if (blocked) return name + ': ' + money(quote) + ' needed, ' + money(available) + ' available. The request stops before a charge.';
+        return name + ' was skipped because an earlier request stopped the report.';
       });
       const path = 'M' + points.map((pair) => pair.join(' ')).join(' L');
       document.getElementById('plot-line').setAttribute('d', path);
@@ -43,7 +55,7 @@
         return node;
       });
       document.getElementById('plot-points').replaceChildren(...dots);
-      put(document.getElementById('plot-stages'), labels);
+      inspect(selected);
       document.getElementById('lab-value').textContent = money(cap);
       slider.setAttribute('aria-valuetext', money(cap));
       document.getElementById('plot-reading').textContent = sent + ' of 3 steps completed. ' + money(spent) + ' spent, ' + money(cap - spent) + ' left.';
