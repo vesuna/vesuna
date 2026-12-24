@@ -336,6 +336,7 @@
             ? el('p', { class: 'next-job' }, 'A new run starts a separate job. ', el('a', { text: 'Try owner approval in another example', href: '/review' }))
             : null,
           entry.kept ? el('p', { class: 'blocked-note', text: 'Partial result kept. The statement below lists what was charged.' }) : null,
+          el('a', { class: 'receipt-jump', href: '#sheet-title', text: 'View job statement ↓' }),
           el(
             'p',
             { class: 'run-meta' },

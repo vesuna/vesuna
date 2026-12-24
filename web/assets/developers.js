@@ -21,12 +21,17 @@
   const state = document.getElementById('api-state');
   const summary = document.getElementById('api-summary');
   const data = document.getElementById('result-data');
+  const responseFold = window.JobBudget.fold('Full JSON response');
+  data.replaceWith(responseFold);
+  responseFold.append(data);
+  responseFold.hidden = true;
   const dispatchList = document.getElementById('dispatch-list');
   const example = document.getElementById('client-code');
   const pick = () => document.querySelector('input[name=budget]:checked').value;
   const choices = document.querySelector('.api-input fieldset');
   function reset() {
     example.textContent = `${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
+    responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
     state.textContent = `Expected at ${usd(pick())}`;
@@ -43,6 +48,7 @@
     choices.disabled = button.disabled = true;
     state.textContent = 'Running a new sandbox job…';
     summary.textContent = '';
+    responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
     try {
@@ -70,6 +76,7 @@
         ),
       );
       dispatchList.hidden = false;
+      responseFold.hidden = false;
       data.hidden = false;
     } catch (error) {
       state.textContent = 'No result available';

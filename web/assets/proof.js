@@ -90,10 +90,8 @@
           )
         : null,
       e
-        ? el(
-            'section',
-            null,
-            el('h2', { text: 'Case by case' }),
+        ? window.JobBudget.fold(
+            'Case by case (' + e.cases.length + ')',
             el(
               'table',
               { class: 'cases' },

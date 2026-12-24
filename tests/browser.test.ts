@@ -244,10 +244,10 @@ test('keyboard only: skip link, typed amount, Enter to run, focus lands on the r
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Menu');
   await page.keyboard.press('Enter');
-  assert.equal(await page.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'true');
   assert.ok(await page.getByRole('link', { name: 'Proof' }).first().isVisible());
   await page.keyboard.press('Escape');
-  assert.equal(await page.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'false');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Menu');
 
   await page.keyboard.press('Tab');
@@ -511,6 +511,11 @@ test('the status and proof pages render what their routes report, at phone width
     const { context, page, errors } = await open({ width: 320, height: 640, path });
     await page.locator('.facts, .verdict').first().waitFor();
     assert.equal(await page.locator('h1').count(), 1);
+    if (path === '/status') {
+      const capabilities = page.getByText('Sandbox capabilities', { exact: true });
+      assert.equal(await capabilities.locator('..').evaluate((node: HTMLDetailsElement) => node.open), false);
+      await capabilities.click();
+    }
     const text = await page.locator('main').innerText();
     if (path === '/status') {
       assert.match(text, /Live integrations tested\s+None/);
@@ -571,6 +576,9 @@ for (const width of [320, 721, 1440])
       ] as const) {
         await page.locator(`input[value="${value}"]`).check();
         await page.locator('#api-run').click();
+        await page.locator('#dispatch-list').waitFor();
+        const response = page.locator('details').filter({ has: page.locator('#result-data') });
+        if (!(await response.evaluate((node: HTMLDetailsElement) => node.open))) await response.locator('summary').click();
         await page.locator('#result-data').waitFor({ timeout: 5000 });
         const job = JSON.parse(await page.locator('#result-data').innerText());
         assert.equal(job.operations.at(-1).dispatches, sends);

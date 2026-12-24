@@ -56,12 +56,34 @@
     for (const node of document.querySelectorAll('[data-build]')) node.textContent = build;
   }
 
+  const compact = matchMedia('(max-width: 720px)');
+  function fold(label, ...children) {
+    return el('details', { class: 'mobile-fold', open: !compact.matches }, el('summary', { text: label }), ...children);
+  }
+  const footerGroups = Array.from(document.querySelectorAll('footer .footer-links'), (nav) => ({
+    nav,
+    heading: nav.querySelector('h2'),
+    links: [...nav.querySelectorAll('a')],
+  }));
+  function arrangeFooter() {
+    for (const { nav, heading, links } of footerGroups) {
+      if (compact.matches) nav.replaceChildren(fold(heading.textContent, ...links));
+      else nav.replaceChildren(heading, ...links);
+    }
+  }
+  arrangeFooter();
+  compact.addEventListener('change', () => {
+    arrangeFooter();
+    for (const group of document.querySelectorAll('main details.mobile-fold')) group.open = !compact.matches;
+  });
+
   const button = document.querySelector('.menu-button');
   const nav = document.getElementById('site-nav');
   if (button && nav) {
     const set = (open) => {
       nav.classList.toggle('open', open);
       button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? 'Close menu' : 'Menu';
     };
     document.addEventListener('click', (event) => {
       if (nav.classList.contains('open') && !nav.contains(event.target) && !button.contains(event.target)) set(false);
@@ -69,6 +91,7 @@
     nav.closest('header').addEventListener('focusout', (event) => {
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) set(false);
     });
+    compact.addEventListener('change', () => set(false));
     button.addEventListener('click', () => set(!nav.classList.contains('open')));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && nav.classList.contains('open')) {
@@ -78,5 +101,5 @@
     });
   }
 
-  window.JobBudget = { usd, el, put, utc, getJson, setBuild, paperBrand };
+  window.JobBudget = { fold, usd, el, put, utc, getJson, setBuild, paperBrand };
 })();

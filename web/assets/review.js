@@ -304,10 +304,30 @@
     const proposal = view.proposal;
     // One primary action: asking the owner when the preferred route is short, otherwise the recommended route.
     const primaryRoute = proposal ? null : view.routes.find((r) => r.recommended)?.id;
+    const actions = el(
+      'div',
+      { class: 'actions' },
+      proposal
+        ? el('button', {
+            class: 'primary',
+            type: 'button',
+            text: `Request ${usd(proposal.increaseMicros)} more`,
+            onclick: () =>
+              act({ path: `${jobPath}/limit-requests`, body: { limitMicros: proposal.limitMicros }, busyText: 'Sending the request to the owner.' }),
+          })
+        : null,
+      el('button', {
+        class: 'secondary',
+        type: 'button',
+        text: 'Stop the job',
+        onclick: () => act({ path: `${jobPath}/stop`, body: {}, busyText: 'Stopping the job.' }),
+      }),
+    );
     return el(
       'div',
       { class: 'role' },
       el('h4', { text: 'Operator' }),
+      proposal ? actions : null,
       el('p', { text: 'Routes for the third call. The model names are fixtures and no model runs.' }),
       el(
         'ol',
@@ -316,25 +336,7 @@
       ),
       view.noEligibleRoute ? el('p', { text: 'No eligible route.' }) : null,
       el('p', { text: view.recommendation }),
-      el(
-        'div',
-        { class: 'actions' },
-        proposal
-          ? el('button', {
-              class: 'primary',
-              type: 'button',
-              text: `Request ${usd(proposal.increaseMicros)} more`,
-              onclick: () =>
-                act({ path: `${jobPath}/limit-requests`, body: { limitMicros: proposal.limitMicros }, busyText: 'Sending the request to the owner.' }),
-            })
-          : null,
-        el('button', {
-          class: 'secondary',
-          type: 'button',
-          text: 'Stop the job',
-          onclick: () => act({ path: `${jobPath}/stop`, body: {}, busyText: 'Stopping the job.' }),
-        }),
-      ),
+      proposal ? null : actions,
     );
   }
 
@@ -468,6 +470,7 @@
           view.stage === 'complete' || view.stage === 'stopped'
             ? el('div', { class: 'actions' }, el('button', { class: 'secondary', type: 'button', text: 'Start a new job', onclick: reset }))
             : null,
+          el('a', { class: 'receipt-jump', href: '#sheet-title', text: 'View job statement ↓' }),
           el(
             'p',
             { class: 'run-meta' },

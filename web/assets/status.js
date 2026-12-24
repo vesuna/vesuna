@@ -65,10 +65,8 @@
           fact('Live integrations tested', s.testedLiveIntegrations.length ? s.testedLiveIntegrations.join(', ') : 'None'),
         ),
       ),
-      el(
-        'section',
-        null,
-        el('h2', { text: 'What exists' }),
+      window.JobBudget.fold(
+        'Sandbox capabilities',
         el(
           'dl',
           { class: 'facts' },
