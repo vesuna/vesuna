@@ -1911,39 +1911,38 @@ fieldset.plot-stages {
 .social-links a:focus-visible img {
   filter: invert(1);
 }
-.story > .owner-landscape {
-  padding: 0;
-  margin: clamp(2rem, 5vw, 4.5rem) 0 0;
-  border-block: 1px solid #a7886c77;
-  overflow: hidden;
-  border-radius: 0.9rem;
-}
-.decision-scene {
+.coastal-story {
+  overflow-x: clip;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  max-width: none;
+  margin: 0 calc(-1 * var(--gutter));
+  padding-inline: max(var(--gutter), calc((100% + 2 * var(--gutter) - 1080px) / 2));
+  background: linear-gradient(180deg, var(--canvas), #141a15 29%, #111812 60%, #0c100d 85%, #080907);
+}
+.coastal-story::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(38rem, 64vw, 70rem);
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #080907aa, transparent 80%),
+    url("/assets/summit.webp") center 60% / cover;
+  mask-image: linear-gradient(transparent, black 17%, black 49%, transparent);
+}
+.coastal-story > .owner-landscape {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.decision-scene {
   min-height: clamp(420px, 48vw, 550px);
   padding: clamp(1.1rem, 4.8vw, 4.25rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #252c29;
-}
-.decision-scene::before,
-.decision-scene::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-.decision-scene::before {
-  inset: -2%;
-  z-index: -2;
-  background: center 60% / cover url("/assets/summit.webp");
-}
-.decision-scene::after {
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #111913f2, #15201aaa 38%, #20211c0d 80%), linear-gradient(0deg, #10160ef2, transparent 50%);
 }
 .scene-brand {
   display: flex;
@@ -2010,8 +2009,8 @@ fieldset.plot-stages {
   font-size: clamp(0.9rem, 1.5vw, 1.2rem);
 }
 .decision-paper {
-  background: #efe9da;
-  color: #2c3026;
+  background: transparent;
+  color: #eee6d9;
   display: grid;
   grid-template-columns: 0.92fr 1.08fr;
   gap: 4%;
@@ -2019,7 +2018,7 @@ fieldset.plot-stages {
 }
 .decision-paper h3 {
   font: 400 clamp(2rem, 3.5vw, 3rem) / 1.1 var(--serif);
-  color: #2c3026;
+  color: #eee6d9;
   margin: 0 0 0.7rem;
 }
 .decision-paper fieldset {
@@ -2040,22 +2039,22 @@ fieldset.plot-stages {
   border: 1px solid #938d7d;
   border-radius: 4px;
   padding: 0.45rem 0.75rem;
-  color: #26342b;
+  color: #eee5d5;
   background: transparent;
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
 }
 .decision-paper button[aria-pressed="true"] {
-  color: #faf1e2;
-  background: #2b3d32;
-  border-color: #2b3d32;
+  color: #201d17;
+  background: #ebd1ac;
+  border-color: #ebd1ac;
 }
 .decision-paper a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #344736;
+  color: #e4c69e;
   text-underline-offset: 0.23em;
 }
 .decision-paper :is(button, a):focus-visible {
@@ -2084,108 +2083,74 @@ fieldset.plot-stages {
   margin: 0.7rem 0 0;
   line-height: 1.5;
   min-height: 3lh;
-  color: #353c31;
-}
-.owner-landscape + .use-story {
-  border-top: 0;
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 721px) {
-  .decision-scene::before {
-    transition: transform 0.8s ease-out;
-  }
-  [data-outcome="1"] > .decision-scene::before {
-    transform: translateX(-.8%) scale(1.02);
-  }
-  [data-outcome="2"] > .decision-scene::before {
-    transform: translateX(.8%) scale(1.02);
-  }
+  color: #d5d3c5;
 }
 @media (max-width: 720px) {
   .decision-paper {
     grid-template-columns: 1fr;
     gap: 1rem;
   }
-  .decision-scene::after {
-    background: linear-gradient(90deg, #131c16db, #151d1755), linear-gradient(0deg, #10160ef2, transparent 55%);
-  }
   .decision-route small {
     font-size: 0.75rem;
   }
-}
-@media (max-width: 720px) {
-  .decision-scene::before {
-    background-position: 92% 60%;
+  .coastal-story::before {
+    background-position: 80% center;
   }
 }
-/* The owner receipt continues into the guide to individual job budgets. */
-.story > .owner-landscape {
-  border-bottom: 0;
-  border-radius: 0.9rem 0.9rem 0 0;
-}
-.story > .use-story {
-  padding: clamp(1.15rem, 4vw, 3.25rem);
-  gap: clamp(1.5rem, 5vw, 4rem);
-  background: #e6e0d1;
-  color: #333b32;
-  border-top: 1px dashed #938a77;
-  border-radius: 0 0 0.9rem 0.9rem;
-}
-.use-story h2,
-.use-story summary {
-  color: #28382d;
-}
-.use-story h2 em,
-.use-story .chapter,
-.use-story summary::after,
-.use-story summary:hover {
-  color: #79512e;
+.coastal-story > .use-story,
+.coastal-story > .build-story {
+  border: 0;
+  padding-inline: clamp(1rem, 4vw, 3.25rem);
+  gap: clamp(1.5rem, 4vw, 4rem);
 }
 .use-story .questions {
-  border-color: #938a77;
+  border-color: #aa98765c;
 }
 .use-story .questions details {
-  padding-inline: 0.8rem;
-  border-color: #aaa28d;
+  padding-inline: 0;
+  border-color: #aa98765c;
 }
 .use-story .questions details[open] {
-  background: #f2eddf;
+  background: none;
   box-shadow: none;
 }
 .use-story .questions p {
-  color: #394236;
   padding-bottom: 0.2rem;
 }
 .use-story .questions a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #354c3b;
+  color: #dbbf98;
   text-underline-offset: 0.23em;
   margin-bottom: 0.45rem;
 }
-.use-story :is(a, summary):focus-visible {
-  outline: 2px solid #845029;
-  outline-offset: 1px;
+.coastal-story > .build-story {
+  position: relative;
 }
-.story > .build-story {
-  padding-inline: clamp(1rem, 4vw, 3.25rem);
-  gap: clamp(1.5rem, 4vw, 4rem);
-  border: 0;
+.build-story::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: -10rem calc(-1 * max(var(--gutter), (100vw - 1080px) / 2)) -22rem;
   background:
-    linear-gradient(115deg, #162019ed, #111610e0 60%, #151815bd),
-    url("/assets/summit.webp") center 88% / cover;
+    linear-gradient(90deg, #111810af 6%, #11181066 62%, #11181022),
+    url("/assets/headland.webp") 64% 50% / cover;
+  mask-image: linear-gradient(transparent, #000 23%, #000 59%, transparent);
 }
 .build-story .trace {
-  background: #131a16;
-  border-color: #8a947060;
+  background: none;
+  border: 0;
+  border-radius: 0;
 }
 .build-story .trace-title {
-  background: #253028;
-  color: #dce3d3;
-  border-color: #77847066;
+  background: none;
+  border-color: #a99c7f70;
+  padding-inline: 0;
 }
 .quote-case {
-  padding: clamp(0.9rem, 2vw, 1.5rem);
+  padding: 1rem 0;
 }
 .quote-case fieldset {
   border: 0;
@@ -2244,23 +2209,25 @@ fieldset.plot-stages {
   align-items: center;
   gap: 0.85rem clamp(1.5rem, 4vw, 3.5rem);
   padding-inline: clamp(1rem, 4vw, 3.25rem);
-  background: #171d18;
+  border: 0;
+  background: none;
 }
 .checks .live-slip {
   width: 100%;
   max-width: none;
   margin: 0;
-  background: #efe8d9;
-  border: 1px solid #bbb19a;
-  box-shadow: inset 0 3px #bf986d;
+  background: none;
+  padding-inline: 0;
+  border: 0;
+  box-shadow: none;
 }
 .checks .live-slip :is(strong, small),
 .checks .slip-head,
 .checks .slip-end {
-  color: #343e32;
+  color: #e3d5c0;
 }
 .checks .slip-flow > :last-child strong {
-  color: #804c29;
+  color: #f3bd90;
 }
 .checks .slip-head {
   border-color: #968a755c;
@@ -2275,7 +2242,8 @@ fieldset.plot-stages {
 .story > #faq {
   padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3.25rem);
   gap: clamp(1.5rem, 4vw, 3.5rem);
-  background: linear-gradient(#171d18, #0d100e 72%, #0b0c0a);
+  background: none;
+  border: 0;
 }
 #faq .questions {
   min-width: 0;
@@ -2288,8 +2256,8 @@ fieldset.plot-stages {
   padding-block: 0.9rem;
 }
 #faq .questions details[open] {
-  background: #212b23;
-  box-shadow: inset 2px 0 #adbd9e;
+  background: transparent;
+  box-shadow: none;
 }
 #faq-clear {
   margin-top: 0.4rem;
@@ -2299,15 +2267,6 @@ fieldset.plot-stages {
     align-self: start;
     position: sticky;
     top: 1.25rem;
-  }
-  #faq > div:first-child::after {
-    content: "";
-    display: block;
-    height: clamp(5rem, 11vw, 9rem);
-    margin-top: 1.5rem;
-    background: url("/assets/beacon.webp") center 48% / cover;
-    opacity: 0.55;
-    mask-image: linear-gradient(transparent, #000 25%, #000 70%, transparent);
   }
 }
 @media (max-width: 800px) {
@@ -2321,5 +2280,36 @@ fieldset.plot-stages {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .build-story::before {
+    background-image: linear-gradient(90deg, #10170fde, #10170f80 65%, #10170f48), url("/assets/headland-small.webp");
+    background-position: 78% 50%;
+  }
+}
+@media screen {
+  main:has(.coastal-story) {
+    padding-bottom: 0;
+  }
+  main:has(.coastal-story) + .site-footer {
+    margin-top: 0;
+  }
+  main:has(.coastal-story) + .site-footer .engraving {
+    border-top: 0;
+    mask-image: linear-gradient(transparent, #000 26%);
+  }
+}
+
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
+  .coastal-story::before {
+    transition: background-position 0.7s ease-out;
+  }
+  .coastal-story:has(.owner-landscape[data-outcome="1"])::before {
+    background-position: 52% 58%;
+  }
+  .coastal-story:has(.owner-landscape[data-outcome="2"])::before {
+    background-position: 48% 62%;
   }
 }

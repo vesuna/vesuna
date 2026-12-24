@@ -11,6 +11,8 @@ const PAGE_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 const ASSETS: Record<string, string> = {
+  'headland.webp': 'image/webp',
+  'headland-small.webp': 'image/webp',
   'summit.webp': 'image/webp',
   'beacon.webp': 'image/webp',
   'newsreader.woff2': 'font/woff2',
