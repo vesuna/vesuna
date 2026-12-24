@@ -703,27 +703,11 @@ body:has(#film[open]) {
 
 .story .journey {
   position: relative;
-  border: 1px solid #b48c635e;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse at 50% 30%, #63442c42, transparent 58%), linear-gradient(#c49c7310 1px, transparent 1px),
-    linear-gradient(90deg, #c49c7310 1px, transparent 1px), #111310;
-  background-size:
-    auto,
-    36px 36px,
-    36px 36px,
-    auto;
+  border: 0;
+  background: none;
 }
 .journey .pathway > div:not(.connection) {
   padding: 1rem 0.35rem;
-  background: #141612;
-  border: 1px solid #afa48a46;
-  border-radius: 8px;
-}
-.journey .pathway > div:nth-child(3) {
-  border-color: #c38e63;
-  background: radial-gradient(ellipse at 50% 0%, #413020, #191815 75%);
-  box-shadow: 0 0 25px #dca36514;
 }
 .journey .step-picks button[aria-pressed="true"] {
   background: #efc49a;
@@ -731,8 +715,7 @@ body:has(#film[open]) {
 }
 .journey #why {
   padding: 0.4rem 0.95rem;
-  background: #111310e8;
-  border-radius: 6px;
+  color: #e7ddcd;
 }
 .use-story .questions {
   align-self: start;
@@ -825,12 +808,10 @@ body:has(#film[open]) {
   max-width: 27rem;
   text-align: left;
   padding: clamp(1rem, 2.3vw, 1.7rem);
-  border: 1px solid #ac876090;
-  border-radius: 12px;
-  background: radial-gradient(ellipse at 95% 0%, #71503640, transparent 64%), linear-gradient(120deg, #1d1e19fa, #101210f7);
-  box-shadow:
-    inset 0 1px #f3d3ad1a,
-    0 12px 40px #0008;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 5px #080907;
 }
 .budget-heading,
 .quote-preview > div {
@@ -929,7 +910,7 @@ body:has(#film[open]) {
   text-align: center;
 }
 .home-intro + .frame .frame-head {
-  background: linear-gradient(110deg, #362b204d, transparent 65%);
+  background: none;
   border-bottom: 1px solid #b7926b4f;
 }
 .home-intro + .frame .step-index {
@@ -1001,7 +982,7 @@ body:has(#film[open]) {
 .home-intro + .frame .plan-context {
   border: 0;
   border-bottom: 1px solid #ab8d6e38;
-  background: #141510;
+  background: none;
   padding: 0.68rem clamp(0.85rem, 3vw, 2rem);
   color: #cfc6b7;
   line-height: 1.5;
@@ -1920,11 +1901,11 @@ fieldset.plot-stages {
   padding-inline: max(var(--gutter), calc((100% + 2 * var(--gutter) - 1080px) / 2));
   background: linear-gradient(180deg, var(--canvas), #141a15 29%, #111812 60%, #0c100d 85%, #080907);
 }
-.coastal-story::before {
+.coastal-story > .owner-landscape::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: clamp(38rem, 64vw, 70rem);
+  inset: -22rem calc(-1 * max(var(--gutter), (100vw - 1080px) / 2)) auto;
+  height: clamp(62rem, 88vw, 90rem);
   pointer-events: none;
   z-index: -1;
   background:
@@ -1933,6 +1914,7 @@ fieldset.plot-stages {
   mask-image: linear-gradient(transparent, black 17%, black 49%, transparent);
 }
 .coastal-story > .owner-landscape {
+  position: relative;
   margin: 0;
   padding: 0;
   border: 0;
@@ -2093,7 +2075,7 @@ fieldset.plot-stages {
   .decision-route small {
     font-size: 0.75rem;
   }
-  .coastal-story::before {
+  .coastal-story > .owner-landscape::before {
     background-position: 80% center;
   }
 }
@@ -2303,13 +2285,85 @@ fieldset.plot-stages {
 }
 
 @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
-  .coastal-story::before {
+  .coastal-story > .owner-landscape::before {
     transition: background-position 0.7s ease-out;
   }
-  .coastal-story:has(.owner-landscape[data-outcome="1"])::before {
+  .coastal-story > .owner-landscape[data-outcome="1"]::before {
     background-position: 52% 58%;
   }
-  .coastal-story:has(.owner-landscape[data-outcome="2"])::before {
+  .coastal-story > .owner-landscape[data-outcome="2"]::before {
     background-position: 48% 62%;
+  }
+}
+
+.home-intro + .frame {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.home-intro + .frame::before {
+  content: none;
+}
+.home-intro + .frame::after {
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, #c7956266 20%, #b4c2a94d 80%, transparent);
+}
+body:has(.home-intro) .landscape {
+  mask-image: linear-gradient(#000 65%, transparent);
+}
+body:has(.home-intro) .landscape::after {
+  background: radial-gradient(ellipse 73% 88% at 55% 45%, #08090780, transparent 82%);
+}
+.coastal-story > #how {
+  position: relative;
+  border: 0;
+  padding-inline: clamp(0.5rem, 3vw, 2rem);
+}
+#how::before {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+  inset: -3rem calc(-1 * max(var(--gutter), (100vw - 1080px) / 2)) -34rem;
+  background:
+    linear-gradient(90deg, #10150f77, #0b0e0b99 48%, #090c0966),
+    url("/assets/headland.webp") center 63% / cover;
+  transform: scaleX(-1);
+  mask-image: linear-gradient(transparent, #000 24%, #000 70%, transparent);
+}
+.coastal-story > .lab-console {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  margin-block: 0;
+  padding-block: clamp(2rem, 5.8vw, 5.5rem);
+}
+.lab-console .budget-plot {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.plot-stages button {
+  border: 0;
+  border-top: 1px solid #98836977;
+  border-radius: 0;
+  background: transparent;
+}
+.plot-stages button[aria-pressed="true"] {
+  border-top: 2px solid #edc89c;
+  background: linear-gradient(#a4866229, transparent);
+}
+@media (max-width: 720px) {
+  #how::before {
+    bottom: -48rem;
+    background-image: linear-gradient(90deg, #10150fbc, #0b0e0b99 48%, #090c0988), url("/assets/headland-small.webp");
+    background-position: 78% center;
+  }
+  .home-intro #composer {
+    padding-inline: 0;
   }
 }
