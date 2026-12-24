@@ -7,15 +7,19 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - No live call has been made. A live adapter exists and is tested against a local stand-in only. No real key has been used and no charge has been compared with an invoice. By default every provider is an in-process test double with fixed, simulated prices.
 - The hosted deployment is new and thinly tested. The Worker and the Durable Object were deployed to Cloudflare once, on 2026-12-22, as a signed-out sandbox at `https://vesuna.app`. One hosted check passed (`scripts/sandbox-check.ts`: status, a session, the four sandbox budgets, one job for one key sent twice, a stranger refused the statement). Nothing else has been observed on the host: no browser test, no load, no eviction, no rollback.
 - The container image is one container with a SQLite file on a volume. It has only ever been built in CI, and it has not been built since the move to SQLite. The staging compose file was deleted.
-- No workspace or token can be created on Cloudflare. The admin command needs a database file and cannot reach a Durable Object's database, so a Cloudflare deployment would serve the signed-out sandbox only.
+- Workspaces on the hosted server are caller-reported only. Your code calls the provider and reports the charge. The server does not call a provider for you, does not see your provider key, and does not check a reported charge against anything.
+- Open sign-up has no bot check. It is held back by two caps: 5 workspaces an hour from one address and 500 a day in total.
+- A workspace cannot be deleted or exported as a whole yet, and nothing removes an unused one.
 - No customers, no pilot, no measured saving.
 - No external review result is claimed for this version.
-- No sign-up and no login. Workspaces and tokens are created by an operator with a command on the Node server.
+- No email, no password and no login. A workspace is an owner token and an operator token. The owner token can replace either one. If both are lost, the workspace cannot be reached and nobody can restore it.
 - No local-only processing. A job with a local-only policy is blocked, because no local runner exists.
 
 ## Boundary of the limit
 
 - The limit covers requests routed through this service. A call made with a separate provider key is outside it.
+- On a caller-reported job the limit is a decision, not a barrier. It holds only if your code asks before each request and does not send a blocked one.
+- A hold on a caller-reported job that is never settled or released stays held and keeps that part of the budget unavailable.
 - A ceiling needs a bounded maximum price from the provider. A request with only an estimate is refused.
 - A blocked request has no cost. Its quoted maximum is a ceiling on one request and is never counted as money saved.
 

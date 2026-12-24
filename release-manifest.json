@@ -17,7 +17,9 @@
     "hostedDeployment": "one Cloudflare Worker and Durable Object at https://vesuna.app, signed-out sandbox only, deployed 2026-12-22. One hosted sandbox check passed. No accounts, no live provider, no load or rollback test",
     "reconciliation": "local, against test doubles. Lost live requests are closed by an owner by hand",
     "proofPage": "local, built from the evidence file of the commit being served",
-    "workspaceAdmin": "local, command-line creation of workspaces and tokens"
+    "workspaceAdmin": "local, command-line creation of workspaces and tokens",
+    "openWorkspaces": "sign-up over HTTP with an owner and an operator token, tested over loopback and in the local Workers runtime",
+    "callerReportedJobs": "reserve before the call, settle or release from the caller's report, tested over loopback and in the local Workers runtime. Charges are not checked against a provider"
   },
   "lastLocalCheck": null,
   "evidence": []

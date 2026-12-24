@@ -23,6 +23,8 @@ const ASSETS: Record<string, string> = {
   'docs.js': 'text/javascript; charset=utf-8',
   'guide.js': 'text/javascript; charset=utf-8',
   'developers.js': 'text/javascript; charset=utf-8',
+  'console.css': 'text/css; charset=utf-8',
+  'console.js': 'text/javascript; charset=utf-8',
   'report.vtt': 'text/vtt; charset=utf-8',
   'app.css': 'text/css; charset=utf-8',
   'motion.js': 'text/javascript; charset=utf-8',
@@ -91,6 +93,7 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     route('GET', '/assets/report\\.mp4', ({ req }) => video(files, 'report', req.headers.range)),
     route('GET', '/docs', () => page(files, 'docs.html', origin)),
     route('GET', '/developers', () => page(files, 'developers.html', origin)),
+    route('GET', '/app', () => page(files, 'app.html', origin)),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
   return { routes, status: () => page(files, 'status.html', origin) };

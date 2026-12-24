@@ -2364,3 +2364,9 @@ h4 {
     box-shadow: 0 12px 24px #0009;
   }
 }
+/* Seven links fit the bar down to the menu breakpoint only with tighter spacing. */
+@media (min-width: 721px) and (max-width: 779px) {
+  .site-header .site-nav a {
+    padding: 0 0.4rem;
+  }
+}

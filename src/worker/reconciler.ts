@@ -44,9 +44,10 @@ export async function reconcileOnce(
         else report.stillUnknown += 1;
         continue;
       }
-      // A dispatch left in flight by a dead process is in the same position as a lost reply.
-      if (item.state === 'dispatching') await markUnknown(db, actor, item.operationId, 'worker_interrupted', now);
       const adapter = registry.get(item.provider)?.adapter;
+      // A dispatch left in flight by a dead process is in the same position as a lost reply. A provider this server
+      // does not know is called by the workspace's own code, which reports the outcome itself, so its hold just waits.
+      if (item.state === 'dispatching' && adapter) await markUnknown(db, actor, item.operationId, 'worker_interrupted', now);
       const before = await getOperation(db, actor, item.jobId, item.operationId);
       const after = adapter && before.state === 'unknown' ? await reconcile(db, actor, before, adapter, () => now) : before;
       if (after.state === 'settled') report.settled += 1;

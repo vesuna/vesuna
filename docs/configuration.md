@@ -12,6 +12,7 @@ The service runs in two places, and they take different settings. The Node serve
 | `PORT` | no | `8787` | Listening port. |
 | `HOST` | no | `127.0.0.1` | Listening address. Loopback unless set. The container image sets `0.0.0.0`. |
 | `PUBLIC_ORIGIN` | for a hosted server | none | Public address, scheme and host only, such as `https://example.com`. Makes link-preview addresses absolute and restricts state-changing sandbox calls to that origin. |
+| `SELF_SERVE` | no | off | Set to `on` to let anyone open a workspace with `POST /v1/workspaces`. Off, workspaces come from the admin command only. |
 | `SECURE_COOKIES` | for a hosted server | off | Set to `1` behind TLS so the sandbox cookie is marked `Secure`. |
 | `TRUSTED_PROXY_HOPS` | behind a proxy | `0` | Number of reverse proxies that append to `X-Forwarded-For`. Rate limits use the entry that many places from the right. `0` uses the socket address and ignores the header. |
 | `BUILD_ID` | in a container | Git commit | Build name shown on pages, statements and `/status`. The image stamps it at build time because it has no Git checkout. |

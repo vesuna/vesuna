@@ -16,6 +16,8 @@ export interface Env {
   BUILD_ID?: string;
   /** Public address, scheme and host only. */
   PUBLIC_ORIGIN?: string;
+  /** "on" lets anyone open a workspace over HTTP. */
+  SELF_SERVE?: string;
   [name: string]: unknown;
 }
 
@@ -70,6 +72,7 @@ export class Ledger extends DurableObject<Env> {
       build,
       schemaVersion,
       secureCookies: true,
+      selfServe: env.SELF_SERVE === 'on',
       publicOrigin: env.PUBLIC_ORIGIN,
       allowedOrigins: env.PUBLIC_ORIGIN ? [env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
       readEvidence: async () => {

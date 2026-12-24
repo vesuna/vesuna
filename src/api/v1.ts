@@ -1,16 +1,16 @@
 import { buildExport, exportToCsv, publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
-import { createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, resolveUnknown, tableBalance } from '../ledger/ledger.ts';
-import { POLICIES } from '../policies.ts';
+import { ANY, createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, resolveUnknown, tableBalance } from '../ledger/ledger.ts';
+import { CALLER_REPORTED, POLICIES } from '../policies.ts';
 import { reconcile, runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
 import { authenticate, type Caller, sha256 } from './auth.ts';
 import { type Context, format, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
 
-const PRIVATE = { 'cache-control': 'private, no-store' };
+export const PRIVATE = { 'cache-control': 'private, no-store' };
 
-async function caller(app: AppState, ctx: Context): Promise<Caller> {
+export async function caller(app: AppState, ctx: Context): Promise<Caller> {
   const who = await authenticate(app.db, ctx.req);
   app.limiter.take(`v1:${who.tokenId}`, app.limits.v1RequestsPerMinute, 60_000, ctx.now);
   ctx.note({ workspaceId: who.workspaceId });
@@ -23,7 +23,7 @@ function provider(app: AppState, name: string) {
   return registered;
 }
 
-async function operationView(app: AppState, who: Caller, jobId: string, operation: Operation, extra: Record<string, unknown> = {}) {
+export async function operationView(app: AppState, who: Caller, jobId: string, operation: Operation, extra: Record<string, unknown> = {}) {
   const balance = await tableBalance(app.db, who, jobId);
   const registered = app.registry.get(operation.provider);
   return {
@@ -42,6 +42,7 @@ async function operationView(app: AppState, who: Caller, jobId: string, operatio
   };
 }
 
+export const PROVIDER_NAME = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 async function postJob(app: AppState, ctx: Context): Promise<Reply> {
@@ -52,12 +53,22 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
     limitMicros: 'string',
     clientFeeMicros: 'string?',
     deadline: 'string?',
+    providers: 'string?',
   });
   const policy = Object.hasOwn(POLICIES, body.policyId) ? POLICIES[body.policyId]! : null;
   if (!policy) throw new HttpError(422, 'policy_unknown', 'Unknown policy.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > policy.maxLimitMicros) throw new HttpError(422, 'limit_above_policy_maximum', 'The limit is above what this policy allows.');
-  if (!policy.approvedProviders.every((name) => app.registry.has(name))) {
+  // Naming providers narrows a caller-reported job to them. Every other policy fixes its own list.
+  let approvedProviders = policy.approvedProviders;
+  if (body.providers !== undefined) {
+    if (policy.id !== CALLER_REPORTED) throw new HttpError(400, 'field_invalid', 'providers can only be set on a caller-reported job.');
+    approvedProviders = [...new Set(body.providers.split(',').map((name) => name.trim()))];
+    if (approvedProviders.length > 20 || !approvedProviders.every((name) => PROVIDER_NAME.test(name))) {
+      throw new HttpError(400, 'field_invalid', 'providers is a comma-separated list of up to 20 names: lowercase letters, digits, dots, hyphens.');
+    }
+  }
+  if (!policy.approvedProviders.every((name) => name === ANY || app.registry.has(name))) {
     throw new HttpError(422, 'policy_unavailable', 'This policy needs a provider that is not enabled on this server.');
   }
   const invalidDeadline = new HttpError(400, 'field_invalid', 'deadline must be an ISO 8601 date and time with a zone, such as 2027-01-31T17:00:00Z.');
@@ -72,7 +83,7 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
       clientRef: body.clientRef,
       currency: CURRENCY,
       limitMicros,
-      approvedProviders: policy.approvedProviders,
+      approvedProviders,
       allowedTools: policy.allowedTools,
       dataClass: policy.dataClass,
       deadline,
@@ -102,6 +113,14 @@ async function postOperation(app: AppState, ctx: Context): Promise<Reply> {
   const who = await caller(app, ctx);
   const key = idempotencyKey(ctx.req);
   const body = shape(await readJson(ctx.req), { provider: 'string', tool: 'string', label: 'string' });
+  // On a caller-reported job nothing is dispatched from here, so a test double must not settle a charge on it.
+  if ((await getJob(app.db, who, ctx.params.jobId!)).policyId === CALLER_REPORTED) {
+    throw new HttpError(
+      409,
+      'caller_reported_job',
+      'This job is caller-reported. Reserve with POST /v1/jobs/{jobId}/reservations and report the charge afterwards.',
+    );
+  }
   const registered = provider(app, body.provider);
   const quote = await registered.adapter.quote(body.tool, ctx.now);
   if (!quote) throw new HttpError(422, 'tool_unknown', 'This provider does not offer that tool.');
@@ -232,8 +251,14 @@ async function postApproval(app: AppState, ctx: Context): Promise<Reply> {
 async function getJobStatement(app: AppState, ctx: Context): Promise<Reply> {
   const who = await caller(app, ctx);
   const kind = format(ctx.url);
-  const statement = await getStatement(app.db, who, ctx.params.jobId!);
-  const data = buildExport(statement, { generatedAt: ctx.now, build: app.build, schemaVersion: app.schemaVersion });
+  const job = await getJob(app.db, who, ctx.params.jobId!);
+  const statement = await getStatement(app.db, who, job.id);
+  const data = buildExport(statement, {
+    generatedAt: ctx.now,
+    build: app.build,
+    schemaVersion: app.schemaVersion,
+    callerReported: job.policyId === CALLER_REPORTED,
+  });
   ctx.note({ jobId: data.jobId, format: kind });
   if (kind === 'csv') {
     return {

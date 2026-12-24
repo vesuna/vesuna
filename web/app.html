@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workspace console: Vesuna</title>
+    <meta name="description" content="Open a Vesuna workspace, give each job a dollar limit, and see what your agent's code holds and spends against it." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vesuna" />
+    <meta property="og:title" content="Workspace console: Vesuna" />
+    <meta property="og:description" content="Open a Vesuna workspace, give each job a dollar limit, and see what your agent's code holds and spends against it." />
+    <meta property="og:url" content="{{origin}}/app" />
+    <meta property="og:image" content="{{origin}}/assets/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Vesuna mark and name on a dark background" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <link rel="stylesheet" href="/assets/guide.css" />
+    <link rel="stylesheet" href="/assets/console.css" />
+    <script src="/assets/shared.js" defer></script>
+    <script src="/assets/motion.js" defer></script>
+    <script src="/assets/console.js" defer></script>
+  </head>
+  <body class="inner-coast">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Site">
+        <a href="/">Budget demo</a>
+        <a href="/review">Owner review</a>
+        <a href="/app" aria-current="page">Workspace</a>
+        <a href="/developers">Developers</a>
+        <a href="/docs">Docs</a>
+        <a href="/proof">Proof</a>
+        <a href="/status">Status</a>
+      </nav>
+      <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
+    </header>
+    <main id="main">
+      <div class="page records-page console">
+        <header class="records-head"><h1>Workspace console</h1><p>Give each job a dollar limit, then see what your agent's code holds and spends against it.</p></header>
+        <p class="lede" id="console-state">Checking this server.</p>
+        <p class="actions" id="boot-retry-row" hidden><button type="button" class="secondary" id="boot-retry">Try again</button></p>
+        <p class="visually-hidden" id="console-live" role="status" aria-live="polite"></p>
+        <noscript><p>This page needs JavaScript. The same actions are available over HTTP, described in <a href="/docs">the docs</a>.</p></noscript>
+
+        <div class="entry" id="signed-out" hidden>
+          <section class="console-block" aria-labelledby="open-title">
+            <h2 id="open-title" tabindex="-1">Open a workspace</h2>
+            <div id="create-part">
+              <p>A workspace has no email and no password. You get two tokens: an owner token for you and an operator token for your agent's code.</p>
+              <form id="create-form" novalidate>
+                <label for="workspace-name">Workspace name</label>
+                <input id="workspace-name" name="name" type="text" maxlength="80" autocomplete="organization" aria-describedby="workspace-name-hint" />
+                <p class="hint" id="workspace-name-hint">2 to 80 characters, for example your company or team name.</p>
+                <p class="form-error" role="alert" id="create-error"></p>
+                <div class="actions"><button type="submit" class="primary">Open workspace</button></div>
+              </form>
+            </div>
+            <p id="signup-closed" hidden>This server does not let visitors open a workspace. Its admin creates workspaces and hands out the tokens. If you have a token, use it here.</p>
+            <div id="new-tokens" hidden>
+              <h3 id="new-tokens-title" tabindex="-1">Save both tokens now</h3>
+              <p>Vesuna stores only a hash of each token, so this page cannot show them again. If you lose one, the owner token can replace it.</p>
+              <p class="token-name" id="owner-token-label">Owner token: raises limits, cancels jobs, replaces tokens</p>
+              <div class="token-box"><code id="owner-token"></code><button type="button" class="copy" data-copy="owner-token" data-copy-name="owner token">Copy</button></div>
+              <p class="token-name" id="operator-token-label">Operator token: for your agent's code</p>
+              <div class="token-box"><code id="operator-token"></code><button type="button" class="copy" data-copy="operator-token" data-copy-name="operator token">Copy</button></div>
+              <p class="form-error" role="alert" id="continue-error"></p>
+              <div class="actions"><button type="button" class="primary" id="continue-owner">Continue with the owner token</button></div>
+            </div>
+          </section>
+          <section class="console-block" aria-labelledby="token-title">
+            <h2 id="token-title">Use a token</h2>
+            <p>Paste an owner or operator token to open its workspace.</p>
+            <form id="token-form" novalidate>
+              <label for="token-input">Workspace token</label>
+              <div class="with-button">
+                <input id="token-input" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="token-hint" />
+                <button type="button" class="secondary" id="token-toggle" aria-pressed="false" aria-controls="token-input">Show</button>
+              </div>
+              <p class="hint" id="token-hint">Starts with jbk_. This tab keeps it in session storage only, so it is forgotten when the tab closes.</p>
+              <p class="form-error" role="alert" id="token-error"></p>
+              <div class="actions"><button type="submit" class="primary">Open with this token</button></div>
+            </form>
+          </section>
+        </div>
+
+        <div id="signed-in" hidden>
+          <section class="console-block" aria-labelledby="workspace-title">
+            <div class="block-head">
+              <h2 id="workspace-title" tabindex="-1">Workspace</h2>
+              <button type="button" class="secondary" id="sign-out">Sign out</button>
+            </div>
+            <dl class="facts" id="workspace-facts"></dl>
+            <p class="hint">This tab keeps your token in session storage only. It is forgotten when the tab closes or when you sign out.</p>
+          </section>
+
+          <div id="jobs-view">
+            <section class="console-block" aria-labelledby="jobs-title">
+              <div class="block-head">
+                <h2 id="jobs-title" tabindex="-1">Jobs</h2>
+                <button type="button" class="secondary" id="jobs-refresh">Refresh</button>
+              </div>
+              <p id="jobs-state">Loading jobs.</p>
+              <p class="form-error" role="alert" id="jobs-error"></p>
+              <div class="table-wrap" id="jobs-wrap" hidden>
+                <table class="ledger" id="jobs-table">
+                  <caption class="visually-hidden">Jobs in this workspace, newest first</caption>
+                  <thead><tr><th scope="col">Client reference</th><th scope="col">Status</th><th scope="col" class="num">Limit</th><th scope="col" class="num">Spent</th><th scope="col" class="num">Held</th><th scope="col" class="num">Left</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Blocked</th></tr></thead>
+                  <tbody id="jobs-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="console-block" aria-labelledby="new-job-title">
+              <h2 id="new-job-title">New job</h2>
+              <p>A job is one piece of client work with a fixed dollar limit. Your agent's code asks this job before each paid request.</p>
+              <form id="job-form" novalidate>
+                <label for="job-ref">Client reference</label>
+                <input id="job-ref" name="clientRef" type="text" maxlength="200" autocomplete="off" aria-describedby="job-ref-hint" />
+                <p class="hint" id="job-ref-hint">Your own name for the work, such as an invoice or ticket number.</p>
+                <label for="job-limit">Limit in dollars</label>
+                <input id="job-limit" name="limit" type="text" inputmode="decimal" autocomplete="off" aria-describedby="job-limit-hint" />
+                <p class="hint" id="job-limit-hint">The most this job may spend in total, for example 5.00.</p>
+                <label for="job-providers">Allowed providers (optional)</label>
+                <input id="job-providers" name="providers" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="job-providers-hint" />
+                <p class="hint" id="job-providers-hint">Lowercase names separated by commas, such as openai,serper. Leave empty to allow any provider.</p>
+                <p class="form-error" role="alert" id="job-form-error"></p>
+                <div class="actions"><button type="submit" class="primary">Create job</button></div>
+              </form>
+            </section>
+
+            <section class="console-block" id="token-admin" aria-labelledby="token-admin-title" hidden>
+              <p class="chapter">Owner only</p>
+              <h2 id="token-admin-title">Replace a token</h2>
+              <p>Use this when a token is lost or has leaked. The old token of that role stops working at once, so update any code that uses it.</p>
+              <form id="replace-form" novalidate>
+                <label for="replace-role">Token to replace</label>
+                <select id="replace-role" name="role"><option value="operator">Operator token</option><option value="owner">Owner token</option></select>
+                <p class="form-error" role="alert" id="replace-error"></p>
+                <div class="actions"><button type="submit" class="secondary">Replace token</button></div>
+              </form>
+              <div id="replaced" hidden>
+                <h3 id="replaced-title" tabindex="-1">New token</h3>
+                <p id="replaced-note"></p>
+                <div class="token-box"><code id="replaced-token"></code><button type="button" class="copy" data-copy="replaced-token" data-copy-name="new token">Copy</button></div>
+                <div class="actions"><button type="button" class="secondary" id="replaced-done">I saved it, hide the token</button></div>
+              </div>
+            </section>
+          </div>
+
+          <div id="job-view" hidden>
+            <section class="console-block" aria-labelledby="job-title">
+              <div class="block-head">
+                <h2 id="job-title" tabindex="-1">Job</h2>
+                <button type="button" class="secondary" id="job-back">All jobs</button>
+              </div>
+              <p id="job-state">Loading the statement.</p>
+              <p class="form-error" role="alert" id="job-error"></p>
+              <div id="job-body" hidden>
+                <dl class="budget">
+                  <div><dt>Limit</dt><dd id="budget-limit"></dd></div>
+                  <div><dt class="key spent">Spent</dt><dd id="budget-spent"></dd></div>
+                  <div><dt class="key held">Held</dt><dd id="budget-held"></dd></div>
+                  <div class="left"><dt class="key">Left</dt><dd id="budget-left"></dd></div>
+                </dl>
+                <svg class="budget-bar" id="budget-bar" role="img" aria-labelledby="budget-bar-text" width="100%" height="16" focusable="false">
+                  <title id="budget-bar-text"></title>
+                  <defs><pattern id="held-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch" width="3" height="6" /></pattern></defs>
+                  <rect class="track" x="0" y="0" width="100%" height="16" />
+                  <rect class="seg-spent" id="bar-spent" x="0" y="0" width="0" height="16" />
+                  <rect class="seg-held" id="bar-held" x="0" y="0" width="0" height="16" fill="url(#held-hatch)" />
+                </svg>
+                <dl class="facts" id="job-facts"></dl>
+                <p class="hint" id="job-notice"></p>
+              </div>
+            </section>
+
+            <section class="console-block" id="hand-check" aria-labelledby="check-title" hidden>
+              <p class="chapter">For trying the flow</p>
+              <h3 id="check-title">Check a request by hand</h3>
+              <p>Your agent's code normally asks this question before each paid request. This form asks it once, so you can see the answer. Vesuna sends nothing to a provider.</p>
+              <form id="check-form" novalidate>
+                <label for="check-label">What the request is for</label>
+                <input id="check-label" name="label" type="text" maxlength="200" autocomplete="off" aria-describedby="check-label-hint" />
+                <p class="hint" id="check-label-hint">A short label for the statement, such as summarize brief.</p>
+                <label for="check-provider">Provider</label>
+                <input id="check-provider" name="provider" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="check-provider-hint" />
+                <p class="hint" id="check-provider-hint">A lowercase name such as openai.</p>
+                <label for="check-max">Most it could cost, in dollars</label>
+                <input id="check-max" name="max" type="text" inputmode="decimal" autocomplete="off" aria-describedby="check-max-hint" />
+                <p class="hint" id="check-max-hint">Vesuna holds this amount if the request is allowed, for example 0.05.</p>
+                <p class="form-error" role="alert" id="check-error"></p>
+                <div class="actions"><button type="submit" class="primary">Ask Vesuna</button></div>
+              </form>
+              <div class="answer" id="check-answer" hidden><p class="verdict" id="check-verdict"></p><p id="check-detail"></p></div>
+            </section>
+
+            <section class="console-block" aria-labelledby="statement-title">
+              <div class="block-head">
+                <h3 id="statement-title">Statement</h3>
+                <button type="button" class="secondary" id="csv-download">Download CSV</button>
+              </div>
+              <p class="form-error" role="alert" id="statement-error"></p>
+              <p id="statement-empty" hidden></p>
+              <div class="table-wrap" id="statement-wrap" hidden>
+                <table class="ledger" id="statement-table">
+                  <caption class="visually-hidden">Every request this job was asked about</caption>
+                  <thead><tr><th scope="col">Request</th><th scope="col">Result</th><th scope="col" class="num">Maximum</th><th scope="col" class="num">Charged</th><th scope="col" class="num">Held</th><th scope="col" class="num">Freed</th></tr></thead>
+                  <tbody id="statement-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="console-block" aria-labelledby="limit-title">
+              <h3 id="limit-title">Limit</h3>
+              <p id="limit-now"></p>
+              <ul id="limit-history" hidden></ul>
+              <p class="form-error" role="alert" id="limit-error"></p>
+              <ul class="requests" id="limit-requests" hidden></ul>
+              <form id="limit-form" novalidate>
+                <label for="limit-new">Ask for a new total limit, in dollars</label>
+                <input id="limit-new" name="limit" type="text" inputmode="decimal" autocomplete="off" aria-describedby="limit-new-hint" />
+                <p class="hint" id="limit-new-hint">Enter the new total, not the amount to add. Nothing changes until the owner approves.</p>
+                <p class="form-error" role="alert" id="limit-form-error"></p>
+                <div class="actions"><button type="submit" class="secondary">Ask for this limit</button></div>
+              </form>
+            </section>
+
+            <section class="console-block" id="cancel-block" aria-labelledby="cancel-title" hidden>
+              <p class="chapter">Owner only</p>
+              <h3 id="cancel-title">Cancel this job</h3>
+              <p>A canceled job refuses every new request and cannot be reopened. Amounts already held stay held until your code reports them.</p>
+              <p class="form-error" role="alert" id="cancel-error"></p>
+              <div class="actions"><button type="button" class="secondary" id="cancel-job">Cancel job</button></div>
+            </section>
+          </div>
+        </div>
+
+        <section class="console-block" id="from-code" aria-labelledby="code-title">
+          <h2 id="code-title">Use it from your code</h2>
+          <p>The limit only works if your code asks before every paid request and stops when the answer is blocked. Vesuna never calls the provider and never sees your provider key. Your code makes the call and reports what it cost.</p>
+          <div class="block-head"><p id="code-note">Node 20 or newer. Set <code>VESUNA_TOKEN</code> to your operator token.</p><button type="button" class="copy" data-copy="agent-code" data-copy-name="example">Copy code</button></div>
+          <pre><code id="agent-code"></code></pre>
+          <p>Every route and field is in <a href="/docs">the docs</a>. The <a href="/developers">developer guide</a> has a sandbox with simulated prices.</p>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="engraving" aria-hidden="true">
+        <img src="/assets/beacon.webp" loading="lazy" decoding="async" alt="" />
+        <span class="beacon-orbit"></span>
+        <span class="coast-name">Vesuna</span>
+      </div>
+      <div class="rules">
+        <div class="footer-brand">
+          <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+          <p>Job budgets for AI agents</p>
+          <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
+        </div>
+        <nav class="footer-links" aria-label="Product">
+          <h2>Product</h2>
+          <a href="/#demo">Try the demo</a>
+          <a href="/docs#quickstart">First-report guide</a>
+          <a href="/#how">How it works</a>
+          <a href="/review">Owner review</a>
+        </nav>
+        <nav class="footer-links" aria-label="Developers">
+          <h2>Developers</h2>
+          <a href="/developers#sandbox">Try the sandbox API</a>
+          <a href="/developers#workspace">Local setup</a>
+          <a href="/app">Open a workspace</a>
+        </nav>
+        <nav class="footer-links" aria-label="Resources">
+          <h2>Resources</h2>
+          <a href="/docs">Documentation</a>
+          <a href="/proof">Test results</a>
+          <a href="/status">System status</a>
+          <a href="/#faq">FAQ</a>
+        </nav>
+      </div>
+      <div class="build">
+        <span>© 2026 Vesuna</span>
+        <span>Caller-reported jobs</span>
+        <span>Build <span data-build>not loaded</span></span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

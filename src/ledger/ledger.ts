@@ -10,6 +10,13 @@ type Client = Queryable;
 /** Data class of a job whose material may only be processed by a local runner. No hosted provider is allowed. */
 export const LOCAL_ONLY = 'local_only';
 
+/**
+ * A provider or tool list holding this entry accepts any name. Only the caller-reported policy uses it: there the
+ * caller's own code reaches the provider, so this service has no destination to restrict.
+ */
+export const ANY = '*';
+const allows = (list: string[], name: string): boolean => list.includes(ANY) || list.includes(name);
+
 const SYSTEM_PREFIX = 'system:';
 const RECONCILER = `${SYSTEM_PREFIX}reconciler`;
 
@@ -290,8 +297,8 @@ export async function requestOperation(db: Db, actor: Actor, jobId: string, requ
     if (job.status !== 'open') reason = `job_${job.status}`;
     else if (job.deadline && now > job.deadline) reason = 'deadline_passed';
     else if (job.dataClass === LOCAL_ONLY) reason = 'local_runner_unavailable';
-    else if (!job.approvedProviders.includes(request.provider)) reason = 'provider_not_approved';
-    else if (!job.allowedTools.includes(request.tool)) reason = 'tool_not_allowed';
+    else if (!allows(job.approvedProviders, request.provider)) reason = 'provider_not_approved';
+    else if (!allows(job.allowedTools, request.tool)) reason = 'tool_not_allowed';
     else if (now >= request.quoteExpiresAt) reason = 'quote_expired';
     else if (max > available) reason = 'over_limit';
 
@@ -363,7 +370,7 @@ export async function beginDispatch(db: Db, actor: Actor, operationId: string, n
     if (job.status !== 'open') stop = `job_${job.status}`;
     else if (job.deadline && now > job.deadline) stop = 'deadline_passed';
     else if (now >= operation.quoteExpiresAt) stop = 'quote_expired';
-    else if (!job.approvedProviders.includes(operation.provider)) stop = 'provider_not_approved';
+    else if (!allows(job.approvedProviders, operation.provider)) stop = 'provider_not_approved';
 
     if (stop) {
       const reason = `${stop}_before_dispatch`;

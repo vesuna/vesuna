@@ -1,0 +1,408 @@
+/* Workspace console: only what app.css and guide.css do not already provide. Colors come from their tokens. */
+.console {
+  --line: color-mix(in srgb, var(--boundary) 55%, transparent);
+}
+/* The shoreline photo has rock bright enough to drop body text below 4.5:1. This feathered scrim keeps it readable. */
+@media screen {
+  .inner-coast .console {
+    background: color-mix(in srgb, var(--canvas) 64%, transparent);
+    box-shadow: 0 0 2.5rem 2.5rem color-mix(in srgb, var(--canvas) 64%, transparent);
+  }
+}
+.console [hidden] {
+  display: none;
+}
+
+/* Blocks are separated by a rule, the same way the status page separates its records. */
+.console .console-block {
+  margin-top: 0;
+  padding: clamp(1.1rem, 2.5vw, 1.9rem) 0;
+  border-top: 1px solid var(--line);
+}
+.console #console-state {
+  margin-bottom: 1.2rem;
+}
+.console h2 {
+  font: 420 clamp(1.5rem, 1.2rem + 1.2vw, 2rem) / 1.2 var(--serif);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.console h3 {
+  margin-bottom: 0.6rem;
+}
+.console :is(h2, h3)[tabindex="-1"]:focus-visible {
+  outline-offset: 6px;
+}
+.console .chapter {
+  margin-bottom: 0.5rem;
+}
+.console .console-block > p,
+.console .console-block > div > p {
+  max-width: 62ch;
+  line-height: 1.6;
+}
+.console p + p,
+.console p + form,
+.console ul + form,
+.console .facts + p,
+.console form + div,
+.console .token-box + .token-name {
+  margin-top: 0.9rem;
+}
+
+/* Signed out: the two ways in sit side by side when both fit, and stack when they do not. */
+.entry {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  column-gap: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.block-head :is(h2, h3, p) {
+  margin: 0;
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+/* Forms */
+.console form {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 30rem;
+}
+.console label {
+  color: var(--heading);
+  font-weight: 550;
+}
+.console .hint + label {
+  margin-top: 0.75rem;
+}
+.console :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--boundary);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--heading);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 1rem;
+}
+.console :is(input, select):hover {
+  border-color: var(--heading);
+}
+.console :is(input, select):disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.console select {
+  cursor: pointer;
+}
+.console [aria-invalid="true"] {
+  border-color: var(--rose);
+  border-width: 2px;
+}
+.console .hint {
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.console .form-error {
+  color: var(--rose);
+  font-weight: 600;
+}
+.console .form-error:empty {
+  display: none;
+}
+.console .form-error::before {
+  content: "Not done: ";
+}
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+}
+.with-button input {
+  flex: 1;
+}
+.with-button button {
+  flex: none;
+}
+
+/* A token is an exact string, so it is set in a fixed-width face and may break anywhere. */
+.token-name {
+  color: var(--heading);
+  font-weight: 550;
+}
+.token-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 34rem;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.8rem;
+  border: 1px solid var(--boundary);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.token-box code {
+  flex: 1;
+  min-width: 0;
+  color: var(--heading);
+  font:
+    0.875rem / 1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.console .copy {
+  flex: none;
+  color: var(--action);
+}
+
+/* Tables: a real table when it fits, labeled rows on a phone. The wrapper scrolls on its own in between. */
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.ledger :is(th, td) {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.ledger :is(th, td):last-child {
+  padding-right: 0;
+}
+.ledger thead th {
+  color: var(--heading);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ledger tbody th {
+  font-weight: 400;
+  min-width: 9rem;
+}
+.ledger .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.ledger td.num {
+  color: var(--heading);
+}
+.ledger .sub {
+  display: block;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.ledger tr.has-actions > :is(th, td) {
+  border-bottom: 0;
+}
+.ledger .line-actions td {
+  padding-top: 0;
+}
+.job-open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.job-open:hover {
+  color: var(--action);
+}
+.job-open:active {
+  color: var(--rose);
+}
+.report {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) auto auto;
+  align-items: end;
+  justify-content: start;
+  gap: 0.35rem 0.6rem;
+  max-width: none;
+}
+.report label {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+.report .form-error {
+  grid-column: 1 / -1;
+}
+
+/* Budget: "Left" decides whether the next request passes, so it is the one number in the accent color. */
+.budget {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1rem 0 0.9rem;
+}
+.budget dt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+.budget dd {
+  color: var(--heading);
+  font: 400 clamp(1.5rem, 1.1rem + 1.8vw, 2.4rem) / 1.2 var(--serif);
+  overflow-wrap: anywhere;
+}
+.budget .left dd {
+  color: var(--action);
+}
+.budget .key::before {
+  content: "";
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--boundary);
+}
+.budget .key.spent::before {
+  border-color: var(--heading);
+  background: var(--heading);
+}
+.budget .key.held::before {
+  border-color: var(--heading);
+  background: repeating-linear-gradient(45deg, var(--heading) 0 2px, transparent 2px 4px);
+}
+.budget-bar {
+  display: block;
+  margin-bottom: 1.2rem;
+}
+.budget-bar .track {
+  fill: var(--panel);
+  stroke: var(--boundary);
+  stroke-width: 1;
+}
+.budget-bar .seg-spent,
+.budget-bar .hatch {
+  fill: var(--heading);
+}
+.budget-bar .seg-held {
+  stroke: var(--heading);
+  stroke-width: 1;
+}
+
+.answer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.answer .verdict {
+  margin-bottom: 0.3rem;
+}
+.console .requests {
+  padding: 0;
+  list-style: none;
+}
+.console .requests li {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.console .requests li + li {
+  margin-top: 0;
+}
+.console #limit-history,
+.console .requests {
+  margin: 0.9rem 0;
+}
+.console pre + p {
+  margin-top: 0.9rem;
+}
+.console pre code {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ledger,
+  .ledger :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .ledger tr {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger tr.has-actions {
+    padding-bottom: 0.3rem;
+    border-bottom: 0;
+  }
+  .ledger tr.line-actions {
+    padding-top: 0;
+  }
+  .ledger :is(th, td) {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+  .ledger tbody th {
+    min-width: 0;
+    margin-bottom: 0.25rem;
+  }
+  .ledger td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: right;
+  }
+  .ledger td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text);
+    text-align: left;
+  }
+  .budget {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report :is(input, button) {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .budget-bar .seg-spent,
+  .budget-bar .hatch {
+    fill: CanvasText;
+  }
+  .budget-bar .track {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+}

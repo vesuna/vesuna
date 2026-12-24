@@ -55,6 +55,7 @@ try {
   console.log(`\nSandbox served by the Worker, build ${build}:`);
   try {
     execFileSync(process.execPath, ['scripts/sandbox-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
+    execFileSync(process.execPath, ['scripts/workspace-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
   } catch {
     failed = true;
   }

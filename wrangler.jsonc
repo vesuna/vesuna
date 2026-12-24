@@ -3,11 +3,12 @@
   "main": "src/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The public address. BUILD_ID is passed at deploy time. No live provider variable is set here: sandbox only.
+  // The public address. BUILD_ID is passed at deploy time. SELF_SERVE lets anyone open a workspace. No live provider
+  // variable is set here: this deployment never calls a model or data provider itself.
   "routes": [{ "pattern": "vesuna.app", "custom_domain": true }, { "pattern": "www.vesuna.app", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
-  "vars": { "PUBLIC_ORIGIN": "https://vesuna.app" },
+  "vars": { "PUBLIC_ORIGIN": "https://vesuna.app", "SELF_SERVE": "on" },
   // Pages and assets are served by the application, which adds the security headers and fills in the public address.
   "assets": {
     "directory": "./dist/cloudflare/assets",

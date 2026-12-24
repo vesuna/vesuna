@@ -20,6 +20,8 @@ const KNOWN_REASONS = new Set([
   'provider_rate_limited',
   'provider_spend_cap_reached',
   'resolved_by_owner',
+  'no_charge_reported_by_caller',
+  'canceled_by_owner',
 ]);
 const KNOWN_PATTERN = /^(already_(denied|reserved|dispatching|unknown|settled|released)|[a-z_]+_before_dispatch)$/;
 
@@ -50,7 +52,11 @@ export const SANDBOX_NOTICE = 'Sandbox. Simulated prices. No external charges.';
 /** A live charge is this service's own arithmetic on reported usage. Only the provider's invoice is the bill. */
 export const LIVE_NOTICE = 'Live provider. Charges are computed from reported usage and a configured price table, not from the provider invoice.';
 
-export type Reconciliation = 'reconciled' | 'pending' | 'released_no_charge' | 'not_applicable';
+/** The caller's code made the request and stated the charge. Nothing here was read from a provider. */
+export const CALLER_NOTICE =
+  'Caller-reported. Your own code called the provider and reported each charge. Vesuna did not contact the provider or check an invoice.';
+
+export type Reconciliation = 'reconciled' | 'reported_by_caller' | 'pending' | 'released_no_charge' | 'not_applicable';
 
 export interface ExportLine {
   operationId: string;
@@ -100,11 +106,13 @@ const RECONCILIATION: Record<string, Reconciliation> = {
 
 export function buildExport(
   statement: Statement,
-  meta: { generatedAt: Date; build: string; schemaVersion: number; observedDispatches?: Record<string, number> },
+  meta: { generatedAt: Date; build: string; schemaVersion: number; observedDispatches?: Record<string, number>; callerReported?: boolean },
 ): StatementExport {
+  const reconciliation = (state: string): Reconciliation =>
+    meta.callerReported && state === 'settled' ? 'reported_by_caller' : (RECONCILIATION[state] ?? 'pending');
   return {
     mode: statement.mode,
-    notice: statement.mode === 'sandbox' ? SANDBOX_NOTICE : statement.mode === 'live' ? LIVE_NOTICE : null,
+    notice: meta.callerReported ? CALLER_NOTICE : statement.mode === 'sandbox' ? SANDBOX_NOTICE : statement.mode === 'live' ? LIVE_NOTICE : null,
     jobId: statement.jobId,
     generatedAt: meta.generatedAt.toISOString(),
     build: meta.build,
@@ -132,7 +140,7 @@ export function buildExport(
       provider: line.provider,
       quotedMaxMicros: line.quotedMaxMicros,
       state: line.state,
-      reconciliation: RECONCILIATION[line.state] ?? 'pending',
+      reconciliation: reconciliation(line.state),
       confirmedMicros: line.confirmedMicros,
       heldMicros: line.heldMicros,
       releasedMicros: line.releasedMicros,

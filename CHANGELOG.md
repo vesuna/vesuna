@@ -4,6 +4,17 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ## Unreleased
 
+### Added
+
+- Open workspaces. With `SELF_SERVE=on`, `POST /v1/workspaces` creates a workspace and returns an owner token and an operator token once. `GET /v1/workspace`, `GET /v1/jobs` and `POST /v1/tokens` (owner replaces a role's tokens) complete it.
+- Caller-reported jobs, the `caller-reported` policy: the caller's code asks `POST /v1/jobs/{id}/reservations` before each paid request, calls the provider itself, then reports to `.../settlement` or `.../release`. `POST /v1/jobs/{id}/cancel` stops a job. The statement of such a job says the charges were reported by the caller.
+- A workspace console at `/app`.
+- `scripts/workspace-check.ts`, a check of the whole workspace flow against a running server. `npm run cf:check` runs it in the local Workers runtime.
+
+### Changed
+
+- The reconciler no longer marks a stale dispatch as unknown when the provider is not one this server calls. Such a hold belongs to a caller-reported job and waits for the caller's report.
+
 ### Changed
 
 - The database is now SQLite everywhere. Postgres is gone. The hosted deployment is meant to be a Cloudflare Worker in front of one Durable Object, which owns the database and runs the same request handler. Locally, in the tests and for self-hosting, the same code uses Node's built-in SQLite. Nothing has been deployed.

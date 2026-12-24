@@ -13,6 +13,7 @@ import { reviewRoutes } from './review.ts';
 import { sandboxRoutes } from './sandbox.ts';
 import { type Files, staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
+import { workspaceRoutes } from './workspaces.ts';
 
 export interface Limits {
   sessionTtlMs: number;
@@ -21,6 +22,10 @@ export interface Limits {
   sandboxRunsPerSession: number;
   sandboxMaxLimitMicros: bigint;
   v1RequestsPerMinute: number;
+  /** New workspaces one address may create in an hour. */
+  workspacesPerHourPerAddress: number;
+  /** New workspaces accepted in any 24 hours, from everyone together. */
+  workspacesPerDay: number;
 }
 
 const DEFAULT_LIMITS: Limits = {
@@ -30,6 +35,8 @@ const DEFAULT_LIMITS: Limits = {
   sandboxRunsPerSession: 50,
   sandboxMaxLimitMicros: 10_000_000n,
   v1RequestsPerMinute: 240,
+  workspacesPerHourPerAddress: 5,
+  workspacesPerDay: 500,
 };
 
 export interface RequestLogEntry {
@@ -61,6 +68,8 @@ export interface AppOptions {
   publicOrigin?: string;
   /** Number of reverse proxies in front of this process that append to X-Forwarded-For. Zero means none. */
   trustedProxyHops?: number;
+  /** Lets anyone create a workspace over HTTP. Off unless the deployment asks for it; a self-hosted server uses the admin command. */
+  selfServe?: boolean;
   limits?: Partial<Limits>;
 }
 
@@ -78,15 +87,27 @@ const COMMON_LIMITATIONS = [
 ];
 
 /** What the status route says about providers. It follows the registry, so it cannot claim more than is switched on. */
-function statusLimitations(live: boolean): string[] {
+function statusLimitations(live: boolean, selfServe: boolean): string[] {
+  const workspaces = selfServe
+    ? [
+        'Workspaces are open to anyone. A workspace is its two tokens: there is no email, no password and no recovery if both tokens are lost.',
+        'On a caller-reported job your own code calls the provider and reports the charge. This server does not contact the provider and does not check the charge against an invoice.',
+        'A hold that is never reported stays held until it is settled or released.',
+      ]
+    : [];
   const providers = live
     ? [
         'A live provider is enabled for workspace jobs under a live policy. The public sandbox pages never use it.',
         'Live charges are computed from reported usage and a configured price table. They are not checked against an invoice.',
         'A live request whose reply is lost stays on hold. The provider offers no lookup for a single request.',
       ]
-    : ['Sandbox only. Prices are simulated and every provider is an in-process test double.', 'No live provider integration has been tested.'];
-  return [...providers, ...COMMON_LIMITATIONS];
+    : [
+        selfServe
+          ? 'The public demo pages are a sandbox: simulated prices, and every provider there is an in-process test double.'
+          : 'Sandbox only. Prices are simulated and every provider is an in-process test double.',
+        'No live provider integration has been tested.',
+      ];
+  return [...workspaces, ...providers, ...COMMON_LIMITATIONS];
 }
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -132,7 +153,8 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         testedLiveIntegrations: [],
         recordedLiveRuns: [LIVE_RUN_SUMMARY],
         providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
-        limitations: statusLimitations(live),
+        workspaces: { signUp: app.selfServe ? 'open' : 'admin-command', callerReportedJobs: true },
+        limitations: statusLimitations(live, app.selfServe === true),
       },
       headers: { 'cache-control': 'no-store', vary: 'accept' },
     };
@@ -151,6 +173,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     ...sandboxRoutes(app),
     ...reviewRoutes(app),
     ...v1Routes(app),
+    ...workspaceRoutes(app),
     ...publicRoutes(app, () => routes),
     route('GET', '/status', status),
     route('GET', '/api/proof', proof),

@@ -1,6 +1,6 @@
 import { LIVE_TOOLS } from './adapters/live-tools.ts';
 import type { JobMode } from './core/types.ts';
-import { LOCAL_ONLY } from './ledger/ledger.ts';
+import { ANY, LOCAL_ONLY } from './ledger/ledger.ts';
 
 export interface Policy {
   id: string;
@@ -11,6 +11,8 @@ export interface Policy {
   maxLimitMicros: bigint;
   mode: JobMode;
 }
+
+export const CALLER_REPORTED = 'caller-reported';
 
 /** Jobs are created from one of these. A caller chooses a policy and cannot widen it. */
 export const POLICIES: Record<string, Policy> = {
@@ -41,6 +43,17 @@ export const POLICIES: Record<string, Policy> = {
     allowedTools: Object.keys(LIVE_TOOLS),
     dataClass: 'public',
     maxLimitMicros: 5_000_000n,
+    mode: 'live',
+  },
+  // The caller's own code reaches the provider with the caller's own key. This service decides before the call and
+  // records the charge the caller reports afterwards. It contacts nobody, so a job may name any provider.
+  [CALLER_REPORTED]: {
+    id: CALLER_REPORTED,
+    description: 'Your code calls the provider with its own key. Each request is reserved before the call and settled from the charge you report.',
+    approvedProviders: [ANY],
+    allowedTools: [ANY],
+    dataClass: 'caller-held',
+    maxLimitMicros: 100_000_000_000n,
     mode: 'live',
   },
 };

@@ -10,9 +10,21 @@ Start the local server as described below. Open `/` and try the $0.50 budget. Th
 
 Open `/review` to keep the same job and test the owner's decision. Approval changes the limit. A separate retry checks the price again before sending. At `/developers`, run both budgets against the sandbox API and follow the Node.js example to route individual operations through a local workspace. Only calls routed through Vesuna count toward the job.
 
+## Use it
+
+Open a workspace at `/app` on a server with sign-up switched on, or with one request:
+
+```bash
+curl -s -X POST https://vesuna.app/v1/workspaces -H 'content-type: application/json' -d '{"name":"My agency"}'
+```
+
+The answer holds an owner token and an operator token, each shown once. Give the operator token to your agent's code. Create a job with a limit, then before every paid request ask `POST /v1/jobs/{id}/reservations` with the most the request can cost. If the answer is `allowed`, make the request with your own provider key and report the charge to `.../settlement`. If it is `blocked`, do not make it. Vesuna never calls your provider and never holds your keys or your money. The routes are in [docs/api.md](docs/api.md).
+
+The limit holds only for requests your code asks about first. The charge recorded is the one your code reports.
+
 ## Status
 
-Local sandbox only. What exists today:
+What exists today:
 
 - A SQLite ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
 - An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
@@ -22,12 +34,12 @@ Local sandbox only. What exists today:
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
 - Automated tests against a real SQLite database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
-- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. The hosted sandbox uses simulated prices and has no workspace sign-up.
-
+- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. The hosted demo pages use simulated prices.
+- Workspaces anyone can open over HTTP when the server allows it, with an owner token and an operator token, and caller-reported jobs: your code reserves before each paid request, calls the provider itself, and reports the charge. A console page at `/app` does the same by hand.
 - An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
 - A container image definition for running the Node server yourself, with the SQLite file on a volume, and an admin command that creates a workspace and issues tokens. Neither has been run on a host, and the image has not been built since the move to SQLite.
 
-What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, a hosted service with accounts (the address `https://vesuna.app` serves the signed-out sandbox only, with simulated prices), and any customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
+What does not exist: a live call that was actually made, a comparison of any charge with a provider invoice, email or password accounts (a workspace is its two tokens), any check of a reported charge against a provider, and any measured customer use. By default every provider is an in-process test double with simulated prices, no request leaves your machine, and nothing here charges anyone. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 

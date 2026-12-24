@@ -68,6 +68,7 @@ const server = createServer(
     build: buildId(),
     schemaVersion,
     secureCookies: process.env.SECURE_COOKIES === '1',
+    selfServe: process.env.SELF_SERVE === 'on',
     currentBuild: buildId,
     publicOrigin: process.env.PUBLIC_ORIGIN,
     // With a public address configured, state-changing sandbox calls are accepted from that origin only.

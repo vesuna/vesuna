@@ -1,6 +1,6 @@
 # HTTP API
 
-Local sandbox. Every provider behind this API is an in-process test double with simulated prices. Nothing here contacts an external service or charges anyone.
+Two things are served here. The sandbox routes replay a fixed scenario on in-process test doubles with simulated prices. The workspace routes keep real budgets: on a caller-reported job your own code calls the provider with its own key, asks this API before each request and reports the charge afterwards. This service never contacts a provider for such a job and never holds money or keys.
 
 Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and keeps its database in memory, so everything is gone when the process exits. The same routes are served by the Cloudflare Worker, which has only run in the local Workers runtime (`npm run cf:check`).
 
@@ -105,7 +105,27 @@ Each route has a fixture model name, a provider, a quoted maximum, a constraint 
 
 ## Workspace API
 
-Bearer token in the `Authorization` header. A token belongs to one member of one workspace. Tokens are stored as hashes and cannot be read back. An operator issues one with the admin command, `node src/admin.ts token-issue`. There is no sign-up route.
+Bearer token in the `Authorization` header. A token belongs to one member of one workspace. Tokens are stored as hashes and cannot be read back.
+
+On a server started with `SELF_SERVE=on`, anyone can open a workspace over HTTP. Otherwise an operator creates workspaces and tokens with the admin command, `node src/admin.ts`, and `POST /v1/workspaces` answers 404.
+
+### POST /v1/workspaces
+
+No token. Body: `name` (2 to 80 characters). Returns 201 with `workspaceId`, `name`, `createdAt` and `tokens.owner` and `tokens.operator`. Each token is shown in this one response and never again. There is no email, no password and no recovery: the owner token can replace either token, and if both are lost the workspace cannot be reached.
+
+One address may open 5 workspaces an hour (429 `rate_limited`). The server accepts 500 new workspaces in any 24 hours (429 `signups_paused`).
+
+### GET /v1/workspace
+
+Returns `workspaceId`, `name`, `role` (`owner` or `operator`), `createdAt` and the number of `jobs`.
+
+### POST /v1/tokens
+
+Owner only. Body: `role` (`owner` or `operator`). Revokes every token of that role and returns a new one, once. Use it to replace a lost token or cut off a leaked one. Replacing the owner token ends the token that made the call.
+
+### GET /v1/jobs
+
+The workspace's 100 newest jobs, each with `jobId`, `clientRef`, `policyId`, `mode`, `status`, `createdAt`, the number of `requests` and `blocked` requests, and `budget`.
 
 ### POST /v1/jobs
 
@@ -113,9 +133,44 @@ Body: `policyId`, `clientRef`, `limitMicros`, and optionally `clientFeeMicros` a
 
 Returns 201 with `jobId`, `mode`, `policyId`, `policyVersion`, `status`, `currency` and `budget`.
 
-`mode` is `sandbox` or `live` and comes from the policy. The `live-model-brief` policy names a real provider and can be used only on a server where that provider was enabled by configuration. Elsewhere the call returns 422 `policy_unavailable`. See [live-provider.md](live-provider.md).
+The `caller-reported` policy is the one for real work on a hosted server. It accepts one more field, `providers`: a comma-separated list of up to 20 provider names (lowercase letters, digits, dots, hyphens) that the job may spend with. Without it the job accepts any provider name. Its maximum limit is `"100000000000"` ($100,000).
+
+`mode` is `sandbox` or `live` and comes from the policy. A caller-reported job is `live`, because its charges are real. The `live-model-brief` policy names a real provider and can be used only on a server where that provider was enabled by configuration. Elsewhere the call returns 422 `policy_unavailable`. See [live-provider.md](live-provider.md).
+
+### POST /v1/jobs/{id}/reservations
+
+For a caller-reported job. Ask before each paid request.
+
+Header: `Idempotency-Key`. Body: `label`, `provider` (a name such as `openai`), `maxMicros` (the most this request can cost), and optionally `tool` (a model or endpoint name, default `request`) and `expiresInSeconds` (10 to 86400, default 600).
+
+Returns 201, or 200 when the key was already decided, with `operationId`, `decision`, `state`, `reason`, `maximumMicros`, `heldMicros`, `balance`, `destination`, `policyVersion` and `replayed`.
+
+- `"decision": "allowed"`: the full maximum is on hold and the state is `dispatching`. Make the request, then report it.
+- `"decision": "blocked"`: nothing is held. `reason` is `over_limit`, `provider_not_approved`, `job_frozen`, `job_canceled` or `deadline_passed`. Do not make the request.
+
+The same key with the same body returns the same operation and holds nothing twice. The same key with another body is 409 `key_reused`. Any other kind of job answers 409 `not_caller_reported`.
+
+### POST /v1/jobs/{id}/operations/{operationId}/settlement
+
+For a caller-reported job. Body: `chargedMicros` and optionally `providerRequestId` (a plain identifier). Records the charge once and frees the unused part of the hold. Repeating it with the same values changes nothing. Different values are 409 `settlement_mismatch`.
+
+A charge above the hold is recorded in full, `overcharged` is true and the job is frozen: every later reservation is blocked with `job_frozen`.
+
+The charge is what your code says it was. Nothing checks it against the provider.
+
+### POST /v1/jobs/{id}/operations/{operationId}/release
+
+For a caller-reported job. Body: `{}`. Use it when the request failed or was never sent and cost nothing. The whole hold goes back to the budget.
+
+A hold that is neither settled nor released stays held. It never expires on its own, because a request that may have been sent may have been billed.
+
+### POST /v1/jobs/{id}/cancel
+
+Owner only. Body: `{}`. A canceled job blocks every new reservation with `job_canceled`. Holds already granted stay until they are reported.
 
 ### POST /v1/jobs/{id}/operations
+
+For sandbox and live-provider jobs, where this server makes the request. A caller-reported job answers 409 `caller_reported_job`.
 
 Header: `Idempotency-Key`. Body: `provider`, `tool`, `label`.
 
@@ -141,7 +196,7 @@ Body: `amendmentId`, `decision` (`approve` or `reject`), `expectedPolicyVersion`
 
 ### GET /v1/jobs/{id}/statement
 
-Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
+Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `reported_by_caller`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
 
 ### POST /v1/jobs/{id}/operations/{operationId}/resolution
 
@@ -151,7 +206,7 @@ Owner only. Closes an operation in `unknown` state when the provider cannot repo
 
 ## Status and proof
 
-- `GET /status` reports the mode (`sandbox`, or `sandbox-and-live` when a live provider is enabled), build, schema version, database health, registered providers with their kind, tested live integrations (none) and known limitations. Enabling a provider does not add it to the tested list.
+- `GET /status` reports the mode (`sandbox`, or `sandbox-and-live` when a live provider is enabled on the server), whether workspace sign-up is open (`workspaces.signUp` is `open` or `admin-command`), build, schema version, database health, registered providers with their kind, tested live integrations (none) and known limitations. Enabling a provider does not add it to the tested list.
 - `GET /status` with an `Accept` header that includes `text/html` returns the status page instead. The page loads the same JSON.
 - `GET /api/proof` reports the recorded checks for the build being served: `status` is `pending` (no evidence file), `passed`, `failed`, `incomplete`, `stale` (recorded for another commit) or `invalid` (unreadable, or a case listed twice). `problems` lists every reason the record is not a pass. Totals are recounted from the rows on each request and a duplicated or missing case counts as not run.
 - `GET /api/sandbox/scenario` lists the steps the sandbox scenario will try and the highest limit the sandbox accepts.
@@ -161,7 +216,7 @@ Owner only. Closes an operation in `unknown` state when the provider cannot repo
 
 ## Pages
 
-`GET /`, `GET /developers`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of files, including the captioned walkthrough, the link-preview image and the ink mark used on the statement. Each page carries Open Graph and card tags; set `PUBLIC_ORIGIN` to a bare origin such as `https://example.com` to make their addresses absolute, otherwise they are paths. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
+`GET /`, `GET /app` (the workspace console), `GET /developers`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of files, including the captioned walkthrough, the link-preview image and the ink mark used on the statement. Each page carries Open Graph and card tags; set `PUBLIC_ORIGIN` to a bare origin such as `https://example.com` to make their addresses absolute, otherwise they are paths. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 
@@ -176,6 +231,7 @@ The request log records the route template, status, duration and identifiers. It
 - Sandbox sessions and the index of their runs are deleted after the session expires. Once that happens the statements cannot be fetched.
 - The ledger rows of a sandbox run stay. They hold random identifiers and the fixed scenario, and no visitor input other than the chosen limit.
 - Ledger events cannot be edited or deleted.
+- A workspace keeps its name, its jobs' client references, and each request's label, provider name, tool name, amounts and the provider request id you send. Do not put client names or secrets in those fields. Nothing deletes a workspace yet.
 
 ## Limits of this stage
 

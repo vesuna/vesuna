@@ -15,6 +15,9 @@
     hostedDeployment: 'Hosted deployment',
     reconciliation: 'Reconciliation',
     proofPage: 'Proof page',
+    workspaceAdmin: 'Workspace admin command',
+    openWorkspaces: 'Open workspaces',
+    callerReportedJobs: 'Caller-reported jobs',
   };
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
   const list = (items) =>
@@ -64,9 +67,11 @@
     record(s.database === 'ok' ? 'Database answering' : 'Database unavailable', s.database === 'ok');
     setBuild(s.build);
     lede.textContent =
-      s.database === 'ok'
-        ? 'The sandbox is running. Every price is simulated and no request leaves the server.'
-        : 'The sandbox is running, but its database is not answering, so checks will fail for now.';
+      s.database !== 'ok'
+        ? 'The server is running, but its database is not answering, so checks will fail for now.'
+        : s.workspaces?.signUp === 'open'
+          ? 'Workspaces are open and the ledger is answering. The demo pages use simulated prices.'
+          : 'The sandbox is running. Every price is simulated and no request leaves the server.';
     put(
       body,
       el(
