@@ -1,0 +1,63 @@
+{
+  "kind": "recorded_live_run",
+  "summary": "One paid request to a real provider, run once through a local Vesuna ledger. A second request on the same job was denied before dispatch.",
+  "recordedAt": "2026-12-23T21:28:33.565Z",
+  "where": "A local ledger on a developer machine, with a one-off Replicate adapter. Not this deployment, whose providers are simulated.",
+  "runs": 1,
+  "provider": {
+    "name": "replicate",
+    "model": "black-forest-labs/flux-schnell",
+    "predictionId": "a0zz92t125rzr0d2mk7apes7wc",
+    "status": "succeeded",
+    "createdAt": "2026-12-23T21:28:30.225Z",
+    "completedAt": "2026-12-23T21:28:33.565958Z",
+    "predictTimeSeconds": 3.267103,
+    "providerRecord": "https://api.replicate.com/v1/predictions/a0zz92t125rzr0d2mk7apes7wc",
+    "providerRecordAccess": "Readable only with the account holder's Replicate token.",
+    "unitPriceSource": "https://replicate.com/black-forest-labs/flux-schnell"
+  },
+  "statement": {
+    "jobId": "417729e1-f452-4f51-ae43-48b590450930",
+    "mode": "live",
+    "currency": "USD",
+    "limitMicros": "3000",
+    "confirmedMicros": "3000",
+    "heldMicros": "0",
+    "releasedMicros": "0",
+    "availableMicros": "0",
+    "rejectedCount": 1,
+    "lines": [
+      {
+        "operationId": "b090778e-a656-4050-9a23-9c1fa3d9e983",
+        "label": "one-cover",
+        "provider": "replicate",
+        "tool": "report-cover",
+        "quotedMaxMicros": "3000",
+        "state": "settled",
+        "confirmedMicros": "3000",
+        "reason": null,
+        "providerRequestId": "a0zz92t125rzr0d2mk7apes7wc",
+        "dispatchAttempts": 1
+      },
+      {
+        "operationId": "06534555-9d92-4455-8802-07b5ec29f2d5",
+        "label": "second-cover",
+        "provider": "replicate",
+        "tool": "report-cover",
+        "quotedMaxMicros": "3000",
+        "state": "denied",
+        "confirmedMicros": null,
+        "reason": "over_limit",
+        "providerRequestId": null,
+        "dispatchAttempts": 0
+      }
+    ],
+    "lastSeq": "5"
+  },
+  "limits": [
+    "One run. It is not a benchmark and not customer usage.",
+    "The settled amount is the published unit price. It has not been checked against a Replicate invoice.",
+    "The adapter was written for this run and is not part of the hosted sandbox."
+  ],
+  "source": "https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run"
+}

@@ -242,6 +242,17 @@ async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
   return { status: 200, json: data, headers: PRIVATE };
 }
 
+/** The answer the run gave when it was made. An owner-review job has moved on since, so its current state is on the review route. */
+async function runDetail(app: AppState, ctx: Context): Promise<Reply> {
+  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  const session = await requireSession(app, ctx);
+  const found = await app.db.query('SELECT kind, response FROM sandbox_runs WHERE job_id = $1 AND session_hash = $2', [ctx.params.jobId, session.hash]);
+  const run = found.rows[0];
+  if (!run?.response) throw new HttpError(404, 'job_not_found', 'No such sandbox run in this session.');
+  ctx.note({ jobId: ctx.params.jobId });
+  return { status: 200, json: { ...run.response, kind: run.kind, statementUrl: `/api/sandbox/jobs/${ctx.params.jobId}/statement` }, headers: PRIVATE };
+}
+
 /** Removes expired sessions and, through the cascade, the index rows that make their statements reachable. */
 export async function purgeExpiredSandbox(app: Pick<AppState, 'db'>, now = new Date()): Promise<number> {
   const result = await app.db.query('DELETE FROM sandbox_sessions WHERE expires_at <= $1', [now]);
@@ -270,6 +281,7 @@ export function sandboxRoutes(app: AppState): Route[] {
     route('GET', '/api/sandbox/scenario', () => scenario(app)),
     route('GET', '/api/sandbox/session', (ctx) => openSession(app, ctx)),
     route('POST', '/api/sandbox/jobs', (ctx) => createRun(app, ctx)),
+    route('GET', '/api/sandbox/jobs/:jobId', (ctx) => runDetail(app, ctx)),
     route('GET', '/api/sandbox/jobs/:jobId/statement', (ctx) => runStatement(app, ctx)),
   ];
 }

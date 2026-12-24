@@ -21,6 +21,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- Read-only routes for anyone checking the sandbox from outside: `GET /api` lists the API routes, `GET /api/sandbox/ledger` returns totals counted from the ledger tables, `GET /api/sandbox/jobs/{id}` reads one run back for its own session, and `GET /api/live-run` returns the record of the one paid Replicate request made on a local ledger. The hosted check now reads the ledger totals too.
 - Six engine checks that run the same way on both database engines: a failed transaction leaves nothing behind, two workers racing for the last of a budget, an append-only journal, a deleted session takes its runs with it, a typed duplicate key, and exact storage of the largest amount, a date and a list.
 - `npm run cf:check`: runs those checks inside a Durable Object in the local Workers runtime, then starts the real Worker and checks the sandbox over HTTP. `npm run cf:build` collects the files a deploy uploads and prints the build id.
 - `scripts/sandbox-check.ts`: a signed-out check of any running sandbox, local or hosted, at the four example budgets.

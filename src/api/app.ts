@@ -8,6 +8,7 @@ import { toJson } from '../core/export.ts';
 import type { Db } from '../ledger/db.ts';
 import { type CaseDefinition, evaluateProof } from '../proof.ts';
 import { type Context, clientAddress, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
+import { LIVE_RUN_SUMMARY, publicRoutes } from './public.ts';
 import { reviewRoutes } from './review.ts';
 import { sandboxRoutes } from './sandbox.ts';
 import { type Files, staticRoutes, wantsHtml } from './static.ts';
@@ -129,6 +130,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         database,
         capabilities: MANIFEST.capabilities,
         testedLiveIntegrations: [],
+        recordedLiveRuns: [LIVE_RUN_SUMMARY],
         providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
         limitations: statusLimitations(live),
       },
@@ -138,7 +140,9 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
 
   const proof = async (): Promise<Reply> => {
     const raw = (await app.readEvidence?.()) ?? null;
-    return { status: 200, json: evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES), headers: { 'cache-control': 'no-store' } };
+    const checks = evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES);
+    // Kept apart from the checks: the live run was made once on another machine and says nothing about this build.
+    return { status: 200, json: { ...checks, recordedLiveRun: LIVE_RUN_SUMMARY }, headers: { 'cache-control': 'no-store' } };
   };
 
   const pages = staticRoutes(app.files, app.publicOrigin);
@@ -147,6 +151,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     ...sandboxRoutes(app),
     ...reviewRoutes(app),
     ...v1Routes(app),
+    ...publicRoutes(app, () => routes),
     route('GET', '/status', status),
     route('GET', '/api/proof', proof),
   ];

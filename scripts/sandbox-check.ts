@@ -65,6 +65,23 @@ console.log(`     answers: ${pair.map((response) => response.status).join(', ')}
 const stranger = await fetch(`${base}/api/sandbox/jobs/${[...jobs][0]}/statement`);
 expect('a visitor without the session is refused the statement', stranger.status === 401 || stranger.status === 404, true);
 
+const ledger = await (await fetch(`${base}/api/sandbox/ledger`)).json();
+const sandboxJobs = ledger.jobs?.find((row: { mode: string }) => row.mode === 'sandbox')?.count ?? 0;
+expect('ledger totals count at least the jobs made here', sandboxJobs >= jobs.size, true);
+expect('denied operations that were dispatched', ledger.checks?.deniedOperationsThatWereDispatched, 0);
+expect('jobs committed above their limit', ledger.checks?.jobsCommittedAboveTheirLimit, 0);
+console.log(`     ${sandboxJobs} sandbox jobs, ${ledger.events?.count} journal events`);
+
+const detail = await fetch(`${base}/api/sandbox/jobs/${[...jobs][0]}`, { headers: { cookie } });
+expect('a run reads back for its own session', detail.status, 200);
+const index = await (await fetch(`${base}/api`)).json();
+expect(
+  'the route index lists the ledger totals',
+  index.routes?.some((r: { path: string }) => r.path === '/api/sandbox/ledger'),
+  true,
+);
+expect('recorded live runs', (await (await fetch(`${base}/api/live-run`)).json()).runs, 1);
+
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed:\n${failures.join('\n')}`);
   process.exit(1);

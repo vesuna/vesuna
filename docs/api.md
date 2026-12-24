@@ -51,6 +51,10 @@ Returns 201 with the result of a fresh job: `mode`, `notice`, `jobId`, `createdA
 
 Sending the same key and body again returns the stored result with status 200 and `idempotent-replayed: true`. The same key with a different body is a 409. Each new key creates a separate job, so changing the limit never rewrites an earlier result.
 
+### GET /api/sandbox/jobs/{id}
+
+The answer the run gave when it was made, plus its `kind` (`replay` or `owner_review`). Only the session that created the run can read it. Any other session gets a 404, and a request with no session gets a 401. For an owner-review job this is the first view; the current one is on the review route.
+
 ### GET /api/sandbox/jobs/{id}/statement
 
 Query: `format=json` (default) or `format=csv`. Only the session that created the run can read it. Any other session gets the same 404 as for a run that does not exist. Responses are `private, no-store`.
@@ -151,6 +155,9 @@ Owner only. Closes an operation in `unknown` state when the provider cannot repo
 - `GET /status` with an `Accept` header that includes `text/html` returns the status page instead. The page loads the same JSON.
 - `GET /api/proof` reports the recorded checks for the build being served: `status` is `pending` (no evidence file), `passed`, `failed`, `incomplete`, `stale` (recorded for another commit) or `invalid` (unreadable, or a case listed twice). `problems` lists every reason the record is not a pass. Totals are recounted from the rows on each request and a duplicated or missing case counts as not run.
 - `GET /api/sandbox/scenario` lists the steps the sandbox scenario will try and the highest limit the sandbox accepts.
+- `GET /api` lists every API route the server answers, with a short description and who may call it. The `/v1` routes need a workspace token, and the hosted sandbox issues none.
+- `GET /api/sandbox/ledger` returns totals read from the ledger tables at request time: jobs by mode, operations by state with quoted, confirmed and released amounts and dispatch counts, and the size of the event journal. `checks` counts denied operations that were dispatched and jobs committed above their limit. Both should be zero, and both are counted from the rows. The answer names no job, session or actor.
+- `GET /api/live-run` returns the record of one paid request to Replicate, made once on a local ledger on 2026-12-23: the provider's prediction ID, the statement with one settled line and one denied line, and what the record does not show. It was not made by the hosted sandbox, and the amount has not been checked against an invoice. `/status` and `/api/proof` each carry a short pointer to it (`recordedLiveRuns`, `recordedLiveRun`), kept apart from the tested integrations and the recorded checks.
 
 ## Pages
 
