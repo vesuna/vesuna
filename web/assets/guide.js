@@ -71,6 +71,22 @@
   controls.hidden = false;
   choose(0);
 
+  const quoteCase = document.querySelector('.quote-case');
+  const quotes = quoteCase.querySelector('fieldset');
+  const decision = quoteCase.querySelector('.quote-decision');
+  for (const button of quotes.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      const fits = button.dataset.quote === 'compact';
+      decision.dataset.state = fits ? 'sent' : 'blocked';
+      decision.querySelector('strong').textContent = fits ? 'Sent to the compact route' : 'Blocked before dispatch';
+      decision.querySelector('p').textContent = fits
+        ? 'The $0.06 maximum fits. The simulated call costs $0.05 and leaves $0.02.'
+        : 'The $0.10 quote exceeds the $0.07 remaining. Nothing is sent.';
+      for (const option of quotes.querySelectorAll('button')) option.setAttribute('aria-pressed', String(option === button));
+    });
+  }
+  quotes.hidden = false;
+
   const faq = document.getElementById('faq');
   const search = document.getElementById('faq-search');
   const groups = [...faq.querySelectorAll('h3')].map((heading) => {
@@ -84,6 +100,7 @@
   });
   function filter() {
     const words = search.value.toLowerCase().trim().split(/\s+/);
+    document.getElementById('faq-clear').hidden = !search.value;
     let found = 0;
     for (const { heading, entries } of groups) {
       let visible = 0;
@@ -101,6 +118,11 @@
         : found + ' matching ' + (found === 1 ? 'question' : 'questions');
   }
   search.addEventListener('input', filter);
+  document.getElementById('faq-clear').addEventListener('click', () => {
+    search.value = '';
+    filter();
+    search.focus();
+  });
   for (const link of faq.querySelectorAll('.faq-links a'))
     link.addEventListener('click', () => {
       search.value = '';

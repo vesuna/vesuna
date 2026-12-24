@@ -193,9 +193,9 @@
             <p>Your provider may cap spending for a whole account. Vesuna lets you cap one client’s report across the model and data services it uses.</p>
           </div>
           <div class="questions">
-            <details name="uses" open><summary>Agencies quoting a fixed fee</summary><p>Set a ceiling for research on one client report. Download its statement to see how much of your fee went to models and data.</p></details>
-            <details name="uses"><summary>Teams running recurring research</summary><p>Start each weekly brief as a new job. One unusually long investigation can reach its own limit without using the next report’s allowance.</p></details>
-            <details name="uses"><summary>Developers building agent workflows</summary><p>Route supported paid steps through the same job ID. Handle a block in your app before another attempt reaches a provider.</p></details>
+            <details name="uses" open><summary>Agencies quoting a fixed fee</summary><p>Set a ceiling for research on one client report. Download its statement to see how much of your fee went to models and data.</p><a href="#budget-lab">Estimate a report budget</a></details>
+            <details name="uses"><summary>Teams running recurring research</summary><p>Start each weekly brief as a new job. One unusually long investigation can reach its own limit without using the next report’s allowance.</p><a href="#demo">Try a separate report</a></details>
+            <details name="uses"><summary>Developers building agent workflows</summary><p>Route supported paid steps through the same job ID. Handle a block in your app before another attempt reaches a provider.</p><a href="#integrate">Explore the request check</a></details>
           </div>
         </section>
         <section class="split build-story" aria-labelledby="integrate">
@@ -206,29 +206,26 @@
             <a href="/developers" class="go">Run the API example</a>
           </div>
           <div class="trace">
-            <p class="trace-title">Workspace API example</p>
-            <ol class="api-sequence">
-              <li>
-            <code>POST /v1/jobs</code>
-            <p>Create a job with a $0.50 limit.</p>
-              </li>
-              <li>
-                <code>POST /v1/jobs/{id}/operations</code>
-            <p>Check a $0.10 request with $0.07 left.</p>
-              </li>
-              <li>
-                <code>decision &nbsp; <b>blocked</b></code>
-            <p>Nothing sent. Inspect the job statement.</p>
-              </li>
-            </ol>
+            <p class="trace-title">Workspace API · Simulated quote</p>
+            <div class="quote-case">
+              <fieldset hidden><legend>Check a follow-up with $0.07 left</legend>
+                <button type="button" aria-pressed="true" data-quote="standard">$0.10 standard</button>
+                <button type="button" aria-pressed="false" data-quote="compact">$0.06 compact</button>
+              </fieldset>
+              <code>POST /v1/jobs/{id}/operations</code>
+              <div class="quote-decision" data-state="blocked" role="status" aria-atomic="true">
+                <strong>Blocked before dispatch</strong>
+                <p>The $0.10 quote exceeds the $0.07 remaining. Nothing is sent.</p>
+              </div>
+            </div>
           </div>
         </section>
         <section class="checks" aria-labelledby="check-title">
-          <p class="chapter">Verification</p>
+          <div class="proof-intro"><p class="chapter">Verification</p>
           <h2 id="check-title">See what went through.</h2>
-          <p>Run the demo and check the <strong>Sent</strong> column on the statement. A blocked request shows 0. Export the same record as JSON or CSV.</p>
-          <a class="live-slip" href="/proof">
-            <span class="slip-head"><strong>Live job record</strong><span>Replicate / FLUX.1</span></span>
+          <p>Run the demo and check the <strong>Sent</strong> column on the statement. A blocked request shows 0. Export the same record as JSON or CSV.</p></div>
+          <a class="live-slip" href="/proof#provider-record">
+            <span class="slip-head"><strong>Recorded provider run</strong><span>Replicate / FLUX.1</span></span>
             <span class="slip-flow">
               <span><small>Job limit</small><strong>$0.003</strong></span>
               <span><small>First image</small><strong>Sent once</strong></span>
@@ -242,7 +239,7 @@
           <div>
             <p class="chapter">FAQ</p>
             <h2 id="faq-title">Before your <em>first run.</em></h2>
-            <div id="faq-search-tools" hidden><label for="faq-search">Find a question</label><input id="faq-search" type="search" placeholder="Try “API key” or “payment”" /><p id="faq-count" role="status"></p></div>
+            <div id="faq-search-tools" hidden><label for="faq-search">Find a question</label><input id="faq-search" type="search" placeholder="Try “API key” or “payment”" /><button type="button" id="faq-clear" hidden>Clear search</button><p id="faq-count" role="status"></p></div>
             <nav class="faq-links" aria-label="FAQ topics">
               <a href="#faq-start">Getting started</a>
               <a href="#faq-cost">Budgets and payments</a>
@@ -262,7 +259,7 @@
             <details><summary>How is this different from an API spending limit?</summary><p>An account limit can cover an entire team at one provider. A Vesuna limit follows a single job across supported providers. You can use both limits together.</p></details>
             <h3 class="faq-group" id="faq-connect">Connecting an agent</h3>
             <details><summary>Can my agent bypass Vesuna?</summary><p>Yes, if it can call a provider directly. Keep provider credentials on the server and route paid actions through Vesuna. Direct calls are outside the job budget.</p></details>
-            <details><summary>Which providers can I use?</summary><p>This demo uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. It has been tested with a stand-in. Live billing remains unverified.</p></details>
+            <details><summary>Which providers can I use?</summary><p>This demo uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. That adapter has been tested with a stand-in. A separate <a href="/proof#provider-record">recorded Replicate image request</a> shows a live dispatch. Invoice reconciliation is pending.</p></details>
             <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Start with the <a href="/developers">developer guide</a>. The sandbox accepts predefined actions, not arbitrary prompts or URLs.</p></details>
           </div>
         </section>
