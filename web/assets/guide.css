@@ -2367,3 +2367,181 @@ body:has(.home-intro) .landscape::after {
     padding-inline: 0;
   }
 }
+
+/* One shoreline behind the tools, with dividers only where the data changes. */
+@media screen {
+  .inner-coast {
+    --shore-art: url("/assets/headland.webp");
+    --shore-scrim: linear-gradient(90deg, #0c110db8, #10171188 60%, #10171130);
+    --shore-align: 72%;
+    background: linear-gradient(180deg, #080907, #101610 36rem, #0d120e 68rem, #080907);
+    isolation: isolate;
+  }
+  .inner-coast::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: clamp(39rem, 66vw, 64rem);
+    background:
+      var(--shore-scrim),
+      var(--shore-art) var(--shore-align) center / cover;
+    mask-image: linear-gradient(transparent, #000 19%, #000 62%, transparent);
+  }
+  .inner-coast:has(.review-intro)::before {
+    top: 36rem;
+  }
+  .inner-coast:has(.review-intro) .landscape {
+    mask-image: linear-gradient(#000 58%, transparent);
+  }
+  .inner-coast:has(#proof-lede) {
+    --shore-align: 85%;
+  }
+  .inner-coast:has(#status-lede)::before {
+    transform: scaleX(-1);
+  }
+  .inner-coast .site-footer .engraving {
+    border-top: 0;
+    mask-image: linear-gradient(transparent, #000 25%);
+  }
+  .inner-coast .site-footer {
+    background: #080907;
+  }
+  .inner-coast
+    :is(
+      .guide-intro,
+      .records-head,
+      .review-controls,
+      .frame,
+      .decision-lab,
+      .decision-ticket,
+      .api-lab,
+      .endpoint-walk,
+      .check-record,
+      .provider-record,
+      .health-trace
+    ),
+  .inner-coast #status-body > section {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .inner-coast .review-controls {
+    backdrop-filter: none;
+  }
+  .inner-coast .review-controls::before,
+  .inner-coast .frame::before {
+    content: none;
+  }
+  .inner-coast .frame::after {
+    left: 0;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, #c5a17a75 25%, #98ac8a66 80%, transparent);
+  }
+  .inner-coast .review-intro :is(.review-controls, .sandbox-note) {
+    text-shadow: 0 1px 6px #090a07;
+  }
+  .inner-coast .owner-review {
+    border: 0;
+    border-top: 2px solid #deb586;
+    background: linear-gradient(180deg, #ae885015, transparent);
+    border-radius: 0;
+  }
+  .inner-coast .decision-lab {
+    margin-block: clamp(2.5rem, 6vw, 5rem);
+    padding-inline: 0;
+  }
+  .inner-coast .decision-ticket {
+    border-top: 1px solid #a5927577;
+    padding-inline: 0;
+  }
+  .inner-coast .guide-intro,
+  .inner-coast .records-head {
+    padding: 0 0 clamp(1.1rem, 3vw, 2.5rem);
+  }
+  .inner-coast .api-lab {
+    overflow: visible;
+  }
+  .inner-coast .api-lab > div {
+    padding: clamp(1rem, 2.5vw, 1.7rem) 0;
+  }
+  .inner-coast .api-output {
+    background: none;
+    padding-left: clamp(1rem, 2.5vw, 1.7rem);
+  }
+  .inner-coast .endpoint-walk {
+    padding-inline: 0;
+    border-block: 1px solid #a592754d;
+  }
+  .inner-coast .developer pre,
+  .inner-coast .records-page pre {
+    border: 0;
+    border-radius: 0;
+    background: #0c110e99;
+    border-left: 2px solid #a18d69;
+    box-shadow: none;
+  }
+  .inner-coast .records-page :is(.check-record, .provider-record, .health-trace),
+  .inner-coast #status-body > section {
+    padding: clamp(1.1rem, 2.5vw, 1.9rem) 0;
+    border-top: 1px solid #ac977961;
+  }
+  .inner-coast .check-record .verdict {
+    color: #eac89b;
+  }
+  .inner-coast .check-record[data-state="passed"] .verdict {
+    color: #bed8b8;
+  }
+  .inner-coast #status-lede[data-health] {
+    background: none;
+    border: 0;
+    padding: 0.6rem 0;
+  }
+  .inner-coast #status-lede[data-health]::before {
+    content: "";
+    flex: 0 0 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: #d3ab7f;
+  }
+  .inner-coast #status-lede[data-health="ok"]::before {
+    background: #b5d2a8;
+  }
+  .inner-coast .records-page .cases th {
+    background: #192019;
+  }
+  .inner-coast .records-page .cases tr:nth-child(even) {
+    background: #afbf9f09;
+  }
+  @media (max-width: 720px) {
+    .inner-coast {
+      --shore-art: url("/assets/headland-small.webp");
+      --shore-align: 79%;
+      --shore-scrim: linear-gradient(90deg, #0b100dd9, #0c110ba6 70%, #12171177);
+    }
+    .inner-coast::before {
+      height: 48rem;
+    }
+    .inner-coast:has(.review-intro)::before {
+      top: 31rem;
+    }
+    .inner-coast .api-lab > .api-output {
+      padding-inline: 0;
+      border-left: 0;
+      border-top: 1px solid #a5927566;
+    }
+    .inner-coast .decision-ticket {
+      padding-top: 1rem;
+    }
+  }
+}
+@media screen {
+  .inner-coast :is(#proof-details, #status-body) > .mobile-fold {
+    background: none;
+    border: 0;
+    border-block: 1px solid #a592755c;
+    border-radius: 0;
+    padding: 0.25rem 0;
+  }
+}
