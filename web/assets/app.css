@@ -2256,3 +2256,88 @@ h4 {
     color: #000;
   }
 }
+
+.site-footer {
+  background: #080907;
+  padding-top: 0;
+}
+.site-footer .engraving {
+  isolation: isolate;
+  opacity: 1;
+  aspect-ratio: 3.45;
+  margin: 0;
+  border-block: 1px solid #eab87548;
+  background: radial-gradient(ellipse at 82% 42%, #4a3421 0%, transparent 28%), linear-gradient(145deg, #080908 10%, #24231c 65%, #111512);
+}
+.site-footer .engraving img,
+.site-footer .engraving canvas {
+  mix-blend-mode: screen;
+}
+.engraving::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(#dfb27a19 1px, transparent 1px), linear-gradient(90deg, #dfb27a19 1px, transparent 1px);
+  background-size: clamp(36px, 5.5vw, 92px) clamp(36px, 5.5vw, 92px);
+  mask-image: linear-gradient(transparent, #000 42%, transparent);
+}
+.coast-name {
+  position: absolute;
+  left: 6%;
+  top: 8%;
+  font-family: var(--serif), Georgia, serif;
+  font-size: clamp(4rem, 19vw, 22rem);
+  font-weight: 400;
+  letter-spacing: -0.075em;
+  line-height: 1;
+  color: #d7ac81;
+  background: linear-gradient(178deg, #fff3de 15%, #edcbaa 49%, #7e614d 56%, #d0ad87 72%, #453a2c 96%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.beacon-orbit {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  left: 80%;
+  top: 21%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #eeb47845;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 24%, #edb78238 24.4% 24.9%, transparent 25.2% 38%);
+}
+.beacon-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 50% -22% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #edbf827a, transparent);
+}
+.site-footer .rules {
+  border-block: 0;
+  padding-block: 1.4rem;
+}
+.site-footer .rules > * {
+  border: 0;
+}
+.site-footer .footer-links h2 {
+  letter-spacing: 0.14em;
+}
+@media (max-width: 720px) {
+  .site-footer .engraving {
+    aspect-ratio: 2;
+  }
+  .coast-name {
+    top: 16%;
+    left: 5%;
+    font-size: 21vw;
+  }
+  .beacon-orbit {
+    left: 83.6%;
+    top: 35%;
+    width: 30%;
+  }
+  .site-footer .rules {
+    row-gap: 0.8rem;
+  }
+}

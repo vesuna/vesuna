@@ -626,3 +626,77 @@ body:has(#film[open]) {
     display: none;
   }
 }
+
+.checks .live-slip {
+  display: block;
+  max-width: 45rem;
+  margin: 2.3rem auto 1rem;
+  padding: 1.3rem clamp(1rem, 3vw, 2.25rem);
+  text-align: left;
+  text-decoration: none;
+  border: 1px solid #987048;
+  background: radial-gradient(ellipse at 100% 0%, #4a352548, transparent 65%), repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 4px), #131411;
+  box-shadow: inset 3px 0 #cf9664;
+}
+.slip-head,
+.slip-end,
+.slip-flow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.slip-head,
+.slip-flow small,
+.slip-end {
+  font:
+    0.78rem / 1.5 ui-monospace,
+    monospace;
+  color: #dbb693;
+}
+.slip-head {
+  border-bottom: 1px solid #a07f5a52;
+  padding-bottom: 0.9rem;
+}
+.slip-flow {
+  padding-block: 1.7rem;
+}
+.slip-flow > span {
+  flex: 1;
+}
+.slip-flow small,
+.slip-flow strong {
+  display: block;
+}
+.slip-flow small {
+  color: #b9b6a7;
+  margin-bottom: 0.45rem;
+}
+.slip-flow strong {
+  font:
+    400 clamp(1.15rem, 3vw, 2.35rem) / 1.15 Georgia,
+    serif;
+}
+.slip-flow > :last-child strong {
+  color: #ffc18d;
+}
+.slip-end {
+  border-top: 1px dashed #94745480;
+  padding-top: 0.8rem;
+}
+.slip-end b {
+  font-size: 1.25rem;
+}
+.live-slip:hover .slip-end {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .slip-flow,
+  .slip-head {
+    gap: 0.5rem;
+  }
+  .slip-head,
+  .slip-flow small {
+    font-size: 0.7rem;
+  }
+}
