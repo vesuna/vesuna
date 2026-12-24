@@ -154,27 +154,36 @@
             <p id="plot-reading" aria-live="polite"></p>
           </figure>
         </section>
-        <section class="split owner-story" aria-labelledby="decide">
-          <div>
-            <p class="chapter">Owner review</p>
-            <h2 id="decide">Who decides about <em>the last $0.03?</em></h2>
-            <p>The agent can ask for more. Only the owner can raise the limit. Play both roles on one sandbox job and check the receipt after each decision.</p>
-            <a class="primary go" href="/review">Try owner review</a>
+        <section class="owner-landscape" id="decision-preview" data-outcome="0" aria-labelledby="decide">
+          <div class="decision-scene">
+            <div class="scene-brand"><img src="/assets/mark.svg" width="30" height="30" alt="" />Vesuna</div>
+            <div class="scene-heading">
+              <p class="chapter">Client report · Sandbox</p>
+              <h2 id="decide">The next call<br /><em>costs ten cents.</em></h2>
+              <p>Your agent has seven cents left. See what happens when you stop the report, change the route, or approve a higher limit.</p>
+            </div>
+            <ol class="decision-route">
+              <li><small>01 · Summary</small><strong>$0.18 spent</strong></li>
+              <li><small>02 · Market data</small><strong>$0.25 spent</strong></li>
+              <li><small>03 · Follow-up</small><strong id="preview-result">Blocked</strong></li>
+            </ol>
           </div>
-          <div class="decision-record" id="decision-preview">
-            <figure class="report-balance">
-              <figcaption>Client report <span>Sandbox preview</span></figcaption>
-              <p><strong id="preview-left">$0.07</strong> left of <span id="preview-limit">$0.50</span></p>
-              <div class="balance-strip" aria-hidden="true"><i></i></div>
-              <div class="balance-key"><span id="preview-spent">$0.43 spent</span><span id="preview-extra">No further charge</span></div>
-            </figure>
-            <fieldset class="lab-picks outcome-picks" hidden><legend>Preview an outcome</legend><button type="button" aria-pressed="true">Stop here</button><button type="button" aria-pressed="false">Use compact</button><button type="button" aria-pressed="false">Raise and retry</button></fieldset>
-            <p id="outcome-note" role="status" hidden></p>
-            <dl class="choices">
-            <div><dt>Raise the limit by $0.03</dt><dd>Only the owner can approve. A retry checks the current price against the new $0.53 limit.</dd></div>
-            <div><dt>Choose a cheaper analysis</dt><dd>If a short answer will do, the compact option needs at most $0.06. It fits the $0.07 left.</dd></div>
-            <div><dt>Stop at $0.43</dt><dd>Keep the two completed steps. The blocked one stays off the bill.</dd></div>
-          </dl>
+          <div class="decision-paper">
+            <div>
+              <h3>Your decision</h3>
+              <fieldset hidden><legend>Preview a sandbox outcome</legend>
+                <button type="button" aria-pressed="true">Stop here</button>
+                <button type="button" aria-pressed="false">Use compact</button>
+                <button type="button" aria-pressed="false">Raise and retry</button>
+              </fieldset>
+              <a href="/review">Try owner review</a>
+            </div>
+            <div class="scene-receipt" role="status" aria-atomic="true">
+              <dl><div><dt>Job limit</dt><dd id="preview-limit">$0.50</dd></div>
+              <div><dt>Total spent</dt><dd id="preview-spent">$0.43</dd></div>
+              <div><dt>Left</dt><dd id="preview-left">$0.07</dd></div></dl>
+              <p id="outcome-note">Keep the summary and market data. The follow-up stays blocked.</p>
+            </div>
           </div>
         </section>
         <section class="split use-story" aria-labelledby="who">

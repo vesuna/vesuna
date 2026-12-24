@@ -49,27 +49,26 @@
 
 (() => {
   const outcomes = [
-    ['$0.50', '$0.43', '$0.07', 'No further charge', 'Keep the summary and market data. The follow-up stays blocked.'],
-    ['$0.50', '$0.48', '$0.02', '+$0.05 compact call', 'The short answer fits the $0.07 available. Its maximum is $0.06 and its simulated charge is $0.05.'],
-    ['$0.53', '$0.53', '$0.00', '+$0.10 standard call', 'The owner adds $0.03. A separate retry sends the standard follow-up at its simulated price of $0.10.'],
+    ['$0.50', '$0.43', '$0.07', 'Blocked', 'Keep the summary and market data. The follow-up stays blocked.'],
+    ['$0.50', '$0.48', '$0.02', 'Short answer sent', 'The short answer fits the $0.07 available. Its maximum is $0.06 and its simulated charge is $0.05.'],
+    ['$0.53', '$0.53', '$0.00', 'Full answer sent', 'The owner adds $0.03. A separate retry sends the standard follow-up at its simulated price of $0.10.'],
   ];
   const preview = document.getElementById('decision-preview');
   const controls = preview.querySelector('fieldset');
   const buttons = [...controls.querySelectorAll('button')];
   const note = document.getElementById('outcome-note');
   function choose(index) {
-    const [limit, spent, left, extra, description] = outcomes[index];
+    const [limit, spent, left, result, description] = outcomes[index];
     preview.dataset.outcome = String(index);
     document.getElementById('preview-limit').textContent = limit;
-    document.getElementById('preview-spent').textContent = spent + ' spent';
+    document.getElementById('preview-spent').textContent = spent;
     document.getElementById('preview-left').textContent = left;
-    document.getElementById('preview-extra').textContent = extra;
+    document.getElementById('preview-result').textContent = result;
     note.textContent = description;
     for (const [i, button] of buttons.entries()) button.setAttribute('aria-pressed', String(i === index));
   }
   for (const [i, button] of buttons.entries()) button.addEventListener('click', () => choose(i));
-  preview.querySelector('.choices').hidden = true;
-  controls.hidden = note.hidden = false;
+  controls.hidden = false;
   choose(0);
 
   const faq = document.getElementById('faq');
