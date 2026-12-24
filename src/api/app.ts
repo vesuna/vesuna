@@ -97,14 +97,14 @@ function statusLimitations(live: boolean, selfServe: boolean): string[] {
     : [];
   const providers = live
     ? [
-        'A live provider is enabled for workspace jobs under a live policy. The public sandbox pages never use it.',
+        'A live provider is enabled for workspace jobs under a live policy. The public example pages never use it.',
         'Live charges are computed from reported usage and a configured price table. They are not checked against an invoice.',
         'A live request whose reply is lost stays on hold. The provider offers no lookup for a single request.',
       ]
     : [
         selfServe
-          ? 'The public demo pages are a sandbox: simulated prices, and every provider there is an in-process test double.'
-          : 'Sandbox only. Prices are simulated and every provider is an in-process test double.',
+          ? 'The public example pages run on simulated prices, and every provider there is an in-process test double.'
+          : 'Every price is simulated and every provider is an in-process test double.',
         'No live provider integration has been tested.',
       ];
   return [...workspaces, ...providers, ...COMMON_LIMITATIONS];

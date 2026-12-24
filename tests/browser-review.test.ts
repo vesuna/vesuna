@@ -119,7 +119,7 @@ for (const size of [
     assert.deepEqual(view.states, ['Completed', 'Completed', 'Blocked']);
     assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent']);
     assert.match(view.text, /The call needs up to \$0\.10 and \$0\.07 is left\.Short by \$0\.03\. Nothing was sent\./);
-    assert.match(view.meta, /Sandbox\. Simulated prices\. No external charges\./);
+    assert.match(view.meta, /· Simulated prices\. No external charges\./);
     assert.equal(view.focus, 'H3');
 
     await page.getByRole('button', { name: 'Request $0.03 more' }).click();

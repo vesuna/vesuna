@@ -7,19 +7,19 @@
   "commit": null,
   "capabilities": {
     "ledger": "local, tested on an in-memory SQLite database and, for the engine checks, inside a Durable Object in the local Workers runtime",
-    "cliReplay": "local, sandbox scenario with simulated prices",
+    "cliReplay": "local, fixed scenario with simulated prices",
     "httpApi": "local, tested over loopback on an in-memory SQLite database",
     "webSandbox": "local, served by the same app, checked in a browser at five widths",
     "ownerReviewSandbox": "local, one job through block, limit request, simulated owner decision and continuation, checked in a browser at five widths",
     "routeChoice": "prototype on labeled fixtures, no model runs, no quality measurement",
     "statementExport": "local, JSON and CSV with redaction",
     "liveProviders": "adapter built for one model provider behind an explicit opt-in, tested against a local stand-in, never run against the real API",
-    "hostedDeployment": "one Cloudflare Worker and Durable Object at https://vesuna.app, signed-out sandbox only, deployed 2026-12-22. One hosted sandbox check passed. No accounts, no live provider, no load or rollback test",
+    "hostedDeployment": "one Cloudflare Worker and Durable Object at https://vesuna.app, first deployed 2026-12-22. Example pages on simulated prices, and since 2026-12-24 open workspaces with caller-reported jobs. Hosted checks of the simulated run and of the workspace flow passed. No email accounts, no provider called by the server, no load or rollback test",
     "reconciliation": "local, against test doubles. Lost live requests are closed by an owner by hand",
     "proofPage": "local, built from the evidence file of the commit being served",
     "workspaceAdmin": "local, command-line creation of workspaces and tokens",
-    "openWorkspaces": "sign-up over HTTP with an owner and an operator token, tested over loopback and in the local Workers runtime",
-    "callerReportedJobs": "reserve before the call, settle or release from the caller's report, tested over loopback and in the local Workers runtime. Charges are not checked against a provider"
+    "openWorkspaces": "sign-up over HTTP with an owner and an operator token, tested over loopback, in the local Workers runtime and once on the host",
+    "callerReportedJobs": "reserve before the call, settle or release from the caller's report, tested over loopback, in the local Workers runtime and once on the host. Charges are not checked against a provider"
   },
   "lastLocalCheck": null,
   "evidence": []

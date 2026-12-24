@@ -40,7 +40,7 @@ async function currentSession(app: AppState, ctx: Context): Promise<Session | nu
 
 export async function requireSession(app: AppState, ctx: Context): Promise<Session> {
   const session = await currentSession(app, ctx);
-  if (!session) throw new HttpError(401, 'session_required', 'The sandbox session is missing or has expired. Request a new one.');
+  if (!session) throw new HttpError(401, 'session_required', 'The session is missing or has expired. Request a new one.');
   return session;
 }
 
@@ -49,7 +49,7 @@ export function requireCsrf(app: AppState, ctx: Context, session: Session): void
   const origin = ctx.req.headers.origin;
   if (typeof origin === 'string') {
     const allowed = app.allowedOrigins ?? [`http://${ctx.req.headers.host}`, `https://${ctx.req.headers.host}`];
-    if (!allowed.includes(origin)) throw new HttpError(403, 'origin_not_allowed', 'This origin cannot start sandbox runs.');
+    if (!allowed.includes(origin)) throw new HttpError(403, 'origin_not_allowed', 'This origin cannot start simulated runs.');
   }
   const header = ctx.req.headers['x-csrf-token'];
   const given = Buffer.from(typeof header === 'string' ? sha256(header) : '', 'hex');
@@ -158,7 +158,7 @@ export async function claimRun(app: AppState, session: Session, key: string, fin
     if (taken.rowCount) return false;
     const used = await client.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
     if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
-      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its sandbox runs.');
+      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its example runs.');
     }
     await client.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, kind, created_at) VALUES ($1, $2, $3, $4, $5)', [
       session.hash,
@@ -180,7 +180,7 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   if (body.scenarioId !== MARKET_BRIEF.id) throw new HttpError(422, 'scenario_unknown', 'Unknown scenario.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > app.limits.sandboxMaxLimitMicros) {
-    throw new HttpError(422, 'limit_above_sandbox_maximum', `The sandbox accepts limits up to ${app.limits.sandboxMaxLimitMicros} microdollars.`);
+    throw new HttpError(422, 'limit_above_sandbox_maximum', `This example accepts limits up to ${app.limits.sandboxMaxLimitMicros} microdollars.`);
   }
   const fingerprint = sha256(JSON.stringify([body.scenarioId, limitMicros.toString()]));
 
@@ -226,7 +226,7 @@ async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
     session.hash,
   ]);
   const run = found.rows[0];
-  if (!run) throw new HttpError(404, 'job_not_found', 'No such sandbox run in this session.');
+  if (!run) throw new HttpError(404, 'job_not_found', 'No such run in this session.');
 
   const statement = await getStatement(app.db, { workspaceId: run.workspace_id, actorId: 'sandbox-operator' }, ctx.params.jobId!);
   const data = buildExport(statement, { generatedAt: ctx.now, build: app.build, schemaVersion: app.schemaVersion, observedDispatches: run.dispatches });
@@ -236,7 +236,7 @@ async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
       status: 200,
       text: exportToCsv(data),
       contentType: 'text/csv; charset=utf-8',
-      headers: { ...PRIVATE, 'content-disposition': `attachment; filename="sandbox-statement-${data.jobId}.csv"` },
+      headers: { ...PRIVATE, 'content-disposition': `attachment; filename="simulated-statement-${data.jobId}.csv"` },
     };
   }
   return { status: 200, json: data, headers: PRIVATE };
@@ -248,7 +248,7 @@ async function runDetail(app: AppState, ctx: Context): Promise<Reply> {
   const session = await requireSession(app, ctx);
   const found = await app.db.query('SELECT kind, response FROM sandbox_runs WHERE job_id = $1 AND session_hash = $2', [ctx.params.jobId, session.hash]);
   const run = found.rows[0];
-  if (!run?.response) throw new HttpError(404, 'job_not_found', 'No such sandbox run in this session.');
+  if (!run?.response) throw new HttpError(404, 'job_not_found', 'No such run in this session.');
   ctx.note({ jobId: ctx.params.jobId });
   return { status: 200, json: { ...run.response, kind: run.kind, statementUrl: `/api/sandbox/jobs/${ctx.params.jobId}/statement` }, headers: PRIVATE };
 }

@@ -124,7 +124,7 @@ for (const size of WIDTHS) {
       assert.equal(view.title, want.title);
       assert.equal(view.figures[3], want.available);
       assert.deepEqual(view.states, want.states);
-      assert.match(view.meta, /Sandbox\. Simulated prices\. No external charges\./);
+      assert.match(view.meta, /· Simulated prices\. No external charges\./);
       assert.match(view.job, /^[0-9a-f-]{36}$/);
       jobs.push(view.job);
 
@@ -164,7 +164,7 @@ for (const size of WIDTHS) {
             page.waitForEvent('download'),
             page.getByRole('button', { name: `Download run ${number} statement as ${format}` }).click(),
           ]);
-          assert.equal(download.suggestedFilename(), `sandbox-statement-${view.job}.${format.toLowerCase()}`);
+          assert.equal(download.suggestedFilename(), `simulated-statement-${view.job}.${format.toLowerCase()}`);
           const stream = await download.createReadStream();
           let text = '';
           for await (const chunk of stream) text += chunk;
@@ -184,8 +184,8 @@ for (const size of WIDTHS) {
 
     assert.equal(new Set(jobs).size, 4);
     assert.doesNotMatch(await page.locator('main').innerText(), /\[object|\b(null|undefined|NaN)\b/, 'no empty value leaks into the page as text');
-    assert.equal(await page.locator('#sandbox-note').innerText(), 'Sandbox · Simulated prices · No key or payment required');
-    assert.match(await page.locator('#paper .paper-mode').innerText(), /^Sandbox\./);
+    assert.equal(await page.locator('#sandbox-note').innerText(), 'Simulated prices · No key or payment required');
+    assert.match(await page.locator('#paper .paper-mode').innerText(), /^Simulated prices\./);
 
     const layout = await page.evaluate(() => {
       const visible = (node: Element) => {
@@ -216,7 +216,7 @@ for (const size of WIDTHS) {
 test('the headline button names the $0.50 example only while the amount is the example amount', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page } = await open();
-  assert.ok(await page.getByRole('button', { name: 'Try the $0.50 demo' }).isVisible());
+  assert.ok(await page.getByRole('button', { name: 'Try a $0.50 budget' }).isVisible());
   await page.getByLabel('Budget (USD)').fill('0.05');
   assert.equal(await page.locator('#quote-caption').innerText(), 'This step exceeds your budget by $0.15.');
   await page.getByLabel('Budget (USD)').fill('0.20');
@@ -224,13 +224,13 @@ test('the headline button names the $0.50 example only while the amount is the e
   await page.getByLabel('Budget (USD)').fill('');
   assert.ok(await page.locator('.quote-preview').isHidden());
   await page.getByLabel('Budget (USD)').fill('0.61');
-  assert.equal(await page.locator('#run').innerText(), 'Run the demo');
+  assert.equal(await page.locator('#run').innerText(), 'Run this budget');
   await page.locator('#run').click();
   await page.getByRole('heading', { name: 'Run 1 result' }).waitFor();
-  assert.equal(await page.locator('#run').innerText(), 'Run the demo');
+  assert.equal(await page.locator('#run').innerText(), 'Run this budget');
   assert.equal((await shown(page)).figures[3], '$0.08');
   await page.getByLabel('Budget (USD)').fill('0.5');
-  assert.equal(await page.locator('#run').innerText(), 'Try the $0.50 demo');
+  assert.equal(await page.locator('#run').innerText(), 'Try a $0.50 budget');
   await context.close();
 });
 
@@ -345,7 +345,7 @@ test('slow, failed and throttled responses say what happened, and a retry repeat
 
   mode = 'quota';
   await page.locator('#run').click();
-  await page.getByText('This session has used all of its sandbox runs.').waitFor();
+  await page.getByText('This session has used all of its example runs.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Try again' }).count(), 0);
   await context.close();
 });
@@ -480,7 +480,7 @@ test('reduced motion shows the final state with no animation, and print shows on
   assert.ok(await page.locator('#composer').isHidden());
   assert.ok(await page.locator('.frame').isHidden());
   assert.ok(await page.locator('#paper table').isVisible());
-  assert.match(await page.locator('#paper .paper-mode').innerText(), /^Sandbox\. Simulated prices\./);
+  assert.match(await page.locator('#paper .paper-mode').innerText(), /^Simulated prices\. No external charges\./);
   assert.ok(await page.locator('#paper .downloads').isHidden());
   await context.close();
 
@@ -512,7 +512,7 @@ test('the status and proof pages render what their routes report, at phone width
     await page.locator('.facts, .verdict').first().waitFor();
     assert.equal(await page.locator('h1').count(), 1);
     if (path === '/status') {
-      const capabilities = page.getByText('Sandbox capabilities', { exact: true });
+      const capabilities = page.getByText('Capabilities', { exact: true });
       assert.equal(await capabilities.locator('..').evaluate((node: HTMLDetailsElement) => node.open), false);
       await capabilities.click();
     }
@@ -520,7 +520,7 @@ test('the status and proof pages render what their routes report, at phone width
     if (path === '/status') {
       assert.match(text, /Live integrations tested\s+None/);
       assert.match(text, /No live provider integration has been tested\./);
-      assert.match(text, /Web sandbox\s+local/);
+      assert.match(text, /Budget run page\s+local/);
       assert.match(text, /sandbox-model\s+In-process test double/);
       assert.match(text, /test-build/);
     } else assert.doesNotMatch(text, /Every case passed/, 'a test server with no recorded evidence must not show a pass');

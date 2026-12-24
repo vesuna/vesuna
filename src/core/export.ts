@@ -48,7 +48,7 @@ export const OMISSIONS = [
   'Free-text operator notes',
 ];
 
-export const SANDBOX_NOTICE = 'Sandbox. Simulated prices. No external charges.';
+export const SANDBOX_NOTICE = 'Simulated prices. No external charges.';
 /** A live charge is this service's own arithmetic on reported usage. Only the provider's invoice is the bill. */
 export const LIVE_NOTICE = 'Live provider. Charges are computed from reported usage and a configured price table, not from the provider invoice.';
 

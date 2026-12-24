@@ -158,7 +158,7 @@ async function view(app: AppState, run: Run, now: Date) {
       stage === 'operator_choice' && !run.meta.priceRaised
         ? OWNER_REVIEW.routes.filter((r) => r.raisedMaxMicros !== null).map((r) => ({ routeId: r.id, raisedMaxMicros: r.raisedMaxMicros }))
         : [],
-    result: complete ? { kind: 'fixture', text: 'No model ran. The sandbox adapter records a charge and returns no answer text.' } : null,
+    result: complete ? { kind: 'fixture', text: 'No model ran. The stand-in adapter records a charge and returns no answer text.' } : null,
     statementUrl: `/api/sandbox/jobs/${run.jobId}/statement`,
   };
 }
@@ -336,7 +336,7 @@ async function postLimitRequest(app: AppState, ctx: Context): Promise<Reply> {
   if (!current.proposal || current.proposal.limitMicros !== limitMicros) {
     throw new HttpError(409, 'proposal_changed', 'The amount needed has changed. Load the job again.');
   }
-  if (limitMicros > app.limits.sandboxMaxLimitMicros) throw new HttpError(422, 'limit_above_sandbox_maximum', 'The sandbox does not allow a limit this high.');
+  if (limitMicros > app.limits.sandboxMaxLimitMicros) throw new HttpError(422, 'limit_above_sandbox_maximum', 'This example does not allow a limit this high.');
   if (current.requests.length >= MAX_LIMIT_REQUESTS) throw new HttpError(429, 'sandbox_quota_reached', 'This job has used all of its limit requests.');
   await requestAmendment(
     app.db,

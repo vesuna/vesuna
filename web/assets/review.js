@@ -1,4 +1,4 @@
-// The owner-review page: one sandbox job that is blocked, decided on and continued. Every figure and every
+// The owner-review page: one example job that is blocked, decided on and continued. Every figure and every
 // available action comes from the server's view of that job; this file arranges them and sends the choices back.
 (() => {
   const { usd, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
@@ -145,7 +145,7 @@
     } else if (answer.status === 429 && code === 'sandbox_quota_reached') {
       state.retry = null;
       say('The request was not carried out.');
-      showNotice(['This sandbox job or session has used all of its requests.', 'The statement below still shows what happened.']);
+      showNotice(['This example job or session has used all of its requests.', 'The statement below still shows what happened.']);
     } else if (answer.status === 429) {
       const seconds = Number(answer.retryAfter);
       say('The request was not carried out.');
@@ -353,7 +353,7 @@
       { class: 'owner-review' },
       el('h4', { text: 'Simulated owner review' }),
       el('p', { text: `Raise this job's limit by ${usd(p.increaseMicros)}, from ${usd(p.fromMicros)} to ${usd(p.requestedMicros)}?` }),
-      el('p', { text: 'You are playing the owner of this disposable sandbox job. In a workspace the server checks the role, and an operator cannot approve.' }),
+      el('p', { text: 'You are playing the owner of this disposable example job. In a workspace the server checks the role, and an operator cannot approve.' }),
       el(
         'div',
         { class: 'actions' },
@@ -412,7 +412,7 @@
           'div',
           { class: 'decision' },
           el('p', { class: 'run-label', text: 'No job yet' }),
-          el('p', { class: 'explain', text: 'Starting the example creates one sandbox job and runs it until its third call is blocked.' }),
+          el('p', { class: 'explain', text: 'Starting the example creates one simulated job and runs it until its third call is blocked.' }),
           el('p', { class: 'gap', text: 'You then decide as the operator and as the owner. The job ID stays the same throughout.' }),
         ),
         el(
@@ -509,7 +509,7 @@
     remember(null);
     clearNotice();
     renderIdle();
-    say('No job yet. Prices in this sandbox are simulated.', false, true);
+    say('No job yet. Prices in this example are simulated.', false, true);
     question.focus();
   }
 
@@ -538,7 +538,7 @@
       const response = await fetchStatement(view, format);
       const text = format === 'json' ? `${JSON.stringify(await response.json(), null, 2)}\n` : await response.text();
       const url = URL.createObjectURL(new Blob([text], { type: format === 'json' ? 'application/json' : 'text/csv' }));
-      const link = el('a', { href: url, download: `sandbox-statement-${view.jobId}.${format}` });
+      const link = el('a', { href: url, download: `simulated-statement-${view.jobId}.${format}` });
       document.body.append(link);
       link.click();
       link.remove();
@@ -768,7 +768,7 @@
       remember(null);
     }
     renderIdle();
-    say('No job yet. Prices in this sandbox are simulated.', false, true);
+    say('No job yet. Prices in this example are simulated.', false, true);
   }
 
   form.addEventListener('submit', (event) => {

@@ -18,7 +18,7 @@ export const CALLER_REPORTED = 'caller-reported';
 export const POLICIES: Record<string, Policy> = {
   'sandbox-market-brief': {
     id: 'sandbox-market-brief',
-    description: 'Public data only. Sandbox model and data adapters with simulated prices.',
+    description: 'Public data only. Stand-in model and data adapters with simulated prices.',
     approvedProviders: ['sandbox-model', 'sandbox-data'],
     allowedTools: ['summarize', 'dataset-lookup', 'follow-up'],
     dataClass: 'public',

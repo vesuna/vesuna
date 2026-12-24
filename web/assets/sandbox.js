@@ -1,4 +1,4 @@
-// The sandbox derives preview percentages from server quotes and the entered limit. The server decides each run.
+// The example derives preview percentages from server quotes and the entered limit. The server decides each run.
 (() => {
   const { usd, el, put, utc, getJson, setBuild, paperBrand } = window.JobBudget;
 
@@ -63,7 +63,7 @@
   }
 
   // The headline example is the default amount. Any other amount gets a label that promises nothing about it.
-  const runLabel = () => (toMicros(input.value) === '500000' ? 'Try the $0.50 demo' : 'Run the demo');
+  const runLabel = () => (toMicros(input.value) === '500000' ? 'Try a $0.50 budget' : 'Run this budget');
 
   function setBusy(busy) {
     state.busy = busy;
@@ -121,7 +121,7 @@
     hint.hidden = !asShare;
     hint.textContent = budget
       ? `Each bar shows the most one request could reserve from ${usd(budget)}.`
-      : 'Enter a positive budget within the sandbox limit to see percentages. Showing USD.';
+      : 'Enter a positive budget within the example limit to see percentages. Showing USD.';
     for (const [index, row] of Array.from(plan.children).entries()) {
       const price = BigInt(steps[index].quotedMaxMicros);
       const over = budget && price > budget;
@@ -189,7 +189,7 @@
       return;
     }
     runButton.disabled = false;
-    say('Planned requests. Prices in this sandbox are simulated.', false, true);
+    say('Planned requests. Prices in this example are simulated.', false, true);
     renderPlanned();
   }
 
@@ -451,7 +451,7 @@
       const response = await fetchStatement(entry, format);
       const text = format === 'json' ? `${JSON.stringify(await response.json(), null, 2)}\n` : await response.text();
       const url = URL.createObjectURL(new Blob([text], { type: format === 'json' ? 'application/json' : 'text/csv' }));
-      const link = el('a', { href: url, download: `sandbox-statement-${entry.data.jobId}.${format}` });
+      const link = el('a', { href: url, download: `simulated-statement-${entry.data.jobId}.${format}` });
       document.body.append(link);
       link.click();
       link.remove();
@@ -677,7 +677,7 @@
     const code = answer.body?.error?.code;
     if (answer.status === 429 && code === 'sandbox_quota_reached') {
       state.pending = null;
-      failed(['This session has used all of its sandbox runs.', 'Earlier results stay on this page until the session ends.'], false);
+      failed(['This session has used all of its example runs.', 'Earlier results stay on this page until the session ends.'], false);
     } else if (answer.status === 429) {
       const seconds = Number(answer.retryAfter);
       failed([`Too many requests. Try again in ${Number.isFinite(seconds) && seconds > 0 ? `${seconds} seconds` : 'a moment'}.`, 'Nothing was run.'], true);
@@ -687,12 +687,12 @@
       setFieldError(answer.body?.error?.message ?? 'The server did not accept this amount.');
       input.focus();
     } else if (answer.status === 401 || answer.status === 403) {
-      failed(['A sandbox session could not be started, so the check did not run.', 'Reloading the page starts a fresh session.'], true);
+      failed(['A session could not be started, so the check did not run.', 'Reloading the page starts a fresh session.'], true);
     } else {
       failed(
         [
           'The server reported an error and the check did not finish.',
-          'Nothing is charged in this sandbox. Trying again repeats the same request, so it cannot run twice.',
+          'Nothing is charged in this example. Trying again repeats the same request, so it cannot run twice.',
         ],
         true,
       );
@@ -708,7 +708,7 @@
       return;
     }
     if (BigInt(limitMicros) > BigInt(state.scenario.maxLimitMicros)) {
-      setFieldError(`The sandbox accepts budgets up to ${usd(state.scenario.maxLimitMicros)}.`);
+      setFieldError(`This example accepts budgets up to ${usd(state.scenario.maxLimitMicros)}.`);
       input.focus();
       return;
     }

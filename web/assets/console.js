@@ -309,7 +309,7 @@
             'th',
             { scope: 'row' },
             el('button', { type: 'button', class: 'job-open', text: job.clientRef, onclick: () => openJob(job.jobId) }),
-            job.policyId === CALLER_REPORTED ? null : el('span', { class: 'sub', text: 'Read only here: this job uses the sandbox policy.' }),
+            job.policyId === CALLER_REPORTED ? null : el('span', { class: 'sub', text: 'Read only here: this job uses the simulated-price policy.' }),
           ),
           cell('Status', STATUS[job.status] ?? job.status),
           cell('Limit', usd(job.budget.limitMicros), true),
@@ -430,7 +430,7 @@
         : statement.status === 'frozen'
           ? `This job is frozen because ${reasonText(statement.statusReason ?? 'overcharge')}. It refuses new requests.`
           : `This job is canceled${statement.statusReason ? ` because ${reasonText(statement.statusReason)}` : ''}. It refuses new requests.`;
-    $('job-state').textContent = operable ? status : `${status} It uses the sandbox policy, so this page shows it read only.`;
+    $('job-state').textContent = operable ? status : `${status} It uses the simulated-price policy, so this page shows it read only.`;
     put(
       $('job-facts'),
       el('dt', { text: 'Job ID' }),

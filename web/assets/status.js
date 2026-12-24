@@ -9,7 +9,7 @@
     ledger: 'Ledger',
     cliReplay: 'Command-line replay',
     httpApi: 'HTTP API',
-    webSandbox: 'Web sandbox',
+    webSandbox: 'Budget run page',
     statementExport: 'Statement export',
     liveProviders: 'Live providers',
     hostedDeployment: 'Hosted deployment',
@@ -70,8 +70,8 @@
       s.database !== 'ok'
         ? 'The server is running, but its database is not answering, so checks will fail for now.'
         : s.workspaces?.signUp === 'open'
-          ? 'Workspaces are open and the ledger is answering. The demo pages use simulated prices.'
-          : 'The sandbox is running. Every price is simulated and no request leaves the server.';
+          ? 'Workspaces are open and the ledger is answering. The example pages use simulated prices.'
+          : 'The server is running. Every price is simulated and no request leaves the server.';
     put(
       body,
       el(
@@ -81,7 +81,7 @@
         el(
           'dl',
           { class: 'facts' },
-          fact('Mode', 'Sandbox'),
+          fact('Mode', s.workspaces?.signUp === 'open' ? 'Workspaces open, examples simulated' : 'Simulated prices'),
           fact('Build', s.build),
           fact('Schema version', String(s.schemaVersion)),
           fact('Database', s.database === 'ok' ? 'Answering' : 'Not answering'),
@@ -90,7 +90,7 @@
         ),
       ),
       window.JobBudget.fold(
-        'Sandbox capabilities',
+        'Capabilities',
         el(
           'dl',
           { class: 'facts' },

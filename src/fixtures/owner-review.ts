@@ -28,7 +28,7 @@ export const OWNER_REVIEW = {
   approvedProviders: ['sandbox-model', 'sandbox-data'],
   allowedTools: ['summarize', 'dataset-lookup', 'follow-up', 'follow-up-compact'],
   dataClass: 'public',
-  dataset: { id: 'sample-market-figures', label: 'Sample market figures', note: 'A named fixture. The sandbox holds no rows for it and no data is read.' },
+  dataset: { id: 'sample-market-figures', label: 'Sample market figures', note: 'A named fixture. This example holds no rows for it and no data is read.' },
   questions: [
     { id: 'fastest-line', text: 'Which product line grew fastest in the latest quarter?' },
     { id: 'largest-region', text: 'Which region holds the largest share of sales?' },

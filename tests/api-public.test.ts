@@ -105,7 +105,7 @@ test('the index lists every API route the server answers, with who may call it',
     assert.ok(listed.has(key), key);
   }
   assert.equal(listed.get('GET /api/sandbox/ledger')!.access, 'Open.');
-  assert.equal(listed.get('GET /api/sandbox/jobs/:jobId')!.access, 'The sandbox session cookie.');
+  assert.equal(listed.get('GET /api/sandbox/jobs/:jobId')!.access, 'The session cookie.');
   assert.match(listed.get('POST /v1/jobs')!.access, /workspace token/);
   assert.ok(![...listed.keys()].some((key) => key.includes('/assets/') || key === 'GET /'));
 

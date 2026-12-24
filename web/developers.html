@@ -31,7 +31,7 @@
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
-        <a href="/">Budget demo</a>
+        <a href="/">Budget run</a>
         <a href="/review">Owner review</a>
         <a href="/app">Workspace</a>
         <a href="/developers" aria-current="page">Developers</a>
@@ -45,12 +45,12 @@
       <div class="guide-intro"><div>
       <p class="chapter">Developers</p>
       <h1>Test the API. <em>Connect your agent.</em></h1>
-      <p class="overview">Send a sandbox request from this page, inspect the JSON, then use a workspace token to run individual operations from your backend.</p>
+      <p class="overview">Send a simulated request from this page, inspect the JSON, then use a workspace token to run individual operations from your backend.</p>
       </div>
       <nav aria-label="Guide" class="doc-jumps"><a href="#sandbox">Send a request</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
       </div>
       <section id="sandbox">
-        <p class="chapter">Public sandbox · No token required</p>
+        <p class="chapter">Simulated prices · No token required</p>
         <h2>Send your first request.</h2>
         <p>Send a sample report with a $0.50 or $0.53 limit. Each request creates a new job with simulated prices.</p>
         <div class="api-lab">
@@ -80,16 +80,16 @@
       <section id="workspace">
         <p class="chapter">02 · Workspace API</p>
         <h2>Connect your backend.</h2>
-        <p>Use a server-side workspace token to control individual operations. The public demo cannot issue tokens. This local example uses the sandbox policy and requires a checkout of Vesuna, Node.js 24+ and a fresh SQLite file.</p>
+        <p>To use Vesuna with your own provider calls, <a href="/app">open a workspace</a> and give its operator token to your code. The local example below runs your own copy of the server instead. It uses the simulated-price policy and requires a checkout of Vesuna, Node.js 24+ and a fresh SQLite file.</p>
         <p>Clone the repository, install dependencies and start a local server. Keep this terminal open.</p>
         <pre><code id="local-server">git clone https://github.com/vesuna/vesuna.git
 cd vesuna
 npm ci
-DATABASE_PATH=./report-demo.sqlite PORT=8787 npm start</code></pre>
+DATABASE_PATH=./report.sqlite PORT=8787 npm start</code></pre>
         <p>In another terminal at the same location, create a workspace once. Store the operator token in the shell without printing it. Keep provider keys and workspace tokens out of client code.</p>
-        <pre><code id="local-auth">export DATABASE_PATH=./report-demo.sqlite
-node src/admin.ts workspace-create --id demo --name Demo --owner alice --operator sam
-export VESUNA_TOKEN="$(node src/admin.ts token-issue --workspace demo --actor sam)"</code></pre>
+        <pre><code id="local-auth">export DATABASE_PATH=./report.sqlite
+node src/admin.ts workspace-create --id acme --name Acme --owner alice --operator sam
+export VESUNA_TOKEN="$(node src/admin.ts token-issue --workspace acme --actor sam)"</code></pre>
         <p>Save this Node.js example as <code>report.mjs</code> and run <code>node report.mjs</code> in the second terminal. Amounts are strings in millionths of a dollar. <code>500000</code> means $0.50.</p>
         <pre><code id="workspace-code">const base = 'http://127.0.0.1:8787/v1/jobs';
 const token = process.env.VESUNA_TOKEN;
@@ -156,14 +156,14 @@ for (const [provider, tool] of [
         </div>
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
-          <a href="/#demo">Try the demo</a>
+          <a href="/#demo">Try a budget</a>
           <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
         </nav>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
-          <a href="/developers#sandbox">Try the sandbox API</a>
+          <a href="/developers#sandbox">Try the API</a>
           <a href="/developers#workspace">Local setup</a>
           <a href="/app">Open a workspace</a>
         </nav>
@@ -177,7 +177,7 @@ for (const [provider, tool] of [
       </div>
       <div class="build">
         <span>© 2026 Vesuna</span>
-        <span>Sandbox · Simulated prices</span>
+        <span>Examples · Simulated prices</span>
         <span>Build <span data-build>not loaded</span></span>
         <a href="#top">Back to top ↑</a>
       </div>

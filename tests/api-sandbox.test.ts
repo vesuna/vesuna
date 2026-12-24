@@ -38,7 +38,7 @@ test('C24 server side: a signed-out visitor runs $0.50, $0.53, $0.44 and $0.60 a
     const run = await visitor.run(want.limit);
     assert.equal(run.status, 201);
     assert.equal(run.json.mode, 'sandbox');
-    assert.match(run.json.notice, /^Sandbox\./);
+    assert.match(run.json.notice, /^Simulated prices\./);
     assert.equal(run.json.limitMicros, want.limit);
     assert.equal(run.json.decision.status, want.status);
     assert.equal(run.json.totals.availableMicros, want.available);

@@ -31,7 +31,7 @@
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
-        <a href="/">Budget demo</a>
+        <a href="/">Budget run</a>
         <a href="/review">Owner review</a>
         <a href="/app">Workspace</a>
         <a href="/developers">Developers</a>
@@ -46,9 +46,9 @@
         <div><p class="chapter">Vesuna documentation</p>
           <h1>The job budget <em>manual.</em></h1>
           <p>Choose how much an AI agent can spend on one task. Run a sample report and see exactly which paid step Vesuna stops.</p>
-          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Run your first report</a><a href="/developers#sandbox">Try the sandbox API</a></nav></div>
+          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Run your first report</a><a href="/developers#sandbox">Try the API</a></nav></div>
         <figure class="manual-ledger">
-          <figcaption>Client report <span>Sandbox example</span></figcaption>
+          <figcaption>Client report <span>Simulated prices</span></figcaption>
           <dl><div><dt>Job limit</dt><dd>$0.50</dd></div><div><dt>Already spent</dt><dd>$0.43</dd></div><div><dt>Available for the next call</dt><dd>$0.07</dd></div></dl>
           <p>The next call needs $0.10. Vesuna stops it before the provider receives it.</p>
         </figure>
@@ -82,7 +82,7 @@
               </div>
             </div>
               <details class="manual-sample" id="browser-code"><summary>See the code behind this report</summary>
-                <p>Copy this into the browser console on Vesuna. It opens a sandbox session, then posts the selected budget to <code>/api/sandbox/jobs</code>. Each invocation starts a new simulated job.</p>
+                <p>Copy this into the browser console on Vesuna. It opens an anonymous session, then posts the selected budget to <code>/api/sandbox/jobs</code>. Each invocation starts a new simulated job.</p>
                 <pre><code id="client-code"></code></pre>
               </details>
             </div>
@@ -103,7 +103,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
 
-            <p>The public sandbox uses a session cookie and CSRF token. For your own integration, start a local server and issue a workspace token. Keep the bearer token on your backend. <a href="/developers#workspace">Set up the local server and workspace token</a> before running the command below.</p>
+            <p>The example on this site uses a session cookie and CSRF token. For your own integration, <a href="/app">open a workspace</a> and keep its token on your backend. The command below runs against your own copy of the server instead: <a href="/developers#workspace">set up the local server and its token</a> first.</p>
             <p>With the local server running on port 8787 and <code>VESUNA_TOKEN</code> set in your shell, create a $0.50 job:</p>
             <pre><code>curl --fail-with-body -sS localhost:8787/v1/jobs \
   -H "Authorization: Bearer $VESUNA_TOKEN" \
@@ -116,18 +116,18 @@ npm run replay -- --cap 0.53</code></pre></details>
             <dl><div><dt>Request</dt><dd>The operator posts the proposed total to <code>/v1/jobs/{id}/amendments</code>. For a $0.03 increase from $0.50, send <code>{"limitMicros":"530000"}</code>.</dd></div>
             <div><dt>Approve or reject</dt><dd>The owner posts the amendment ID, decision, and expected policy version to <code>/v1/jobs/{id}/approvals</code>. Approval raises the ceiling. The blocked step is still unsent.</dd></div>
             <div><dt>Continue</dt><dd>Submit a new operation with a new key. Vesuna checks a fresh quote against the updated balance before dispatch.</dd></div></dl>
-            <a href="/review">Play both roles on one sandbox job</a>
+            <a href="/review">Play both roles on one example job</a>
           </section>
           <section id="recovery"><h2>Retries and recovery</h2><p>First check whether the provider already received the request. The job statement shows dispatches and any money still on hold.</p>
             <dl><div><dt>Lost HTTP response</dt><dd>Repeat the same operation with the original payload and idempotency key. Reusing that key with different input can return <code>409</code>.</dd></div>
             <div><dt>Unknown provider result</dt><dd>A pending hold still counts against the budget. Use <code>POST /v1/jobs/{id}/operations/{operationId}/reconcile</code> to check the provider record before starting another operation.</dd></div>
             <div><dt>Stale approval</dt><dd>Reload the job before deciding. Check the current limit and policy version so the owner sees what they are approving.</dd></div>
-            <div><dt>Rate limit</dt><dd>For <code>429</code>, respect the <code>Retry-After</code> header. For a <code>403</code>, check the actor’s role or the sandbox session’s CSRF token and origin.</dd></div></dl>
+            <div><dt>Rate limit</dt><dd>For <code>429</code>, respect the <code>Retry-After</code> header. For a <code>403</code>, check the actor’s role or the browser session’s CSRF token and origin.</dd></div></dl>
           </section>
           <section id="statements"><h2>Read the statement</h2><p>Start with three questions: What was charged? Which calls reached a provider? Is any money still on hold? After you <a href="#quickstart">run the sample report</a>, open its JSON statement to see those answers for your own job.</p>
-            <p>Fetch <code>GET /v1/jobs/{id}/statement</code> for the itemized record. Append <code>?format=csv</code> for a spreadsheet. In the web demo, use the statement export buttons on the completed or blocked job.</p>
+            <p>Fetch <code>GET /v1/jobs/{id}/statement</code> for the itemized record. Append <code>?format=csv</code> for a spreadsheet. In the homepage example, use the statement export buttons on the completed or blocked job.</p>
             <p>Compare confirmed charges, outstanding holds, dispatch counts, and limit changes. A blocked step has zero dispatches. An unresolved provider reply can leave money on hold until reconciliation finishes.</p>
-            <p>Open <a href="/proof">Proof</a> for checks tied to the serving build and the <a href="/proof#provider-record">recorded Replicate request</a> for live dispatch evidence. The recorded price uses the published unit price. Invoice reconciliation is pending. For the sandbox’s current database response, open <a href="/status">Status</a>.</p>
+            <p>Open <a href="/proof">Proof</a> for checks tied to the serving build and the <a href="/proof#provider-record">recorded Replicate request</a> for live dispatch evidence. The recorded price uses the published unit price. Invoice reconciliation is pending. For the server’s current database response, open <a href="/status">Status</a>.</p>
           </section>
         </div>
       </div>
@@ -146,14 +146,14 @@ npm run replay -- --cap 0.53</code></pre></details>
         </div>
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
-          <a href="/#demo">Try the demo</a>
+          <a href="/#demo">Try a budget</a>
           <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
         </nav>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
-          <a href="/developers#sandbox">Try the sandbox API</a>
+          <a href="/developers#sandbox">Try the API</a>
           <a href="/developers#workspace">Local setup</a>
           <a href="/app">Open a workspace</a>
         </nav>
@@ -167,7 +167,7 @@ npm run replay -- --cap 0.53</code></pre></details>
       </div>
       <div class="build">
         <span>© 2026 Vesuna</span>
-        <span>Sandbox · Simulated prices</span>
+        <span>Examples · Simulated prices</span>
         <span>Build <span data-build>not loaded</span></span>
         <a href="#top">Back to top ↑</a>
       </div>

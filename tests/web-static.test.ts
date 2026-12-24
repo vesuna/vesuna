@@ -126,7 +126,7 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
     ),
   );
   assert.ok(compare.includes(`Two calls use ${usd(used)} of a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));
-  assert.ok(compare.includes(`type="submit">Try the ${usd(start)} demo</button>`));
+  assert.ok(compare.includes(`type="submit">Try a ${usd(start)} budget</button>`));
 
   const review = await (await fetch(`${app.url}/review`)).text();
   assert.ok(review.includes(`<h1>Your agent is ${usd(shortfall)} short. <em>Do you approve?</em></h1>`));
@@ -134,7 +134,7 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
   assert.ok(review.includes(`Try the ${usd(shortfall)} decision</button>`));
   // The two demos say what they are: one compares separate jobs, the other keeps one job.
   assert.match(compare, /Each run here is a separate job with its own limit\. Nothing is approved or raised on this page\./);
-  assert.match(review, /inside one disposable sandbox job/);
+  assert.match(review, /inside one disposable example job/);
 });
 
 test('every page carries the one brand name, its mark and its tab icon, and the images are plain SVG', async () => {
@@ -159,9 +159,9 @@ test('every page carries link-preview tags, and the preview image is a 1200 by 6
     '/': 'Vesuna · Job budgets for AI agents',
     '/docs': 'Vesuna documentation',
     '/developers': 'Vesuna developer guide',
-    '/review': 'Vesuna sandbox: one job, one owner decision',
-    '/proof': 'Proof: Vesuna sandbox',
-    '/status': 'Status: Vesuna sandbox',
+    '/review': 'Vesuna example: one job, one owner decision',
+    '/proof': 'Proof: Vesuna',
+    '/status': 'Status: Vesuna',
   };
   for (const [path, title] of Object.entries(pages)) {
     const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();

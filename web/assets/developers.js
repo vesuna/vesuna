@@ -54,7 +54,7 @@
   button.addEventListener('click', async () => {
     if (button.disabled) return;
     choices.disabled = button.disabled = true;
-    state.textContent = 'Running a new sandbox job…';
+    state.textContent = 'Running a new simulated job…';
     summary.textContent = '';
     if (statementLink) statementLink.hidden = true;
     responseFold.hidden = true;
@@ -64,7 +64,7 @@
       const job = await runReport(pick());
       setBuild(job.build);
       const last = job.operations.at(-1);
-      state.textContent = `Sandbox response · ${job.decision.status}`;
+      state.textContent = `Simulated response · ${job.decision.status}`;
       summary.textContent =
         usd(job.totals.confirmedMicros) +
         ' spent. ' +
@@ -95,8 +95,8 @@
       state.textContent = 'No result available';
       summary.textContent =
         error.message === 'HTTP 429'
-          ? 'Sandbox limit reached. Wait before starting another job.'
-          : 'Could not confirm the result. Check your connection. Another click starts a separate sandbox job.';
+          ? 'Rate limit reached. Wait before starting another job.'
+          : 'Could not confirm the result. Check your connection. Another click starts a separate simulated job.';
     } finally {
       choices.disabled = button.disabled = false;
     }

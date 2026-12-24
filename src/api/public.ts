@@ -62,7 +62,7 @@ async function ledger(app: AppState, ctx: Context): Promise<Reply> {
       schemaVersion: app.schemaVersion,
       readAt: ctx.now.toISOString(),
       storage: 'SQLite. Amounts are integer microdollars. The events table is append-only: triggers abort any update or delete.',
-      scope: 'Every sandbox job stored by this deployment. They run on simulated prices and in-process test doubles. Workspace jobs are not counted here.',
+      scope: 'Every example job stored by this deployment. They run on simulated prices and in-process test doubles. Workspace jobs are not counted here.',
       jobs: jobs.rows.map((row) => ({ mode: row.mode, count: count(row.n), limitMicros: micros(row.limits) })),
       operations: operations.rows.map((row) => ({
         state: row.state,
@@ -93,7 +93,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'GET /api/proof': 'The recorded acceptance checks for the build being served.',
   'GET /api/live-run': 'The record of one paid request to a real provider, run once on a local ledger.',
   'GET /api/sandbox/ledger':
-    'Totals read from the ledger tables for the sandbox jobs of this deployment: jobs, operations by state, journal size and two invariant counts.',
+    'Totals read from the ledger tables for the example jobs of this deployment: jobs, operations by state, journal size and two invariant counts.',
   'POST /v1/workspaces': 'Opens a workspace and returns an owner token and an operator token, each shown once.',
   'GET /v1/workspace': 'The workspace and role behind the token.',
   'POST /v1/tokens': 'Owner only. Replaces every token of one role with a new one.',
@@ -104,11 +104,11 @@ const DESCRIPTIONS: Record<string, string> = {
   'POST /v1/jobs/:jobId/operations/:operationId/release': 'Report that the request cost nothing. The whole hold is freed.',
   'POST /v1/jobs/:jobId/cancel': 'Owner only. The job refuses every new reservation.',
   'GET /v1/jobs/:jobId/statement': 'The ledger statement of one job, as JSON or CSV.',
-  'GET /api/sandbox/scenario': 'The steps and quoted prices the sandbox job will try.',
-  'GET /api/sandbox/session': 'Opens an anonymous sandbox session. Sets a cookie and returns a CSRF token.',
+  'GET /api/sandbox/scenario': 'The steps and quoted prices the example job will try.',
+  'GET /api/sandbox/session': 'Opens an anonymous session for the example job. Sets a cookie and returns a CSRF token.',
   'POST /api/sandbox/jobs': 'Runs the scenario under a limit. Needs the session cookie, X-CSRF-Token and Idempotency-Key.',
-  'GET /api/sandbox/jobs/:jobId': 'The result of one sandbox run. Only for the session that made it.',
-  'GET /api/sandbox/jobs/:jobId/statement': 'The ledger statement of one sandbox run, as JSON or CSV. Only for the session that made it.',
+  'GET /api/sandbox/jobs/:jobId': 'The result of one simulated run. Only for the session that made it.',
+  'GET /api/sandbox/jobs/:jobId/statement': 'The ledger statement of one simulated run, as JSON or CSV. Only for the session that made it.',
 };
 
 const access = (selfServe: boolean): [RegExp, string][] => [
@@ -119,7 +119,7 @@ const access = (selfServe: boolean): [RegExp, string][] => [
       ? 'A workspace token, sent as a bearer token. Open a workspace with POST /v1/workspaces.'
       : 'A workspace token. This deployment issues none, so these answer 401 here. They are for a self-hosted install.',
   ],
-  [/^\/api\/sandbox\/(jobs|reviews)/, 'The sandbox session cookie.'],
+  [/^\/api\/sandbox\/(jobs|reviews)/, 'The session cookie.'],
   [/./, 'Open.'],
 ];
 const WORKSPACE_NOTICE =
