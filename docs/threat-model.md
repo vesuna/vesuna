@@ -6,7 +6,7 @@ Scope: the service as built, on Node and in the local Workers runtime. Nothing i
 
 - The job limit and the ledger balance.
 - The event journal.
-- Job data of one workspace or one sandbox session.
+- Job data of one workspace or one example session.
 - The honesty of exports and of the proof page.
 
 ## Threats and controls
@@ -24,10 +24,10 @@ Scope: the service as built, on Node and in the local Workers runtime. Nothing i
 | A secret or prompt leaves in an export or log | Reason allowlist, fixed export fields, logs without bodies, tokens, cookies or query strings | C21 |
 | A CSV cell runs as a spreadsheet formula | Leading apostrophe on formula-like text | C21 |
 | A canceled job is still dispatched | Job state checked again when the dispatch permit is taken | C22 |
-| A sandbox visitor acts as an owner outside the sandbox | No token is issued and no role is read from a request. The owner in the review is a member of a disposable workspace that holds one job, reachable only through that visitor's session. The ledger checks the role on every decision | Owner-review API tests |
+| A visitor to the example pages acts as an owner outside them | No token is issued and no role is read from a request. The owner in the review is a member of a disposable workspace that holds one job, reachable only through that visitor's session. The ledger checks the role on every decision | Owner-review API tests |
 | A higher limit is used to reach a provider the policy excludes | Routes are filtered by the job's approved providers and tools, and the ledger refuses such a request whatever the balance | Owner-review API tests |
 | The proof page shows a pass it has not earned | Commit and tree checked on each request, one row per case, case results worked out again from test rows, nested tests recorded | C23 |
-| Another site starts sandbox runs for a visitor | SameSite=Strict cookie, CSRF header, origin check | Sandbox API tests |
+| Another site starts example runs for a visitor | SameSite=Strict cookie, CSRF header, origin check | Example API tests |
 | A page loads or sends something to another origin | Content-Security-Policy with same-origin sources only, no inline script | Static and browser tests |
 | Server text is injected into the page as markup | DOM built with `textContent` | Code review, decision 0004 |
 | A path reaches a file outside `web/` | Assets come from a fixed table of names | Static tests |
@@ -37,12 +37,12 @@ Scope: the service as built, on Node and in the local Workers runtime. Nothing i
 | Real spending is switched on by accident | Live calls need a provider name, a fixed acknowledgment string, a key, dated prices and a cap. A partial set stops the server | Live adapter tests |
 | A stray variable redirects the provider key | The API address is fixed in code and passed to the client explicitly | Code review, decision 0005 |
 | The provider key appears in a log, an error or an export | Configuration errors name the variable only. The request log and statements never hold it | Live adapter tests |
-| A public sandbox visitor triggers a real charge | Sandbox routes build their own test doubles and sandbox policies do not approve the live provider | Live adapter tests |
+| A visitor to the public example pages triggers a real charge | Example routes build their own test doubles and simulated-price policies do not approve the live provider | Live adapter tests |
 | Many jobs together spend more than was approved | Provider-wide cap checked before every live dispatch, counting confirmed charges and open holds | Live adapter tests |
 | A live request is billed twice after a lost reply | The client never retries and the reconciler never resends. The hold stays until an owner closes it | Live adapter tests |
 | An operator closes a lost request in their own favor | Manual resolution is owner-only and the event carries the owner's id | Live adapter tests |
 | A client forges its address to dodge rate limits | On Node, only the entry written by a trusted proxy is used, counted from the right. On Cloudflare, the `CF-Connecting-IP` header, which the platform sets and overwrites | Admin tests for Node. The Cloudflare header has not been observed on a deployment |
-| Parallel sandbox runs exceed the session quota | Quota counted and key claimed in one transaction, which runs alone | Sandbox API tests |
+| Parallel example runs exceed the session quota | Quota counted and key claimed in one transaction, which runs alone | Example API tests |
 
 ## Not defended
 

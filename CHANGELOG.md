@@ -4,6 +4,22 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ## Unreleased
 
+### Changed
+
+- Breaking for API callers: the example routes and the names around them were renamed. The words "sandbox" and "demo" no longer appear in any route, response, page or document. No database migration is needed, and jobs stored before the change keep loading.
+  - Routes: `/api/sandbox/...` is now `/api/example/...`. A request to a former path, with any method, is answered with 308 and a `Location` header giving the same path and query under `/api/example/`. The former paths are not in the `GET /api` index.
+  - Cookie: `jb_sandbox` with `Path=/api/sandbox` is now `jb_example` with `Path=/api/example`. A session opened before the change does not carry over, so a client opens a new one.
+  - Job mode: `sandbox` is now `simulated` in every JSON and CSV answer. `/status` and the startup log report `simulated` or `simulated-and-live` in place of `sandbox` or `sandbox-and-live`. With `SELF_SERVE=on`, `/status` and `GET /api` both report `workspaces-and-examples` (the index said `workspaces-and-sandbox`).
+  - Providers: `sandbox-model` and `sandbox-data` are now `example-model` and `example-data`. The former names still resolve to the same test doubles for jobs that already name them, and are not listed by `/status`.
+  - Policy: `sandbox-market-brief` is now `market-brief`. The former id is still accepted by `POST /v1/jobs` and resolves for stored jobs; answers give the current id.
+  - Error codes: `sandbox_quota_reached` is now `example_quota_reached`, and `limit_above_sandbox_maximum` is now `limit_above_example_maximum`.
+  - Example jobs: actor ids `sandbox-operator` and `sandbox-owner`, client reference `sandbox-client` and the workspace id prefix `sandbox-` now start with `example-`. The route fixture provider `sandbox-partner` is `example-partner`.
+  - Release manifest and `/status` capabilities: `webSandbox` and `ownerReviewSandbox` are now `budgetRunPage` and `ownerReviewPage`.
+  - Pages: the anchors `#demo` and `#sandbox` are now `#try` and `#runner`, and `/assets/sandbox.js` is now `/assets/budget.js`.
+  - Source: `src/api/sandbox.ts`, `tests/api-sandbox.test.ts` and `scripts/sandbox-check.ts` are now `src/api/example.ts`, `tests/api-example.test.ts` and `scripts/example-check.ts`. The limits `sandboxRequestsPerMinute`, `sandboxRunsPerSession` and `sandboxMaxLimitMicros` start with `example`.
+  - The replay command prints `EXAMPLE · Simulated prices · No external charges` as its first line.
+  - Unchanged on purpose: the tables `sandbox_sessions` and `sandbox_runs` and the stored value `sandbox` in `jobs.mode` keep their names in the database.
+
 ### Added
 
 - Open workspaces. With `SELF_SERVE=on`, `POST /v1/workspaces` creates a workspace and returns an owner token and an operator token once. `GET /v1/workspace`, `GET /v1/jobs` and `POST /v1/tokens` (owner replaces a role's tokens) complete it.

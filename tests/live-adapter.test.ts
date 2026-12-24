@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import Anthropic from '@anthropic-ai/sdk';
 import { AnthropicAdapter, costMicros } from '../src/adapters/anthropic.ts';
 import { LIVE_TOOLS } from '../src/adapters/live-tools.ts';
-import { registerLiveProvider, sandboxRegistry } from '../src/adapters/registry.ts';
+import { exampleRegistry, registerLiveProvider } from '../src/adapters/registry.ts';
 import { providerExposureMicros } from '../src/adapters/spend-cap.ts';
 import { ConfigError, LIVE_ACK, type LiveConfig, readLiveConfig } from '../src/config.ts';
 import { LIVE_NOTICE } from '../src/core/export.ts';
@@ -96,7 +96,7 @@ const liveConfig = (spendCapMicros: bigint): LiveConfig => ({
 async function liveApp(t: { after(fn: () => Promise<void>): void }, capAboveExistingMicros = 1_000_000n) {
   const up = await upstream();
   const existing = await providerExposureMicros(db, 'anthropic');
-  const registry = registerLiveProvider(sandboxRegistry(), db, liveConfig(existing + capAboveExistingMicros), sdk(up));
+  const registry = registerLiveProvider(exampleRegistry(), db, liveConfig(existing + capAboveExistingMicros), sdk(up));
   const app = await startApp(db, { registry });
   t.after(async () => {
     await app.close();
@@ -253,23 +253,23 @@ test('the provider spend cap stops a request that every job limit would allow', 
   assert.equal(up.messages.length, 1, 'the capped request never reached the provider');
 });
 
-test('the public sandbox never reaches the live provider, and sandbox jobs cannot name it', async (t) => {
+test('the public example never reaches the live provider, and simulated jobs cannot name it', async (t) => {
   const { up, app, operator } = await liveApp(t);
   const visitor = new Visitor(app);
   await visitor.open();
   const run = await visitor.run('530000');
   assert.equal(run.status, 201, run.text);
-  assert.equal(run.json.mode, 'sandbox');
+  assert.equal(run.json.mode, 'simulated');
   const review = await visitor.review();
   assert.equal(review.status, 201, review.text);
 
-  const sandboxJob = await operator.job('1000000');
-  const crossed = await send(operator, sandboxJob);
+  const simulatedJob = await operator.job('1000000');
+  const crossed = await send(operator, simulatedJob);
   assert.deepEqual([crossed.json.decision, crossed.json.reason], ['blocked', 'provider_not_approved']);
   assert.equal(up.messages.length, 0);
 
   const status = await (await fetch(`${app.url}/status`)).json();
-  assert.equal(status.mode, 'sandbox-and-live');
+  assert.equal(status.mode, 'simulated-and-live');
   assert.deepEqual(status.testedLiveIntegrations, [], 'enabling a provider is not a tested integration');
   assert.ok(status.providers.some((p: { name: string; kind: string }) => p.name === 'anthropic' && p.kind === 'live'));
   assert.match(status.limitations.join(' '), /not checked against an invoice/);
@@ -282,7 +282,7 @@ test('without the opt-in the live policy cannot create a job', async (t) => {
   const refused = await operator.post('/v1/jobs', { policyId: 'live-model-brief', clientRef: 'c', limitMicros: '100000' });
   assert.deepEqual([refused.status, refused.json.error.code], [422, 'policy_unavailable']);
   const status = await (await fetch(`${app.url}/status`)).json();
-  assert.equal(status.mode, 'sandbox');
+  assert.equal(status.mode, 'simulated');
 });
 
 test('the reconciler leaves a lost live request on hold', async (t) => {
@@ -290,7 +290,7 @@ test('the reconciler leaves a lost live request on hold', async (t) => {
   up.script = 'server_error';
   const job = await liveJob(operator);
   const lost = await send(operator, job.jobId);
-  const registry = registerLiveProvider(sandboxRegistry(), db, liveConfig(10n ** 12n), sdk(up));
+  const registry = registerLiveProvider(exampleRegistry(), db, liveConfig(10n ** 12n), sdk(up));
   await reconcileOnce(db, registry, { now: new Date(NOW.getTime() + 10 * 60_000), staleAfterMs: 0 });
   const after = await operator.get(`/v1/jobs/${job.jobId}/statement`);
   assert.equal(after.json.totals.heldMicros, CEILING.toString());

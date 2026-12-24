@@ -1,5 +1,6 @@
 import LIVE_RUN from '../../evidence/live-run.json' with { type: 'json' };
-import { SANDBOX_NOTICE } from '../core/export.ts';
+import { SIMULATED_NOTICE } from '../core/export.ts';
+import { fromStoredMode } from '../ledger/ledger.ts';
 import type { AppState } from './app.ts';
 import { type Context, type Reply, type Route, route } from './http.ts';
 
@@ -21,15 +22,15 @@ async function liveRun(): Promise<Reply> {
   return { status: 200, json: LIVE_RUN };
 }
 
-const SANDBOX_JOBS = "(SELECT id FROM jobs WHERE mode = 'sandbox')";
+const EXAMPLE_JOBS = "(SELECT id FROM jobs WHERE mode = 'sandbox')";
 
 /**
  * Totals read from the ledger tables at request time. No job, session or actor identifier leaves here,
- * so one visitor's sandbox runs stay unreachable to another. Workspace jobs are left out: their totals belong
+ * so one visitor's example runs stay unreachable to another. Workspace jobs are left out: their totals belong
  * to their workspaces, and a reported overcharge there is a recorded fact, not a broken invariant.
  */
 async function ledger(app: AppState, ctx: Context): Promise<Reply> {
-  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  app.limiter.take(`example:${ctx.ip}`, app.limits.exampleRequestsPerMinute, 60_000, ctx.now);
   const jobs = await app.db.query(
     "SELECT mode, COUNT(*) AS n, COALESCE(SUM(limit_micros), 0) AS limits FROM jobs WHERE mode = 'sandbox' GROUP BY mode ORDER BY mode",
   );
@@ -39,11 +40,11 @@ async function ledger(app: AppState, ctx: Context): Promise<Reply> {
             COALESCE(SUM(confirmed_micros), 0) AS confirmed,
             COALESCE(SUM(released_micros), 0) AS released,
             COALESCE(SUM(dispatch_attempts), 0) AS dispatches
-       FROM operations WHERE job_id IN ${SANDBOX_JOBS} GROUP BY state ORDER BY state`,
+       FROM operations WHERE job_id IN ${EXAMPLE_JOBS} GROUP BY state ORDER BY state`,
   );
-  const events = await app.db.query(`SELECT type, COUNT(*) AS n FROM events WHERE job_id IN ${SANDBOX_JOBS} GROUP BY type ORDER BY type`);
-  const journal = await app.db.query(`SELECT COUNT(*) AS n, MAX(seq) AS last_seq, MAX(created_at) AS last_at FROM events WHERE job_id IN ${SANDBOX_JOBS}`);
-  const deniedSent = await app.db.query(`SELECT COUNT(*) AS n FROM operations WHERE state = 'denied' AND dispatch_attempts > 0 AND job_id IN ${SANDBOX_JOBS}`);
+  const events = await app.db.query(`SELECT type, COUNT(*) AS n FROM events WHERE job_id IN ${EXAMPLE_JOBS} GROUP BY type ORDER BY type`);
+  const journal = await app.db.query(`SELECT COUNT(*) AS n, MAX(seq) AS last_seq, MAX(created_at) AS last_at FROM events WHERE job_id IN ${EXAMPLE_JOBS}`);
+  const deniedSent = await app.db.query(`SELECT COUNT(*) AS n FROM operations WHERE state = 'denied' AND dispatch_attempts > 0 AND job_id IN ${EXAMPLE_JOBS}`);
   const overLimit = await app.db.query(
     `SELECT COUNT(*) AS n FROM jobs j
       WHERE j.mode = 'sandbox' AND j.limit_micros < (
@@ -56,14 +57,14 @@ async function ledger(app: AppState, ctx: Context): Promise<Reply> {
   return {
     status: 200,
     json: {
-      mode: 'sandbox',
-      notice: SANDBOX_NOTICE,
+      mode: 'simulated',
+      notice: SIMULATED_NOTICE,
       build: app.build,
       schemaVersion: app.schemaVersion,
       readAt: ctx.now.toISOString(),
       storage: 'SQLite. Amounts are integer microdollars. The events table is append-only: triggers abort any update or delete.',
       scope: 'Every example job stored by this deployment. They run on simulated prices and in-process test doubles. Workspace jobs are not counted here.',
-      jobs: jobs.rows.map((row) => ({ mode: row.mode, count: count(row.n), limitMicros: micros(row.limits) })),
+      jobs: jobs.rows.map((row) => ({ mode: fromStoredMode(row.mode), count: count(row.n), limitMicros: micros(row.limits) })),
       operations: operations.rows.map((row) => ({
         state: row.state,
         count: count(row.n),
@@ -92,7 +93,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'GET /status': 'Mode, build, schema version, database check and limitations. Sends the page to a browser and JSON to everything else.',
   'GET /api/proof': 'The recorded acceptance checks for the build being served.',
   'GET /api/live-run': 'The record of one paid request to a real provider, run once on a local ledger.',
-  'GET /api/sandbox/ledger':
+  'GET /api/example/ledger':
     'Totals read from the ledger tables for the example jobs of this deployment: jobs, operations by state, journal size and two invariant counts.',
   'POST /v1/workspaces': 'Opens a workspace and returns an owner token and an operator token, each shown once.',
   'GET /v1/workspace': 'The workspace and role behind the token.',
@@ -104,11 +105,11 @@ const DESCRIPTIONS: Record<string, string> = {
   'POST /v1/jobs/:jobId/operations/:operationId/release': 'Report that the request cost nothing. The whole hold is freed.',
   'POST /v1/jobs/:jobId/cancel': 'Owner only. The job refuses every new reservation.',
   'GET /v1/jobs/:jobId/statement': 'The ledger statement of one job, as JSON or CSV.',
-  'GET /api/sandbox/scenario': 'The steps and quoted prices the example job will try.',
-  'GET /api/sandbox/session': 'Opens an anonymous session for the example job. Sets a cookie and returns a CSRF token.',
-  'POST /api/sandbox/jobs': 'Runs the scenario under a limit. Needs the session cookie, X-CSRF-Token and Idempotency-Key.',
-  'GET /api/sandbox/jobs/:jobId': 'The result of one simulated run. Only for the session that made it.',
-  'GET /api/sandbox/jobs/:jobId/statement': 'The ledger statement of one simulated run, as JSON or CSV. Only for the session that made it.',
+  'GET /api/example/scenario': 'The steps and quoted prices the example job will try.',
+  'GET /api/example/session': 'Opens an anonymous session for the example job. Sets a cookie and returns a CSRF token.',
+  'POST /api/example/jobs': 'Runs the scenario under a limit. Needs the session cookie, X-CSRF-Token and Idempotency-Key.',
+  'GET /api/example/jobs/:jobId': 'The result of one simulated run. Only for the session that made it.',
+  'GET /api/example/jobs/:jobId/statement': 'The ledger statement of one simulated run, as JSON or CSV. Only for the session that made it.',
 };
 
 const access = (selfServe: boolean): [RegExp, string][] => [
@@ -119,11 +120,11 @@ const access = (selfServe: boolean): [RegExp, string][] => [
       ? 'A workspace token, sent as a bearer token. Open a workspace with POST /v1/workspaces.'
       : 'A workspace token. This deployment issues none, so these answer 401 here. They are for a self-hosted install.',
   ],
-  [/^\/api\/sandbox\/(jobs|reviews)/, 'The session cookie.'],
+  [/^\/api\/example\/(jobs|reviews)/, 'The session cookie.'],
   [/./, 'Open.'],
 ];
 const WORKSPACE_NOTICE =
-  'Routes under /v1 keep real budgets from the charges a workspace reports. Routes under /api/sandbox replay a fixed job on simulated prices.';
+  'Routes under /v1 keep real budgets from the charges a workspace reports. Routes under /api/example replay a fixed job on simulated prices.';
 
 function index(app: AppState, routes: () => Route[]): Reply {
   const ACCESS = access(app.selfServe === true);
@@ -141,8 +142,8 @@ function index(app: AppState, routes: () => Route[]): Reply {
   return {
     status: 200,
     json: {
-      mode: app.selfServe ? 'workspaces-and-sandbox' : 'sandbox',
-      notice: app.selfServe ? WORKSPACE_NOTICE : SANDBOX_NOTICE,
+      mode: app.selfServe ? 'workspaces-and-examples' : 'simulated',
+      notice: app.selfServe ? WORKSPACE_NOTICE : SIMULATED_NOTICE,
       build: app.build,
       console: '/app',
       docs: '/docs',
@@ -157,6 +158,6 @@ export function publicRoutes(app: AppState, routes: () => Route[]): Route[] {
   return [
     route('GET', '/api', async () => index(app, routes)),
     route('GET', '/api/live-run', liveRun),
-    route('GET', '/api/sandbox/ledger', (ctx) => ledger(app, ctx)),
+    route('GET', '/api/example/ledger', (ctx) => ledger(app, ctx)),
   ];
 }

@@ -57,7 +57,7 @@
   "limits": [
     "One run. It is not a benchmark and not customer usage.",
     "The settled amount is the published unit price. It has not been checked against a Replicate invoice.",
-    "The adapter was written for this run and is not part of the hosted sandbox."
+    "The adapter was written for this run and is not part of the hosted example pages."
   ],
   "source": "https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run"
 }

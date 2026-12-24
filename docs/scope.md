@@ -11,9 +11,9 @@ The buyer is an agency owner who quotes a fixed fee. The operator is the person 
 - Money rules: integer microdollars, one currency (USD), exact parsing, upward rounding of provider estimates.
 - A transactional ledger: jobs, operations, reservations, settlement, release, owner-approved limit changes.
 - An append-only event journal and a statement derived from it.
-- A command-line replay of one sandbox scenario using in-process test adapters.
-- An HTTP API over the ledger, with an anonymous sandbox, a workspace API, statement export and reconciliation.
-- A signed-out web page for the sandbox, plus status and proof pages.
+- A command-line replay of one example scenario using in-process test adapters.
+- An HTTP API over the ledger, with anonymous example routes, a workspace API, statement export and reconciliation.
+- A signed-out web page for the example job, plus status and proof pages.
 - Recorded evidence per acceptance case, and a proof route that reports it for the commit being served.
 
 ## Out of scope for the current stage

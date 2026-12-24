@@ -126,7 +126,7 @@ test('holds that cannot be resolved do not keep the worker from reaching later o
 });
 
 test('a provider request id leaves the service only when it is a plain identifier', () => {
-  assert.equal(publicProviderId('sandbox-model-1'), 'sandbox-model-1');
+  assert.equal(publicProviderId('example-model-1'), 'example-model-1');
   assert.equal(publicProviderId('req_01H:abc.def'), 'req_01H:abc.def');
   assert.equal(publicProviderId('id echo the prompt was: secret'), 'withheld');
   assert.equal(publicProviderId('=1+1'), 'withheld');

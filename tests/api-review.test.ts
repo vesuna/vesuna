@@ -7,7 +7,7 @@ const db = openDb();
 let app: TestApp;
 before(async () => {
   // The test clock never moves on its own, so the per-minute window would never reset between tests.
-  app = await startApp(db, { limits: { sandboxRequestsPerMinute: 100_000, sessionsPerMinute: 1000 } });
+  app = await startApp(db, { limits: { exampleRequestsPerMinute: 100_000, sessionsPerMinute: 1000 } });
 });
 after(async () => {
   await app.close();
@@ -15,7 +15,7 @@ after(async () => {
 });
 
 const at = (minutes: number) => new Date(app.time.now.getTime() + minutes * 60_000);
-const base = (view: Answer) => `/api/sandbox/reviews/${view.json.jobId}`;
+const base = (view: Answer) => `/api/example/reviews/${view.json.jobId}`;
 const sent = (view: Answer) => view.json.operations.map((op: { dispatches: number }) => op.dispatches);
 const states = (view: Answer) => view.json.operations.map((op: { state: string }) => op.state);
 const route = (view: Answer, id: string) => view.json.routes.find((r: { id: string }) => r.id === id);
@@ -43,7 +43,7 @@ test('C25 the job stops at its third call: two calls sent, the third refused, th
   const started = await v.review();
   assert.equal(started.status, 201);
   const j = started.json;
-  assert.deepEqual([j.mode, j.kind, j.stage, j.limitMicros, j.policyVersion], ['sandbox', 'owner_review', 'operator_choice', '500000', 1]);
+  assert.deepEqual([j.mode, j.kind, j.stage, j.limitMicros, j.policyVersion], ['simulated', 'owner_review', 'operator_choice', '500000', 1]);
   assert.deepEqual(
     j.operations.map((op: { confirmedMicros: string | null }) => op.confirmedMicros),
     ['180000', '250000', null],
@@ -98,7 +98,7 @@ test('C26 approval on the same job: asking and approving send nothing, a fresh k
 
   const statement = await v.statement(jobId);
   const s = statement.json;
-  assert.deepEqual([s.jobId, s.mode, s.limitMicros, s.policyVersion], [jobId, 'sandbox', '530000', 2]);
+  assert.deepEqual([s.jobId, s.mode, s.limitMicros, s.policyVersion], [jobId, 'simulated', '530000', 2]);
   assert.deepEqual(s.limitHistory, [{ fromMicros: '500000', toMicros: '530000', policyVersion: 2 }]);
   assert.deepEqual(
     s.limitRequests.map((r: { state: string; requestedMicros: string }) => [r.state, r.requestedMicros]),
@@ -120,8 +120,8 @@ test('C26 approval on the same job: asking and approving send nothing, a fresh k
   const csv = (await v.statement(jobId, 'csv')).text.trim().split('\r\n');
   assert.equal(csv.filter((row) => row.startsWith('operation,')).length, 4);
   const request_row = csv.find((row) => row.startsWith('limit_request,'))!.split(',');
-  assert.deepEqual([request_row[1], request_row[2], request_row[6], request_row[15], request_row.at(-1)], ['sandbox', jobId, 'approved', '530000', '500000']);
-  for (const row of csv.slice(1)) assert.equal(row.split(',')[1], 'sandbox');
+  assert.deepEqual([request_row[1], request_row[2], request_row[6], request_row[15], request_row.at(-1)], ['simulated', jobId, 'approved', '530000', '500000']);
+  for (const row of csv.slice(1)) assert.equal(row.split(',')[1], 'simulated');
 });
 
 test('C27 refusal on the same job: the limit stays, nothing is sent, and the refused request cannot be approved later', async () => {
@@ -277,7 +277,7 @@ test('C32 route choice: no eligible route when none fits, and a higher limit nev
   assert.deepEqual([stillOut.status, stillOut.json.error.code], [422, 'route_not_permitted']);
   const after = await v.get(base(started));
   assert.deepEqual([after.json.operations.length, after.json.totalDispatches], [3, 2]);
-  assert.equal(await modelCallsTo('sandbox-partner', started.json.jobId), 0);
+  assert.equal(await modelCallsTo('example-partner', started.json.jobId), 0);
 });
 
 /** Requests the ledger recorded for a provider on this job, refused or not. */
@@ -332,12 +332,12 @@ test('C30 role isolation: the visitor never holds a token or picks a role, and n
 
   // No token exists for the disposable workspace, and no member other than the two fixed roles.
   const workspace = (await db.query('SELECT workspace_id FROM jobs WHERE id = $1', [jobId])).rows[0].workspace_id;
-  assert.match(workspace, /^sandbox-/);
+  assert.match(workspace, /^example-/);
   assert.equal((await db.query('SELECT COUNT(*) AS n FROM api_tokens WHERE workspace_id = $1', [workspace])).rows[0].n, 0);
   assert.equal(JSON.stringify(started.json).includes('token'), false);
 
   // A role or an actor in the body is an unknown field, not an instruction.
-  for (const extra of [{ role: 'owner' }, { actorId: 'sandbox-owner' }, { actor: 'owner' }]) {
+  for (const extra of [{ role: 'owner' }, { actorId: 'example-owner' }, { actor: 'owner' }]) {
     const refused = await v.post(paths.limit[0], { ...paths.limit[1], ...extra });
     assert.deepEqual([refused.status, refused.json.error.code], [400, 'field_unknown']);
   }
@@ -366,7 +366,7 @@ test('C30 role isolation: the visitor never holds a token or picks a role, and n
 
   // A job from the two-job comparison is not an owner-review job.
   const replay = await v.run('500000');
-  assert.equal((await v.get(`/api/sandbox/reviews/${replay.json.jobId}`)).status, 404);
+  assert.equal((await v.get(`/api/example/reviews/${replay.json.jobId}`)).status, 404);
 
   const untouched = await v.get(base(started));
   assert.deepEqual(
@@ -375,26 +375,26 @@ test('C30 role isolation: the visitor never holds a token or picks a role, and n
   );
 });
 
-test('C30 the ledger, not the route, enforces the owner role on the sandbox job', async () => {
+test('C30 the ledger, not the route, enforces the owner role on the example job', async () => {
   const v = await visitor();
   const { started, request } = await waitingForOwner(v);
   const { decideAmendment } = await import('../src/ledger/ledger.ts');
   const workspaceId = (await db.query('SELECT workspace_id FROM jobs WHERE id = $1', [started.json.jobId])).rows[0].workspace_id;
   await assert.rejects(
-    decideAmendment(db, { workspaceId, actorId: 'sandbox-operator' }, request.requestId, { approve: true, expectedPolicyVersion: 1 }),
+    decideAmendment(db, { workspaceId, actorId: 'example-operator' }, request.requestId, { approve: true, expectedPolicyVersion: 1 }),
     (error: { reason?: string }) => error.reason === 'owner_required',
   );
   assert.equal((await v.get(base(started))).json.limitMicros, '500000');
 });
 
-test('the options the page offers come from the server and are marked as a sandbox', async () => {
-  const options = await new Visitor(app).get('/api/sandbox/review-options');
-  assert.deepEqual([options.status, options.json.mode, options.json.startLimitMicros, options.json.id], [200, 'sandbox', '500000', 'owner-review']);
+test('the options the page offers come from the server and are marked as simulated', async () => {
+  const options = await new Visitor(app).get('/api/example/review-options');
+  assert.deepEqual([options.status, options.json.mode, options.json.startLimitMicros, options.json.id], [200, 'simulated', '500000', 'owner-review']);
   assert.equal(options.json.questions.length, 3);
   assert.deepEqual(
     options.json.outputs.map((o: { id: string }) => o.id),
     ['short-answer', 'table'],
   );
-  const refused = await (await visitor()).post('/api/sandbox/reviews', { scenarioId: 'owner-review', questionId: 'made-up', outputId: 'table' }, key());
+  const refused = await (await visitor()).post('/api/example/reviews', { scenarioId: 'owner-review', questionId: 'made-up', outputId: 'table' }, key());
   assert.deepEqual([refused.status, refused.json.error.code], [422, 'question_unknown']);
 });

@@ -191,7 +191,7 @@ test('a job can be limited to named providers, and only its owner can cancel it'
 
   const bad = await operator.post('/v1/jobs', { policyId: 'caller-reported', clientRef: 'c', limitMicros: '1', providers: 'https://evil.example' });
   assert.deepEqual([bad.status, bad.json.error.code], [400, 'field_invalid']);
-  const wrongPolicy = await operator.post('/v1/jobs', { policyId: 'sandbox-market-brief', clientRef: 'c', limitMicros: '1', providers: 'openai' });
+  const wrongPolicy = await operator.post('/v1/jobs', { policyId: 'market-brief', clientRef: 'c', limitMicros: '1', providers: 'openai' });
   assert.equal(wrongPolicy.status, 400);
   assert.equal((await reserve(operator, jobId, '10000', key(), { provider: 'Not A Name' })).status, 400);
 
@@ -201,16 +201,16 @@ test('a job can be limited to named providers, and only its owner can cancel it'
   assert.deepEqual([after.json.decision, after.json.reason], ['blocked', 'job_canceled']);
 });
 
-test('the two kinds of job do not mix: no test double settles on a caller-reported job, and no caller report lands on a sandbox job', async (t) => {
+test('the two kinds of job do not mix: no test double settles on a caller-reported job, and no caller report lands on a simulated job', async (t) => {
   t.after(done);
   const { operator } = await workspace();
   const reported = await callerJob(operator, '500000');
-  const viaDouble = await operator.post(`/v1/jobs/${reported}/operations`, { provider: 'sandbox-model', tool: 'summarize', label: 'x' }, key());
+  const viaDouble = await operator.post(`/v1/jobs/${reported}/operations`, { provider: 'example-model', tool: 'summarize', label: 'x' }, key());
   assert.deepEqual([viaDouble.status, viaDouble.json.error.code], [409, 'caller_reported_job']);
   assert.equal(app.model.calls.length, 0);
 
-  const sandbox = await operator.job('500000');
-  const viaReport = await reserve(operator, sandbox, '10000');
+  const simulated = await operator.job('500000');
+  const viaReport = await reserve(operator, simulated, '10000');
   assert.deepEqual([viaReport.status, viaReport.json.error.code], [409, 'not_caller_reported']);
 });
 
@@ -260,17 +260,18 @@ test('the console page is served, and the route list and status say workspaces a
   for (const asset of ['console.js', 'console.css']) assert.equal((await fetch(`${app.url}/assets/${asset}`)).status, 200);
 
   const index = (await (await fetch(`${app.url}/api`)).json()) as Answer['json'];
-  assert.equal(index.mode, 'workspaces-and-sandbox');
+  assert.equal(index.mode, 'workspaces-and-examples');
   const signUpRoute = index.routes.find((r: { method: string; path: string }) => r.method === 'POST' && r.path === '/v1/workspaces');
   assert.equal(signUpRoute.access, 'Open.');
   const status = (await (await fetch(`${app.url}/status`)).json()) as Answer['json'];
   assert.deepEqual(status.workspaces, { signUp: 'open', callerReportedJobs: true });
+  assert.equal(status.mode, 'workspaces-and-examples');
 
   const { operator } = await workspace();
   await callerJob(operator, '900000');
-  const totals = (await (await fetch(`${app.url}/api/sandbox/ledger`)).json()) as Answer['json'];
+  const totals = (await (await fetch(`${app.url}/api/example/ledger`)).json()) as Answer['json'];
   assert.equal(
-    totals.jobs.some((row: { mode: string }) => row.mode !== 'sandbox'),
+    totals.jobs.some((row: { mode: string }) => row.mode !== 'simulated'),
     false,
   );
 });

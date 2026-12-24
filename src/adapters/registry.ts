@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { LiveConfig } from '../config.ts';
-import { sandboxDoubles } from '../fixtures/market-brief.ts';
+import { exampleDoubles } from '../fixtures/market-brief.ts';
 import type { Db } from '../ledger/db.ts';
 import { AnthropicAdapter } from './anthropic.ts';
 import { LIVE_TOOLS } from './live-tools.ts';
@@ -12,6 +12,8 @@ export interface RegisteredProvider {
   kind: 'test-double' | 'live';
   /** Where request data goes. Shown to the caller with every decision. */
   destination: string;
+  /** A former name of another entry. It still resolves for stored operations and is left out of every public list. */
+  unlisted?: true;
 }
 
 /**
@@ -23,11 +25,15 @@ export type Registry = Map<string, RegisteredProvider>;
 export const LIVE_PROVIDER_NAME = 'anthropic';
 const ANTHROPIC_API = 'https://api.anthropic.com';
 
-export function sandboxRegistry(): Registry {
+// Jobs and operations stored before the rename name the doubles this way.
+const FORMER_DOUBLE_NAMES = { 'sandbox-model': 'example-model', 'sandbox-data': 'example-data' };
+
+export function exampleRegistry(): Registry {
   const registry: Registry = new Map();
-  for (const [name, adapter] of sandboxDoubles()) {
+  for (const [name, adapter] of exampleDoubles()) {
     registry.set(name, { adapter, kind: 'test-double', destination: 'In-process test double. Nothing leaves the server.' });
   }
+  for (const [former, current] of Object.entries(FORMER_DOUBLE_NAMES)) registry.set(former, { ...registry.get(current)!, unlisted: true });
   return registry;
 }
 

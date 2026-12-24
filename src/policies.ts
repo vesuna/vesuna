@@ -14,26 +14,36 @@ export interface Policy {
 
 export const CALLER_REPORTED = 'caller-reported';
 
+// Ids that jobs created before a rename still carry. They resolve, and are listed nowhere.
+const FORMER_POLICY_IDS: Record<string, string> = { 'sandbox-market-brief': 'market-brief' };
+
+export const currentPolicyId = (id: string | null): string | null => (id !== null && Object.hasOwn(FORMER_POLICY_IDS, id) ? FORMER_POLICY_IDS[id]! : id);
+
+export function findPolicy(id: string | null): Policy | null {
+  const current = currentPolicyId(id);
+  return current !== null && Object.hasOwn(POLICIES, current) ? POLICIES[current]! : null;
+}
+
 /** Jobs are created from one of these. A caller chooses a policy and cannot widen it. */
 export const POLICIES: Record<string, Policy> = {
-  'sandbox-market-brief': {
-    id: 'sandbox-market-brief',
+  'market-brief': {
+    id: 'market-brief',
     description: 'Public data only. Stand-in model and data adapters with simulated prices.',
-    approvedProviders: ['sandbox-model', 'sandbox-data'],
+    approvedProviders: ['example-model', 'example-data'],
     allowedTools: ['summarize', 'dataset-lookup', 'follow-up'],
     dataClass: 'public',
     maxLimitMicros: 100_000_000n,
-    mode: 'sandbox',
+    mode: 'simulated',
   },
   // No local runner exists yet, so every request under this policy is blocked. It is here to prove the block.
   'local-only': {
     id: 'local-only',
     description: 'Material that must stay on a local runner. Hosted providers are never used.',
-    approvedProviders: ['sandbox-model', 'sandbox-data'],
+    approvedProviders: ['example-model', 'example-data'],
     allowedTools: ['summarize', 'dataset-lookup', 'follow-up'],
     dataClass: LOCAL_ONLY,
     maxLimitMicros: 100_000_000n,
-    mode: 'sandbox',
+    mode: 'simulated',
   },
   // Usable only on a server where the live provider was switched on by configuration. Elsewhere job creation is refused.
   'live-model-brief': {

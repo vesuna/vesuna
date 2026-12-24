@@ -4,7 +4,7 @@ import { MARKET_BRIEF } from './market-brief.ts';
 export interface RouteFixture {
   id: string;
   name: string;
-  /** A made-up model name. No real model stands behind any route in the sandbox. */
+  /** A made-up model name. No real model stands behind any route in this example. */
   model: string;
   provider: string;
   tool: string;
@@ -25,7 +25,7 @@ export const OWNER_REVIEW = {
   name: MARKET_BRIEF.name,
   startLimitMicros: 500_000n,
   firstSteps: MARKET_BRIEF.steps.slice(0, 2),
-  approvedProviders: ['sandbox-model', 'sandbox-data'],
+  approvedProviders: ['example-model', 'example-data'],
   allowedTools: ['summarize', 'dataset-lookup', 'follow-up', 'follow-up-compact'],
   dataClass: 'public',
   dataset: { id: 'sample-market-figures', label: 'Sample market figures', note: 'A named fixture. This example holds no rows for it and no data is read.' },
@@ -44,7 +44,7 @@ export const OWNER_REVIEW = {
       id: 'standard',
       name: 'Standard route',
       model: 'fixture-model-standard',
-      provider: 'sandbox-model',
+      provider: 'example-model',
       tool: 'follow-up',
       maxMicros: 100_000n,
       simulatedChargeMicros: 100_000n,
@@ -56,7 +56,7 @@ export const OWNER_REVIEW = {
       id: 'compact',
       name: 'Compact route',
       model: 'fixture-model-compact',
-      provider: 'sandbox-model',
+      provider: 'example-model',
       tool: 'follow-up-compact',
       maxMicros: 60_000n,
       simulatedChargeMicros: 50_000n,
@@ -68,7 +68,7 @@ export const OWNER_REVIEW = {
       id: 'partner',
       name: 'Partner route',
       model: 'fixture-model-partner',
-      provider: 'sandbox-partner',
+      provider: 'example-partner',
       tool: 'follow-up',
       maxMicros: 40_000n,
       simulatedChargeMicros: 40_000n,

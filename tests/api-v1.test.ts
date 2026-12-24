@@ -19,7 +19,7 @@ const eventCount = async (jobId: string) => (await db.query('SELECT COUNT(*) AS 
 test('a bearer token is required, and a revoked one stops working', async (t) => {
   t.after(done);
   const { operator } = await team(db, app);
-  const body = { policyId: 'sandbox-market-brief', clientRef: 'client-a', limitMicros: '500000' };
+  const body = { policyId: 'market-brief', clientRef: 'client-a', limitMicros: '500000' };
   const anonymous = await fetch(`${app.url}/v1/jobs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   assert.equal(anonymous.status, 401);
   assert.equal(anonymous.headers.get('www-authenticate'), 'Bearer');
@@ -35,23 +35,23 @@ test('a job is created from a named policy and returns its version and budget', 
   t.after(done);
   const { operator } = await team(db, app);
   const created = await operator.post('/v1/jobs', {
-    policyId: 'sandbox-market-brief',
+    policyId: 'market-brief',
     clientRef: 'client-a',
     limitMicros: '500000',
     clientFeeMicros: '2000000',
   });
   assert.equal(created.status, 201);
   assert.equal(created.json.policyVersion, 1);
-  assert.equal(created.json.mode, 'sandbox');
+  assert.equal(created.json.mode, 'simulated');
   assert.deepEqual(created.json.budget, { limitMicros: '500000', confirmedMicros: '0', heldMicros: '0', availableMicros: '500000' });
 
   const bad: [Record<string, unknown>, number, string][] = [
     [{ policyId: 'anything-goes', clientRef: 'c', limitMicros: '1' }, 422, 'policy_unknown'],
     [{ policyId: '__proto__', clientRef: 'c', limitMicros: '1' }, 422, 'policy_unknown'],
-    [{ policyId: 'sandbox-market-brief', clientRef: 'c', limitMicros: '100000001' }, 422, 'limit_above_policy_maximum'],
-    [{ policyId: 'sandbox-market-brief', clientRef: 'c', limitMicros: '0.5' }, 400, 'amount_malformed'],
-    [{ policyId: 'sandbox-market-brief', clientRef: 'c', limitMicros: '1', approvedProviders: ['x'] }, 400, 'field_unknown'],
-    [{ policyId: 'sandbox-market-brief', clientRef: 'c' }, 400, 'field_missing'],
+    [{ policyId: 'market-brief', clientRef: 'c', limitMicros: '100000001' }, 422, 'limit_above_policy_maximum'],
+    [{ policyId: 'market-brief', clientRef: 'c', limitMicros: '0.5' }, 400, 'amount_malformed'],
+    [{ policyId: 'market-brief', clientRef: 'c', limitMicros: '1', approvedProviders: ['x'] }, 400, 'field_unknown'],
+    [{ policyId: 'market-brief', clientRef: 'c' }, 400, 'field_missing'],
   ];
   for (const [body, status, code] of bad) {
     const result = await operator.post('/v1/jobs', body);
@@ -78,7 +78,7 @@ test('the $0.50 job over HTTP: two requests settle, the third is blocked and nev
     ['allowed', 'settled', '200000', '180000', '20000', '320000'],
   );
   assert.deepEqual(model.json.destination, {
-    provider: 'sandbox-model',
+    provider: 'example-model',
     kind: 'test-double',
     description: 'In-process test double. Nothing leaves the server.',
   });
@@ -108,7 +108,7 @@ test('an operation key is honored: same body replays, a different body conflicts
 
   const changed = await operator.operate(jobId, 'follow-up', k);
   assert.deepEqual([changed.status, changed.json.error.code], [409, 'key_reused']);
-  const missing = await operator.post(`/v1/jobs/${jobId}/operations`, { provider: 'sandbox-model', tool: 'summarize', label: 'x' });
+  const missing = await operator.post(`/v1/jobs/${jobId}/operations`, { provider: 'example-model', tool: 'summarize', label: 'x' });
   assert.deepEqual([missing.status, missing.json.error.code], [400, 'idempotency_key_required']);
   assert.equal(app.model.calls.length, 1);
 });
@@ -138,11 +138,11 @@ test('a stale quote, an unknown provider or tool, and a caller-supplied URL neve
   const path = `/v1/jobs/${jobId}/operations`;
   const url = await operator.post(path, { provider: 'https://elsewhere.example/v1', tool: 'summarize', label: 'x' }, key());
   assert.deepEqual([url.status, url.json.error.code], [422, 'provider_unknown']);
-  const tool = await operator.post(path, { provider: 'sandbox-model', tool: 'not-offered', label: 'x' }, key());
+  const tool = await operator.post(path, { provider: 'example-model', tool: 'not-offered', label: 'x' }, key());
   assert.deepEqual([tool.status, tool.json.error.code], [422, 'tool_unknown']);
-  const field = await operator.post(path, { provider: 'sandbox-model', tool: 'summarize', label: 'x', url: 'https://elsewhere.example' }, key());
+  const field = await operator.post(path, { provider: 'example-model', tool: 'summarize', label: 'x', url: 'https://elsewhere.example' }, key());
   assert.deepEqual([field.status, field.json.error.code], [400, 'field_unknown']);
-  const prompt = await operator.post(path, { provider: 'sandbox-model', tool: 'summarize', label: 'x', prompt: SECRET }, key());
+  const prompt = await operator.post(path, { provider: 'example-model', tool: 'summarize', label: 'x', prompt: SECRET }, key());
   assert.equal(prompt.json.error.code, 'field_unknown');
 
   assert.equal(app.model.calls.length + app.data.calls.length, 0);
@@ -251,7 +251,7 @@ test('C21 the export carries no secret, no provider failure text and no live for
   }
   assert.equal(json.json.operations[0].label, formula);
   assert.equal(json.json.operations[1].providerRequestId, 'withheld', 'a provider id that is not a plain identifier is withheld');
-  assert.equal(json.json.operations[2].providerRequestId, 'sandbox-model-2');
+  assert.equal(json.json.operations[2].providerRequestId, 'example-model-2');
   assert.equal(json.json.operations[0].reconciliation, 'released_no_charge');
   assert.ok(json.json.omissions.includes('Credentials'));
 
@@ -385,7 +385,7 @@ test('an amendment cannot go above the policy maximum, even with an owner ready 
 test('a deadline must be a full ISO instant, and inherited names are not accepted as fields', async (t) => {
   t.after(done);
   const { operator } = await team(db, app);
-  const base = { policyId: 'sandbox-market-brief', clientRef: 'client-a', limitMicros: '500000' };
+  const base = { policyId: 'market-brief', clientRef: 'client-a', limitMicros: '500000' };
   for (const deadline of ['1', '2020', 'March 7', 'yesterday', '2027-01-31']) {
     const refused = await operator.post('/v1/jobs', { ...base, deadline });
     assert.deepEqual([refused.status, refused.json.error.code], [400, 'field_invalid'], deadline);

@@ -8,7 +8,7 @@ An agency quotes a fixed fee for a report. Producing it takes several paid reque
 
 Start the local server as described below. Open `/` and try the $0.50 budget. The first two simulated charges total $0.43. The last request needs $0.10, so its statement shows zero sends. Try $0.53 to compare a separate job.
 
-Open `/review` to keep the same job and test the owner's decision. Approval changes the limit. A separate retry checks the price again before sending. At `/developers`, run both budgets against the sandbox API and follow the Node.js example to route individual operations through a local workspace. Only calls routed through Vesuna count toward the job.
+Open `/review` to keep the same job and test the owner's decision. Approval changes the limit. A separate retry checks the price again before sending. At `/developers`, run both budgets against the example API and follow the Node.js example to route individual operations through a local workspace. Only calls routed through Vesuna count toward the job.
 
 ## Use it
 
@@ -27,14 +27,14 @@ The limit holds only for requests your code asks about first. The charge recorde
 What exists today:
 
 - A SQLite ledger with reservations, exactly-once settlement, owner-only limit changes and an append-only event journal.
-- An HTTP API: an anonymous sandbox that replays one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
+- An HTTP API: anonymous example routes that replay one scenario, and a token-protected workspace API for jobs, operations, limit approvals and statements.
 - A signed-out web page that compares separate jobs at different limits, with a printable statement and JSON and CSV downloads.
 - A second signed-out page, `/review`, that keeps one job: its third call is blocked three cents short, the operator asks for a higher limit or picks a cheaper route, a simulated owner approves or refuses, and the statement shows all of it under one job ID. Routes, models, questions and the dataset on that page are labeled fixtures.
 - Statements with provider failure text withheld and spreadsheet formulas made inert.
 - A reconciler that resolves lost replies from the provider's record without sending a request again.
 - A command-line replay of the same scenario.
 - Automated tests against a real SQLite database, including concurrency, HTTP and browser tests, and a proof page built from the recorded results of the commit being served.
-- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. The hosted demo pages use simulated prices.
+- A Cloudflare build: a Worker in front of one Durable Object that owns the database and runs the same request handler. The hosted example pages use simulated prices.
 - Workspaces anyone can open over HTTP when the server allows it, with an owner token and an operator token, and caller-reported jobs: your code reserves before each paid request, calls the provider itself, and reports the charge. A console page at `/app` does the same by hand.
 - An opt-in adapter for one real model provider, with a quoted ceiling per request, a provider-wide spend cap and a `live` job mode. It is tested against a local stand-in and has never called the real API.
 - A container image definition for running the Node server yourself, with the SQLite file on a volume, and an admin command that creates a workspace and issues tokens. Neither has been run on a host, and the image has not been built since the move to SQLite.
@@ -53,9 +53,9 @@ npm run replay -- --cap 0.53
 
 With a $0.50 limit the third request is blocked before dispatch: it could cost up to $0.10 and $0.07 is left. With $0.53 the same request goes through. Add `--json` for machine-readable output with amounts in integer microdollars. A sample of each is in [docs/examples](docs/examples).
 
-These amounts are a sandbox illustration with simulated prices. They are not real tariffs and not a measurement of savings.
+These amounts are a illustration with simulated prices. They are not real tariffs and not a measurement of savings.
 
-## Run the sandbox page and the API
+## Run the example page and the API
 
 ```bash
 npm run dev
@@ -69,7 +69,7 @@ They are kept apart everywhere: in the API, on statements, on `/status` and in t
 
 | Kind | What it is | Where it shows |
 | ---- | ---------- | -------------- |
-| Simulated | Sandbox jobs on test doubles with invented prices | Mode `sandbox`, the notice on every statement row, the sandbox pages |
+| Simulated | Simulated jobs on test doubles with invented prices | Mode `simulated`, the notice on every statement row, the example pages |
 | Internal checks | This repository's own test runs on a developer machine or in CI, including the local Workers runtime | `/proof` and the evidence file, labeled local integration |
 | Real usage | Jobs in mode `live` that reached a real provider | Mode `live` on statements. None exists today |
 
@@ -89,9 +89,9 @@ The browser tests drive an installed Google Chrome. Without Chrome they are skip
 npm run cf:check
 ```
 
-Runs the Cloudflare build in the local Workers runtime. No account is needed and nothing is deployed. It runs six engine checks inside a Durable Object (among them two workers racing for the last of a budget), then starts the real Worker and checks the sandbox over HTTP at four budgets: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left.
+Runs the Cloudflare build in the local Workers runtime. No account is needed and nothing is deployed. It runs six engine checks inside a Durable Object (among them two workers racing for the last of a budget), then starts the real Worker and checks the example job over HTTP at four budgets: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left.
 
-Last local results: `npm run check` passed 150 of 150 tests with 0 skipped. `npm run cf:check` passed 6 of 6 engine checks, including 100 race trials with 0 violations, and every sandbox check. These are results on a developer machine. Nothing has run on Cloudflare's network.
+Last local results: `npm run check` passed 177 of 177 tests with 0 skipped. `npm run cf:check` passed 6 of 6 engine checks, including 100 race trials with 0 violations, and every example check. These are results on a developer machine. On the host, the two check scripts (`scripts/example-check.ts` and `scripts/workspace-check.ts`) passed against https://vesuna.app on 2026-12-24. No load, eviction or rollback test has run there.
 
 ## Evidence
 
@@ -143,14 +143,14 @@ More detail: [scope](docs/scope.md), [architecture](docs/architecture.md), [API]
 | `src/adapters`  | Provider interface, the in-process test double, the live adapter and the spend cap.     |
 | `src/config.ts` | The live provider opt-in, read from the environment.                                    |
 | `src/admin.ts`  | Operator command for the Node server: schema version, create a workspace, issue a token. |
-| `src/fixtures`  | The market brief sandbox scenario.                                                      |
+| `src/fixtures`  | The market brief example scenario.                                                      |
 | `src/runner.ts` | Runs one request: decide, dispatch outside any transaction, settle.                     |
 | `src/cli.ts`    | The replay command.                                                                     |
 | `src/api`       | HTTP routes, sessions, tokens and static file serving.                                  |
 | `src/proof.ts`  | Rules that decide what the proof page may say.                                          |
-| `web`           | The sandbox, status and proof pages. Plain HTML, CSS and scripts.                       |
+| `web`           | The example, status and proof pages. Plain HTML, CSS and scripts.                       |
 | `evidence`      | The acceptance case list.                                                               |
-| `scripts`       | Evidence run, repository scan, Cloudflare build and check, sandbox check.               |
+| `scripts`       | Evidence run, repository scan, Cloudflare build and check, example check.               |
 | `tests`         | Automated tests, and the engine checks that run on both database engines.               |
 | `wrangler.jsonc` | Configuration of the Cloudflare deployment.                                            |
 

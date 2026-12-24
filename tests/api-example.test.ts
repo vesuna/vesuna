@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { purgeExpiredSandbox } from '../src/api/sandbox.ts';
+import { purgeExpiredExamples } from '../src/api/example.ts';
 import { openDb } from './helpers.ts';
 import { type Answer, key, startApp, type TestApp, Visitor } from './http-helpers.ts';
 
@@ -15,7 +15,7 @@ after(async () => {
   await db.end();
 });
 
-// Counted per session: other test files create sandbox jobs in the same database while these run.
+// Counted per session: other test files create example jobs in the same database while these run.
 const runCount = async (visitor: Visitor) => {
   const session = createHash('sha256').update(visitor.cookie.split('=')[1]!).digest('hex');
   return (await db.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE session_hash = $1', [session])).rows[0].n as number;
@@ -37,7 +37,7 @@ test('C24 server side: a signed-out visitor runs $0.50, $0.53, $0.44 and $0.60 a
   for (const want of expected) {
     const run = await visitor.run(want.limit);
     assert.equal(run.status, 201);
-    assert.equal(run.json.mode, 'sandbox');
+    assert.equal(run.json.mode, 'simulated');
     assert.match(run.json.notice, /^Simulated prices\./);
     assert.equal(run.json.limitMicros, want.limit);
     assert.equal(run.json.decision.status, want.status);
@@ -78,7 +78,7 @@ test('the blocked $0.50 run names the step, the shortfall and the smallest limit
   assert.equal('minimumLimitToCompleteMicros' in done.json, false);
 });
 
-test('statements for both runs come back as JSON and CSV, private and labeled sandbox on every row', async () => {
+test('statements for both runs come back as JSON and CSV, private and labeled simulated on every row', async () => {
   const visitor = new Visitor(app);
   await visitor.open();
   const blocked = (await visitor.run('500000')).json;
@@ -87,7 +87,7 @@ test('statements for both runs come back as JSON and CSV, private and labeled sa
   const json = await visitor.statement(blocked.jobId);
   assert.equal(json.status, 200);
   assert.equal(json.headers.get('cache-control'), 'private, no-store');
-  assert.equal(json.json.mode, 'sandbox');
+  assert.equal(json.json.mode, 'simulated');
   assert.equal(json.json.totals.confirmedMicros, '430000');
   assert.deepEqual(
     json.json.operations.map((line: { state: string; dispatches: number }) => [line.state, line.dispatches]),
@@ -106,8 +106,8 @@ test('statements for both runs come back as JSON and CSV, private and labeled sa
   assert.equal(csv.headers.get('cache-control'), 'private, no-store');
   const rows = csv.text.trim().split('\r\n');
   assert.equal(rows.length, 5);
-  for (const row of rows.slice(1)) assert.equal(row.split(',')[1], 'sandbox');
-  assert.match(rows[4]!, /^total,sandbox,.*,530000,0,20000,.*,530000,0,USD,/);
+  for (const row of rows.slice(1)) assert.equal(row.split(',')[1], 'simulated');
+  assert.match(rows[4]!, /^total,simulated,.*,530000,0,20000,.*,530000,0,USD,/);
 });
 
 test('one idempotency key yields one job, even when two requests race', async () => {
@@ -153,7 +153,7 @@ test('a run belongs to its session: others get 404, no cookie gets 401, an expir
     assert.equal((await owner.statement(run.jobId)).status, 401);
     assert.equal((await owner.run('500000')).status, 401);
 
-    const removed = await purgeExpiredSandbox({ db }, local.time.now);
+    const removed = await purgeExpiredExamples({ db }, local.time.now);
     assert.ok(removed >= 2);
     const left = await db.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE job_id = $1', [run.jobId]);
     assert.equal(left.rows[0].n, 0);
@@ -178,7 +178,7 @@ test('a run needs the CSRF token and an allowed origin, and a refused request cr
   assert.equal(await runCount(visitor), before + 1);
 });
 
-test('invalid sandbox input is rejected without creating a run', async () => {
+test('invalid example input is rejected without creating a run', async () => {
   const visitor = new Visitor(app);
   await visitor.open();
   const before = await runCount(visitor);
@@ -188,7 +188,7 @@ test('invalid sandbox input is rejected without creating a run', async () => {
     ['0.5', 400, 'amount_malformed'],
     ['', 400, 'amount_malformed'],
     [500000, 400, 'field_invalid'],
-    ['10000001', 422, 'limit_above_sandbox_maximum'],
+    ['10000001', 422, 'limit_above_example_maximum'],
     ['99999999999999999999999', 400, 'amount_malformed'],
   ];
   for (const [limit, status, code] of cases) {
@@ -217,14 +217,14 @@ test('a zero limit is accepted and blocks the first request', async () => {
 });
 
 test('rate limits and the per-session quota answer 429', async () => {
-  const quota = await startApp(db, { limits: { sandboxRunsPerSession: 2 } });
-  const throttled = await startApp(db, { limits: { sandboxRequestsPerMinute: 2 } });
+  const quota = await startApp(db, { limits: { exampleRunsPerSession: 2 } });
+  const throttled = await startApp(db, { limits: { exampleRequestsPerMinute: 2 } });
   try {
     const a = new Visitor(quota);
     await a.open();
     assert.deepEqual([(await a.run('500000')).status, (await a.run('500000')).status], [201, 201]);
     const third = await a.run('500000');
-    assert.deepEqual([third.status, third.json.error.code], [429, 'sandbox_quota_reached']);
+    assert.deepEqual([third.status, third.json.error.code], [429, 'example_quota_reached']);
 
     const b = new Visitor(throttled);
     await b.open();
@@ -242,7 +242,7 @@ test('rate limits and the per-session quota answer 429', async () => {
 test('status, proof and error responses are honest and carry security headers', async () => {
   const status = await fetch(`${app.url}/status`);
   const body = (await status.json()) as Answer['json'];
-  assert.equal(body.mode, 'sandbox');
+  assert.equal(body.mode, 'simulated');
   assert.equal(body.database, 'ok');
   assert.deepEqual(body.testedLiveIntegrations, []);
   assert.ok(body.providers.every((p: { kind: string }) => p.kind === 'test-double'));
@@ -265,18 +265,18 @@ test('status, proof and error responses are honest and carry security headers', 
   assert.match(head.headers.get('content-security-policy')!, /default-src 'none'/);
   assert.equal((await fetch(`${app.url}/status`, { method: 'HEAD' })).status, 200);
   const before = await db.query('SELECT count(*) AS n FROM sandbox_sessions');
-  assert.equal((await fetch(`${app.url}/api/sandbox/session`, { method: 'HEAD' })).status, 405);
+  assert.equal((await fetch(`${app.url}/api/example/session`, { method: 'HEAD' })).status, 405);
   assert.deepEqual((await db.query('SELECT count(*) AS n FROM sandbox_sessions')).rows, before.rows);
 });
 
 test('twenty parallel runs cannot exceed a session quota of five', async () => {
-  const quota = await startApp(db, { limits: { sandboxRunsPerSession: 5 } });
+  const quota = await startApp(db, { limits: { exampleRunsPerSession: 5 } });
   try {
     const visitor = new Visitor(quota);
     await visitor.open();
     const answers = await Promise.all(Array.from({ length: 20 }, () => visitor.run('530000')));
     assert.equal(answers.filter((a) => a.status === 201).length, 5);
-    assert.equal(answers.filter((a) => a.status === 429 && a.json.error.code === 'sandbox_quota_reached').length, 15);
+    assert.equal(answers.filter((a) => a.status === 429 && a.json.error.code === 'example_quota_reached').length, 15);
   } finally {
     await quota.close();
   }

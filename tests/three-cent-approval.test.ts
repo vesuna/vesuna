@@ -49,7 +49,7 @@ test('C25 three cents on the same job require owner approval and a fresh operati
   assert.deepEqual([fresh.json.balance.confirmedMicros, fresh.json.balance.availableMicros], ['530000', '0']);
   console.log(
     JSON.stringify({
-      mode: 'local sandbox',
+      mode: 'local, simulated prices',
       jobId: id,
       initialLimitMicros: '500000',
       remainingBeforeFollowUpMicros: blocked.json.balance.availableMicros,

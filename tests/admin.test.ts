@@ -34,7 +34,7 @@ test('an operator creates a workspace and issues a token from the command line, 
 
   const app = await startApp(db);
   t.after(() => app.close());
-  const job = await new Client(app, issued.out).post('/v1/jobs', { policyId: 'sandbox-market-brief', clientRef: 'c', limitMicros: '500000' });
+  const job = await new Client(app, issued.out).post('/v1/jobs', { policyId: 'market-brief', clientRef: 'c', limitMicros: '500000' });
   assert.equal(job.status, 201, job.text);
 
   assert.deepEqual(await admin('token-issue', '--workspace', id, '--actor', 'mallory'), { code: 1, out: 'Refused: not_a_member' });

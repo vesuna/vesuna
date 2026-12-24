@@ -22,7 +22,7 @@ npm run check
 - Nothing in the repository may claim a live integration, a customer, a saving or an external score that has not been observed and recorded.
 - No test may call a real provider or need a real credential. Live code paths are tested against a stand-in on loopback.
 - A live provider feature that could change the price of a request (tools, caching, a faster tier, a fallback model) needs a matching change to the quote and its own test.
-- Sandbox output keeps its sandbox label in the API, the page, exports and print.
+- Simulated output keeps its simulated label in the API, the page, exports and print.
 
 ## Before you commit
 
@@ -30,7 +30,7 @@ npm run check
 npm run check
 ```
 
-It must pass with zero skipped tests on a machine that has Chrome. For a change under `src/ledger`, `src/cloudflare` or `src/api`, also run `npm run cf:check`, which runs the engine checks and the sandbox in the local Workers runtime. It needs no account and deploys nothing. `npm run coverage` runs the same suite and prints line, branch and function coverage per source file. One commit per genuine unit of work, with a message that says what changed.
+It must pass with zero skipped tests on a machine that has Chrome. For a change under `src/ledger`, `src/cloudflare` or `src/api`, also run `npm run cf:check`, which runs the engine checks and the example job in the local Workers runtime. It needs no account and deploys nothing. `npm run coverage` runs the same suite and prints line, branch and function coverage per source file. One commit per genuine unit of work, with a message that says what changed.
 
 ## Changing the acceptance cases
 

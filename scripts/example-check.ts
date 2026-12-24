@@ -1,9 +1,9 @@
-// Signed-out check of a running sandbox, local or hosted: node scripts/sandbox-check.ts https://example.com
+// Signed-out check of the example job on a running server, local or hosted: node scripts/example-check.ts https://example.com
 // It runs the four budgets a visitor is invited to try and compares each answer with the fixture's known result.
 const given = process.argv[2] ?? '';
 const base = given.endsWith('/') ? given.slice(0, -1) : given;
 if (!base.startsWith('http://') && !base.startsWith('https://')) {
-  console.error('Usage: node scripts/sandbox-check.ts <address of a running sandbox>');
+  console.error('Usage: node scripts/example-check.ts <address of a running server>');
   process.exit(2);
 }
 
@@ -17,19 +17,20 @@ const expect = (what: string, actual: unknown, wanted: unknown) => {
 const status = await fetch(`${base}/status`, { headers: { accept: 'application/json' } });
 const statusBody = await status.json();
 expect('status code', status.status, 200);
-expect('mode', statusBody.mode, 'sandbox');
+// A server with open sign-up reports the second value.
+expect(`mode ${statusBody.mode}`, ['simulated', 'workspaces-and-examples'].includes(statusBody.mode), true);
 expect('database', statusBody.database, 'ok');
 console.log(`     build ${statusBody.build}, schema version ${statusBody.schemaVersion}`);
 
 expect('page answers HEAD', (await fetch(`${base}/`, { method: 'HEAD' })).status, 200);
 
-const opened = await fetch(`${base}/api/sandbox/session`);
+const opened = await fetch(`${base}/api/example/session`);
 const cookie = (opened.headers.getSetCookie()[0] ?? '').split(';')[0] ?? '';
 const { csrfToken } = await opened.json();
 expect('session code', opened.status, 201);
 
 const run = (limitMicros: string, key: string) =>
-  fetch(`${base}/api/sandbox/jobs`, {
+  fetch(`${base}/api/example/jobs`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie, 'x-csrf-token': csrfToken, 'idempotency-key': key, origin: base },
     body: JSON.stringify({ scenarioId: 'market-brief', limitMicros }),
@@ -62,22 +63,22 @@ for (const response of pair) if (response.ok) made.add((await response.json()).j
 expect('jobs made by one key sent twice at once', made.size, 1);
 console.log(`     answers: ${pair.map((response) => response.status).join(', ')}`);
 
-const stranger = await fetch(`${base}/api/sandbox/jobs/${[...jobs][0]}/statement`);
+const stranger = await fetch(`${base}/api/example/jobs/${[...jobs][0]}/statement`);
 expect('a visitor without the session is refused the statement', stranger.status === 401 || stranger.status === 404, true);
 
-const ledger = await (await fetch(`${base}/api/sandbox/ledger`)).json();
-const sandboxJobs = ledger.jobs?.find((row: { mode: string }) => row.mode === 'sandbox')?.count ?? 0;
-expect('ledger totals count at least the jobs made here', sandboxJobs >= jobs.size, true);
+const ledger = await (await fetch(`${base}/api/example/ledger`)).json();
+const exampleJobs = ledger.jobs?.find((row: { mode: string }) => row.mode === 'simulated')?.count ?? 0;
+expect('ledger totals count at least the jobs made here', exampleJobs >= jobs.size, true);
 expect('denied operations that were dispatched', ledger.checks?.deniedOperationsThatWereDispatched, 0);
 expect('jobs committed above their limit', ledger.checks?.jobsCommittedAboveTheirLimit, 0);
-console.log(`     ${sandboxJobs} sandbox jobs, ${ledger.events?.count} journal events`);
+console.log(`     ${exampleJobs} example jobs, ${ledger.events?.count} journal events`);
 
-const detail = await fetch(`${base}/api/sandbox/jobs/${[...jobs][0]}`, { headers: { cookie } });
+const detail = await fetch(`${base}/api/example/jobs/${[...jobs][0]}`, { headers: { cookie } });
 expect('a run reads back for its own session', detail.status, 200);
 const index = await (await fetch(`${base}/api`)).json();
 expect(
   'the route index lists the ledger totals',
-  index.routes?.some((r: { path: string }) => r.path === '/api/sandbox/ledger'),
+  index.routes?.some((r: { path: string }) => r.path === '/api/example/ledger'),
   true,
 );
 expect('recorded live runs', (await (await fetch(`${base}/api/live-run`)).json()).runs, 1);

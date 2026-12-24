@@ -1,4 +1,4 @@
-import { publicReason, SANDBOX_NOTICE } from '../core/export.ts';
+import { publicReason, SIMULATED_NOTICE } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Actor } from '../core/types.ts';
 import { FOLLOW_UP_TOOLS, OWNER_REVIEW, type RouteFixture, reviewDoubles, routeMax } from '../fixtures/owner-review.ts';
@@ -6,12 +6,12 @@ import { cancelJob, createJob, createWorkspace, decideAmendment, getJob, getStat
 import { runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
 import { sha256 } from './auth.ts';
+import { claimRun, PRIVATE, requireCsrf, requireSession, type Session } from './example.ts';
 import { type Context, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
-import { claimRun, PRIVATE, requireCsrf, requireSession, type Session } from './sandbox.ts';
 
 // The server picks the actor from the route. No request field can choose a role, and no token is issued for either one.
-const OPERATOR = 'sandbox-operator';
-const OWNER = 'sandbox-owner';
+const OPERATOR = 'example-operator';
+const OWNER = 'example-owner';
 const REQUEST_TTL_MS = 10 * 60_000;
 const MAX_OPERATIONS = 12;
 const MAX_LIMIT_REQUESTS = 8;
@@ -106,8 +106,8 @@ async function view(app: AppState, run: Run, now: Date) {
   const output = OWNER_REVIEW.outputs.find((o) => o.id === run.meta.outputId)!;
 
   return {
-    mode: 'sandbox',
-    notice: SANDBOX_NOTICE,
+    mode: 'simulated',
+    notice: SIMULATED_NOTICE,
     kind: 'owner_review',
     jobId: run.jobId,
     createdAt: run.createdAt.toISOString(),
@@ -159,7 +159,7 @@ async function view(app: AppState, run: Run, now: Date) {
         ? OWNER_REVIEW.routes.filter((r) => r.raisedMaxMicros !== null).map((r) => ({ routeId: r.id, raisedMaxMicros: r.raisedMaxMicros }))
         : [],
     result: complete ? { kind: 'fixture', text: 'No model ran. The stand-in adapter records a charge and returns no answer text.' } : null,
-    statementUrl: `/api/sandbox/jobs/${run.jobId}/statement`,
+    statementUrl: `/api/example/jobs/${run.jobId}/statement`,
   };
 }
 
@@ -220,7 +220,7 @@ const recordDispatches = (app: AppState, jobId: string, counts: Record<string, n
   app.db.query("UPDATE sandbox_runs SET dispatches = json_patch($2, COALESCE(dispatches, '{}')) WHERE job_id = $1", [jobId, JSON.stringify(counts)]);
 
 async function enter(app: AppState, ctx: Context): Promise<Session> {
-  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  app.limiter.take(`example:${ctx.ip}`, app.limits.exampleRequestsPerMinute, 60_000, ctx.now);
   const session = await requireSession(app, ctx);
   if (ctx.req.method !== 'GET') requireCsrf(app, ctx, session);
   return session;
@@ -251,12 +251,12 @@ async function createReview(app: AppState, ctx: Context): Promise<Reply> {
   if (!(await claimRun(app, session, key, fingerprint, ctx.now, 'owner_review'))) return (await earlier())!;
 
   try {
-    const workspaceId = `sandbox-${crypto.randomUUID()}`;
+    const workspaceId = `example-${crypto.randomUUID()}`;
     await createWorkspace(
       app.db,
       {
         id: workspaceId,
-        name: 'Sandbox owner review',
+        name: 'Example owner review',
         members: [
           { actorId: OWNER, role: 'owner' },
           { actorId: OPERATOR, role: 'operator' },
@@ -269,7 +269,7 @@ async function createReview(app: AppState, ctx: Context): Promise<Reply> {
       app.db,
       operator,
       {
-        clientRef: 'sandbox-client',
+        clientRef: 'example-client',
         currency: CURRENCY,
         limitMicros: OWNER_REVIEW.startLimitMicros,
         approvedProviders: OWNER_REVIEW.approvedProviders,
@@ -336,8 +336,8 @@ async function postLimitRequest(app: AppState, ctx: Context): Promise<Reply> {
   if (!current.proposal || current.proposal.limitMicros !== limitMicros) {
     throw new HttpError(409, 'proposal_changed', 'The amount needed has changed. Load the job again.');
   }
-  if (limitMicros > app.limits.sandboxMaxLimitMicros) throw new HttpError(422, 'limit_above_sandbox_maximum', 'This example does not allow a limit this high.');
-  if (current.requests.length >= MAX_LIMIT_REQUESTS) throw new HttpError(429, 'sandbox_quota_reached', 'This job has used all of its limit requests.');
+  if (limitMicros > app.limits.exampleMaxLimitMicros) throw new HttpError(422, 'limit_above_example_maximum', 'This example does not allow a limit this high.');
+  if (current.requests.length >= MAX_LIMIT_REQUESTS) throw new HttpError(429, 'example_quota_reached', 'This job has used all of its limit requests.');
   await requestAmendment(
     app.db,
     operatorOf(run),
@@ -396,7 +396,7 @@ async function postContinuation(app: AppState, ctx: Context): Promise<Reply> {
   // Raising the limit never changes these two answers. Only the job policy and the chosen output do.
   if (offered.status === 'policy_excluded') throw new HttpError(422, 'route_not_permitted', "This route is outside the job's data policy.");
   if (offered.status === 'output_not_supported') throw new HttpError(422, 'route_output_unsupported', 'This route cannot produce the chosen output.');
-  if (current.operations.length >= MAX_OPERATIONS) throw new HttpError(429, 'sandbox_quota_reached', 'This job has used all of its requests.');
+  if (current.operations.length >= MAX_OPERATIONS) throw new HttpError(429, 'example_quota_reached', 'This job has used all of its requests.');
 
   const priceRaised = run.meta.priceRaised || price === 'raised';
   if (priceRaised && !run.meta.priceRaised) {
@@ -421,8 +421,8 @@ async function options(app: AppState): Promise<Reply> {
   return {
     status: 200,
     json: {
-      mode: 'sandbox',
-      notice: SANDBOX_NOTICE,
+      mode: 'simulated',
+      notice: SIMULATED_NOTICE,
       build: app.build,
       id: OWNER_REVIEW.id,
       name: OWNER_REVIEW.name,
@@ -437,12 +437,12 @@ async function options(app: AppState): Promise<Reply> {
 
 export function reviewRoutes(app: AppState): Route[] {
   return [
-    route('GET', '/api/sandbox/review-options', () => options(app)),
-    route('POST', '/api/sandbox/reviews', (ctx) => createReview(app, ctx)),
-    route('GET', '/api/sandbox/reviews/:jobId', (ctx) => getReview(app, ctx)),
-    route('POST', '/api/sandbox/reviews/:jobId/limit-requests', (ctx) => postLimitRequest(app, ctx)),
-    route('POST', '/api/sandbox/reviews/:jobId/decisions', (ctx) => postDecision(app, ctx)),
-    route('POST', '/api/sandbox/reviews/:jobId/continuations', (ctx) => postContinuation(app, ctx)),
-    route('POST', '/api/sandbox/reviews/:jobId/stop', (ctx) => postStop(app, ctx)),
+    route('GET', '/api/example/review-options', () => options(app)),
+    route('POST', '/api/example/reviews', (ctx) => createReview(app, ctx)),
+    route('GET', '/api/example/reviews/:jobId', (ctx) => getReview(app, ctx)),
+    route('POST', '/api/example/reviews/:jobId/limit-requests', (ctx) => postLimitRequest(app, ctx)),
+    route('POST', '/api/example/reviews/:jobId/decisions', (ctx) => postDecision(app, ctx)),
+    route('POST', '/api/example/reviews/:jobId/continuations', (ctx) => postContinuation(app, ctx)),
+    route('POST', '/api/example/reviews/:jobId/stop', (ctx) => postStop(app, ctx)),
   ];
 }

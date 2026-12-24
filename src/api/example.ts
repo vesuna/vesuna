@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { buildExport, exportToCsv, publicReason, SANDBOX_NOTICE, toJson } from '../core/export.ts';
+import { buildExport, exportToCsv, publicReason, SIMULATED_NOTICE, toJson } from '../core/export.ts';
 import { parseMicros } from '../core/money.ts';
 import { MARKET_BRIEF, minimumLimitToComplete, type Replay, replayMarketBrief } from '../fixtures/market-brief.ts';
 import { tx } from '../ledger/db.ts';
@@ -9,7 +9,7 @@ import type { AppState } from './app.ts';
 import { randomToken, sha256 } from './auth.ts';
 import { type Context, format, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
 
-const COOKIE = 'jb_sandbox';
+const COOKIE = 'jb_example';
 export const PRIVATE = { 'cache-control': 'private, no-store' };
 
 export interface Session {
@@ -65,7 +65,7 @@ async function openSession(app: AppState, ctx: Context): Promise<Reply> {
   if (existing) {
     // Same token every time, so a second tab or a reload cannot invalidate the first one's token.
     const csrfToken = csrfFor(cookieValue(ctx.req)!);
-    return { status: 200, json: { mode: 'sandbox', csrfToken, expiresAt: existing.expiresAt.toISOString() }, headers: PRIVATE };
+    return { status: 200, json: { mode: 'simulated', csrfToken, expiresAt: existing.expiresAt.toISOString() }, headers: PRIVATE };
   }
   const value = randomToken();
   const csrfToken = csrfFor(value);
@@ -76,11 +76,11 @@ async function openSession(app: AppState, ctx: Context): Promise<Reply> {
     ctx.now,
     expiresAt,
   ]);
-  const attributes = [`${COOKIE}=${value}`, 'Path=/api/sandbox', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(app.limits.sessionTtlMs / 1000)}`];
+  const attributes = [`${COOKIE}=${value}`, 'Path=/api/example', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(app.limits.sessionTtlMs / 1000)}`];
   if (app.secureCookies) attributes.push('Secure');
   return {
     status: 201,
-    json: { mode: 'sandbox', csrfToken, expiresAt: expiresAt.toISOString() },
+    json: { mode: 'simulated', csrfToken, expiresAt: expiresAt.toISOString() },
     headers: { ...PRIVATE, 'set-cookie': attributes.join('; ') },
   };
 }
@@ -114,7 +114,7 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
 
   return {
     mode: replay.mode,
-    notice: SANDBOX_NOTICE,
+    notice: SIMULATED_NOTICE,
     jobId: replay.jobId,
     createdAt: replay.startedAt,
     build: app.build,
@@ -142,14 +142,14 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
       availableMicros: s.availableMicros,
       rejectedCount: s.rejectedCount,
     },
-    // Known only because sandbox charges are fixed. Left out when the run already completed.
+    // Known only because the simulated charges are fixed. Left out when the run already completed.
     ...(completed ? {} : { minimumLimitToCompleteMicros: minimumLimitToComplete() }),
-    statementUrl: `/api/sandbox/jobs/${replay.jobId}/statement`,
+    statementUrl: `/api/example/jobs/${replay.jobId}/statement`,
   };
 }
 
 /**
- * Claims an idempotency key for a new sandbox job. The quota is counted and the key is claimed in one transaction,
+ * Claims an idempotency key for a new example job. The quota is counted and the key is claimed in one transaction,
  * and transactions run one at a time, so parallel requests cannot all see the same count. False means the key was already taken.
  */
 export async function claimRun(app: AppState, session: Session, key: string, fingerprint: string, now: Date, kind = 'replay'): Promise<boolean> {
@@ -157,8 +157,8 @@ export async function claimRun(app: AppState, session: Session, key: string, fin
     const taken = await client.query('SELECT 1 FROM sandbox_runs WHERE session_hash = $1 AND idempotency_key = $2', [session.hash, key]);
     if (taken.rowCount) return false;
     const used = await client.query('SELECT COUNT(*) AS n FROM sandbox_runs WHERE session_hash = $1', [session.hash]);
-    if (used.rows[0].n >= app.limits.sandboxRunsPerSession) {
-      throw new HttpError(429, 'sandbox_quota_reached', 'This session has used all of its example runs.');
+    if (used.rows[0].n >= app.limits.exampleRunsPerSession) {
+      throw new HttpError(429, 'example_quota_reached', 'This session has used all of its example runs.');
     }
     await client.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, kind, created_at) VALUES ($1, $2, $3, $4, $5)', [
       session.hash,
@@ -172,15 +172,15 @@ export async function claimRun(app: AppState, session: Session, key: string, fin
 }
 
 async function createRun(app: AppState, ctx: Context): Promise<Reply> {
-  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  app.limiter.take(`example:${ctx.ip}`, app.limits.exampleRequestsPerMinute, 60_000, ctx.now);
   const session = await requireSession(app, ctx);
   requireCsrf(app, ctx, session);
   const key = idempotencyKey(ctx.req);
   const body = shape(await readJson(ctx.req), { scenarioId: 'string', limitMicros: 'string' });
   if (body.scenarioId !== MARKET_BRIEF.id) throw new HttpError(422, 'scenario_unknown', 'Unknown scenario.');
   const limitMicros = parseMicros(body.limitMicros);
-  if (limitMicros > app.limits.sandboxMaxLimitMicros) {
-    throw new HttpError(422, 'limit_above_sandbox_maximum', `This example accepts limits up to ${app.limits.sandboxMaxLimitMicros} microdollars.`);
+  if (limitMicros > app.limits.exampleMaxLimitMicros) {
+    throw new HttpError(422, 'limit_above_example_maximum', `This example accepts limits up to ${app.limits.exampleMaxLimitMicros} microdollars.`);
   }
   const fingerprint = sha256(JSON.stringify([body.scenarioId, limitMicros.toString()]));
 
@@ -217,7 +217,7 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
 }
 
 async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
-  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  app.limiter.take(`example:${ctx.ip}`, app.limits.exampleRequestsPerMinute, 60_000, ctx.now);
   const kind = format(ctx.url);
   const session = await requireSession(app, ctx);
   // A run owned by another session gets the same answer as a run that does not exist.
@@ -228,7 +228,7 @@ async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
   const run = found.rows[0];
   if (!run) throw new HttpError(404, 'job_not_found', 'No such run in this session.');
 
-  const statement = await getStatement(app.db, { workspaceId: run.workspace_id, actorId: 'sandbox-operator' }, ctx.params.jobId!);
+  const statement = await getStatement(app.db, { workspaceId: run.workspace_id, actorId: 'example-operator' }, ctx.params.jobId!);
   const data = buildExport(statement, { generatedAt: ctx.now, build: app.build, schemaVersion: app.schemaVersion, observedDispatches: run.dispatches });
   ctx.note({ jobId: data.jobId, format: kind });
   if (kind === 'csv') {
@@ -244,17 +244,17 @@ async function runStatement(app: AppState, ctx: Context): Promise<Reply> {
 
 /** The answer the run gave when it was made. An owner-review job has moved on since, so its current state is on the review route. */
 async function runDetail(app: AppState, ctx: Context): Promise<Reply> {
-  app.limiter.take(`sandbox:${ctx.ip}`, app.limits.sandboxRequestsPerMinute, 60_000, ctx.now);
+  app.limiter.take(`example:${ctx.ip}`, app.limits.exampleRequestsPerMinute, 60_000, ctx.now);
   const session = await requireSession(app, ctx);
   const found = await app.db.query('SELECT kind, response FROM sandbox_runs WHERE job_id = $1 AND session_hash = $2', [ctx.params.jobId, session.hash]);
   const run = found.rows[0];
   if (!run?.response) throw new HttpError(404, 'job_not_found', 'No such run in this session.');
   ctx.note({ jobId: ctx.params.jobId });
-  return { status: 200, json: { ...run.response, kind: run.kind, statementUrl: `/api/sandbox/jobs/${ctx.params.jobId}/statement` }, headers: PRIVATE };
+  return { status: 200, json: { ...run.response, kind: run.kind, statementUrl: `/api/example/jobs/${ctx.params.jobId}/statement` }, headers: PRIVATE };
 }
 
 /** Removes expired sessions and, through the cascade, the index rows that make their statements reachable. */
-export async function purgeExpiredSandbox(app: Pick<AppState, 'db'>, now = new Date()): Promise<number> {
+export async function purgeExpiredExamples(app: Pick<AppState, 'db'>, now = new Date()): Promise<number> {
   const result = await app.db.query('DELETE FROM sandbox_sessions WHERE expires_at <= $1', [now]);
   return result.rowCount ?? 0;
 }
@@ -264,24 +264,24 @@ async function scenario(app: AppState): Promise<Reply> {
   return {
     status: 200,
     json: {
-      mode: 'sandbox',
-      notice: SANDBOX_NOTICE,
+      mode: 'simulated',
+      notice: SIMULATED_NOTICE,
       build: app.build,
       id: MARKET_BRIEF.id,
       name: MARKET_BRIEF.name,
       currency: 'USD',
-      maxLimitMicros: app.limits.sandboxMaxLimitMicros,
+      maxLimitMicros: app.limits.exampleMaxLimitMicros,
       steps: MARKET_BRIEF.steps.map((step) => ({ label: step.label, provider: step.provider, quotedMaxMicros: step.maxMicros })),
     },
   };
 }
 
-export function sandboxRoutes(app: AppState): Route[] {
+export function exampleRoutes(app: AppState): Route[] {
   return [
-    route('GET', '/api/sandbox/scenario', () => scenario(app)),
-    route('GET', '/api/sandbox/session', (ctx) => openSession(app, ctx)),
-    route('POST', '/api/sandbox/jobs', (ctx) => createRun(app, ctx)),
-    route('GET', '/api/sandbox/jobs/:jobId', (ctx) => runDetail(app, ctx)),
-    route('GET', '/api/sandbox/jobs/:jobId/statement', (ctx) => runStatement(app, ctx)),
+    route('GET', '/api/example/scenario', () => scenario(app)),
+    route('GET', '/api/example/session', (ctx) => openSession(app, ctx)),
+    route('POST', '/api/example/jobs', (ctx) => createRun(app, ctx)),
+    route('GET', '/api/example/jobs/:jobId', (ctx) => runDetail(app, ctx)),
+    route('GET', '/api/example/jobs/:jobId/statement', (ctx) => runStatement(app, ctx)),
   ];
 }

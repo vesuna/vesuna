@@ -7,15 +7,15 @@ Three gates. A box is ticked only from an observed result, with the commit it wa
 - [ ] `npm ci && npm run check` passes from a clean clone with zero skipped tests
 - [ ] `npm run evidence` reports 34 of 34 cases for the candidate commit
 - [ ] Evidence run repeated on the SQLite version. It has not been run since the move from Postgres
-- [ ] `npm run cf:check` passes for the candidate commit: six engine checks inside a Durable Object and the sandbox check against the locally served Worker
+- [ ] `npm run cf:check` passes for the candidate commit: six engine checks inside a Durable Object and the example check against the locally served Worker
 - [ ] `/proof` on the candidate commit shows the pass, and shows stale after any further commit
-- [ ] The sandbox gives blocked, completed, blocked, completed at $0.50, $0.53, $0.44 and $0.60 at all five widths
+- [ ] The example job gives blocked, completed, blocked, completed at $0.50, $0.53, $0.44 and $0.60 at all five widths
 - [ ] Web, command-line replay and statement export agree on every figure
 - [ ] `npm run scan` finds no secret, private path or planning note in tracked files
 - [ ] README, status page, limitations and changelog describe the same capabilities
 - [ ] Someone who did not write the code has followed the README from a clean clone and their findings are resolved or listed
 
-## Public sandbox
+## Public example pages
 
 Needs the owner's approval for each item marked (owner).
 
@@ -29,18 +29,18 @@ Needs the owner's approval for each item marked (owner).
 - [x] Repository made public (owner)
 - [x] Hosting chosen by the owner: Cloudflare, one Worker in front of one Durable Object
 - [x] Cloudflare account and public address chosen (owner): `vesuna.app`
-- [x] First Cloudflare deploy made on 2026-12-22, sandbox only, no live provider variable and no secret
-- [x] Hosted sandbox check: `node scripts/sandbox-check.ts https://vesuna.app` passed once on 2026-12-22 against build `e171b78926a8`
+- [x] First Cloudflare deploy made on 2026-12-22, example pages only, no live provider variable and no secret
+- [x] Hosted example check: `node scripts/example-check.ts https://vesuna.app` passed once on 2026-12-22 against build `e171b78926a8`
 - [x] `BUILD_ID` and `PUBLIC_ORIGIN` set on the deploy, and `/status` on the host shows the deployed build
 - [x] `www.vesuna.app` redirects to the public address
 - [x] `HEAD` answered for pages and the status, and refused where a `GET` would open a session
 - [ ] The `Secure` cookie and the client address from `CF-Connecting-IP` observed on the host
 - [ ] Rate limits moved out of the Durable Object's memory, or the reset on eviction accepted in writing
 - [ ] The single Durable Object (one region, one queue of requests) accepted in writing as the capacity limit, or the ledger split by workspace
-- [ ] A way to create a workspace and issue a token on Cloudflare, or the hosted service accepted in writing as sandbox only
+- [ ] A way to create a workspace and issue a token on Cloudflare, or the hosted service accepted in writing as example pages only
 - [ ] Backup, restore and rollback rehearsed as described in `docs/rollback.md`
-- [ ] Data retention for sandbox sessions stated on the site
-- [ ] The hosted sandbox passes the same four-amount check signed out, from a clean browser
+- [ ] Data retention for example sessions stated on the site
+- [ ] The hosted example pages pass the same four-amount check signed out, from a clean browser
 - [ ] Container image built and started once on the SQLite version, if the Node deployment is going to be offered. It has not been built since the change
 - [ ] Evidence for the hosted commit is published with the release
 

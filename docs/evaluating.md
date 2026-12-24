@@ -20,7 +20,7 @@ That runs the linter, a scan of every tracked file for credentials and private p
 npm run replay -- --cap 0.50
 ```
 
-One sandbox job at a $0.50 limit: two requests settle and the third is blocked before it is sent.
+One simulated job at a $0.50 limit: two requests settle and the third is blocked before it is sent.
 
 ```bash
 npm run coverage
@@ -32,7 +32,7 @@ The same suite with line, branch and function coverage per file.
 npm run cf:check
 ```
 
-The Cloudflare build in the local Workers runtime. It needs no account and deploys nothing. It runs six engine checks inside a Durable Object, then starts the real Worker and runs `scripts/sandbox-check.ts` against it: status, a session, the four sandbox budgets ($0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left), one job for one idempotency key sent twice at once, and a stranger refused the statement.
+The Cloudflare build in the local Workers runtime. It needs no account and deploys nothing. It runs six engine checks inside a Durable Object, then starts the real Worker and runs `scripts/example-check.ts` against it: status, a session, the four example budgets ($0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left), one job for one idempotency key sent twice at once, and a stranger refused the statement.
 
 ## Where the important rules live
 
@@ -47,21 +47,21 @@ The Cloudflare build in the local Workers runtime. It needs no account and deplo
 | Both database engines behave the same for the ledger | The six checks in `tests/engine/conformance.ts` | `tests/engine.test.ts` on Node, `tests/cloudflare/conformance-worker.ts` inside a Durable Object |
 | Exports never carry prompts, keys or provider free text | `src/core/export.ts` | `tests/api-v1.test.ts` |
 | Real spending needs a complete opt-in | `src/config.ts` | `tests/live-adapter.test.ts` |
-| The public pages cannot reach a live provider | `src/api/sandbox.ts`, `src/policies.ts` | `tests/live-adapter.test.ts` |
+| The public pages cannot reach a live provider | `src/api/example.ts`, `src/policies.ts` | `tests/live-adapter.test.ts` |
 | The proof page cannot show a pass it has not earned | `src/proof.ts` | `tests/proof.test.ts` |
 
 Design reasoning is in [decisions](decisions). The threat model lists each control with the test that shows it, and what is not defended.
 
 ## What the results are, and are not
 
-- Every result of `npm run check` is a **local integration test**: Node's built-in SQLite in memory, real HTTP on loopback, a real browser, and stand-ins for providers. None is a hosted test. The last local run passed 150 of 150 tests with 0 skipped.
-- `npm run cf:check` is a **local runtime test**: the Worker and the Durable Object run in the Workers runtime on the developer machine. The last local run passed 6 of 6 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every sandbox check over HTTP. It is not a test on Cloudflare's network. **Nothing has been deployed.**
+- Every result of `npm run check` is a **local integration test**: Node's built-in SQLite in memory, real HTTP on loopback, a real browser, and stand-ins for providers. None is a hosted test. The last local run passed 177 of 177 tests with 0 skipped.
+- `npm run cf:check` is a **local runtime test**: the Worker and the Durable Object run in the Workers runtime on the developer machine. The last local run passed 6 of 6 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every example check over HTTP. It is not a test on Cloudflare's network. The deployed Worker at vesuna.app has passed the two check scripts over HTTP and nothing more: no load, eviction or rollback test.
 - The evidence run (34 acceptance cases) has not been repeated since the move from Postgres to SQLite. Until it is, there is no evidence result for this version.
 - The live provider adapter is tested against a stand-in that answers like the provider's API. **No request has been sent to the real API.**
-- The amounts on the sandbox pages are **invented for the example**. They are not tariffs and not savings.
+- The amounts on the example pages are **invented for the example**. They are not tariffs and not savings.
 - There are **no users, no customers and no usage data**, and no file here reports any.
 - **No external scan or review result is claimed for this version.** Any result would be recorded with its date, the tool's name and the commit, and only after it was observed on this version.
 
 ## Known weak points
 
-Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that the hosted service is a signed-out sandbox that has passed one hosted check and nothing more, the history was written by one author and pushed by a bot in one day, rate limits are kept in memory, the whole hosted service sits in one Durable Object, and live charges are computed rather than read from an invoice.
+Stated so a reviewer does not have to find them: the full list is in [limitations.md](limitations.md). The ones most likely to matter are that the hosted service has passed, signed out on its example pages, one hosted check and nothing more, the history was written by one author and pushed by a bot in one day, rate limits are kept in memory, the whole hosted service sits in one Durable Object, and live charges are computed rather than read from an invoice.

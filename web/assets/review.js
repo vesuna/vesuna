@@ -71,7 +71,7 @@
   };
 
   async function openSession() {
-    const answer = await getJson('/api/sandbox/session');
+    const answer = await getJson('/api/example/session');
     if (!answer.ok) throw new Error('session');
     state.csrf = answer.body.csrfToken;
   }
@@ -142,7 +142,7 @@
       state.retry = null;
       await reload();
       showNotice(['The job had already moved on, so that choice was not applied.', 'The page now shows the job as the server has it.']);
-    } else if (answer.status === 429 && code === 'sandbox_quota_reached') {
+    } else if (answer.status === 429 && code === 'example_quota_reached') {
       state.retry = null;
       say('The request was not carried out.');
       showNotice(['This example job or session has used all of its requests.', 'The statement below still shows what happened.']);
@@ -168,7 +168,7 @@
 
   async function reload() {
     if (!state.view) return;
-    const answer = await getJson(`/api/sandbox/reviews/${state.view.jobId}`).catch(() => null);
+    const answer = await getJson(`/api/example/reviews/${state.view.jobId}`).catch(() => null);
     if (answer?.ok) show(answer.body);
   }
 
@@ -263,7 +263,7 @@
   function continueWith(routeId, price) {
     const body = price ? { routeId, price } : { routeId };
     return () =>
-      act({ path: `/api/sandbox/reviews/${state.view.jobId}/continuations`, body, key: newKey(), busyText: 'Getting a fresh quote and asking the ledger.' });
+      act({ path: `/api/example/reviews/${state.view.jobId}/continuations`, body, key: newKey(), busyText: 'Getting a fresh quote and asking the ledger.' });
   }
 
   function routeItem(view, r, primaryId) {
@@ -300,7 +300,7 @@
   }
 
   function operatorPanel(view) {
-    const jobPath = `/api/sandbox/reviews/${view.jobId}`;
+    const jobPath = `/api/example/reviews/${view.jobId}`;
     const proposal = view.proposal;
     // One primary action: asking the owner when the preferred route is short, otherwise the recommended route.
     const primaryRoute = proposal ? null : view.routes.find((r) => r.recommended)?.id;
@@ -344,7 +344,7 @@
     const p = view.pendingRequest;
     const decide = (decision, busyText) => () =>
       act({
-        path: `/api/sandbox/reviews/${view.jobId}/decisions`,
+        path: `/api/example/reviews/${view.jobId}/decisions`,
         body: { requestId: p.requestId, decision, expectedPolicyVersion: view.policyVersion },
         busyText,
       });
@@ -724,7 +724,7 @@
     say('Loading the example.', true);
     clearNotice();
     try {
-      const [options] = await Promise.all([getJson('/api/sandbox/review-options'), openSession()]);
+      const [options] = await Promise.all([getJson('/api/example/review-options'), openSession()]);
       if (!options.ok) throw new Error('options');
       state.options = options.body;
     } catch {
@@ -760,7 +760,7 @@
       stored = sessionStorage.getItem(STORE_KEY);
     } catch {}
     if (stored && /^[A-Za-z0-9-]{1,64}$/.test(stored)) {
-      const answer = await getJson(`/api/sandbox/reviews/${stored}`).catch(() => null);
+      const answer = await getJson(`/api/example/reviews/${stored}`).catch(() => null);
       if (answer?.ok) {
         show(answer.body);
         return;
@@ -775,7 +775,7 @@
     event.preventDefault();
     if (state.busy || !state.options) return;
     act({
-      path: '/api/sandbox/reviews',
+      path: '/api/example/reviews',
       body: { scenarioId: state.options.id, questionId: question.value, outputId: output.value },
       key: newKey(),
       busyText: 'Running the first two calls and asking for the third.',

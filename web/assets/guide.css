@@ -524,7 +524,7 @@ body:has(#film[open]) {
 }
 @media (max-width: 580px) {
   .home-intro .lede,
-  .home-intro .sandbox-note {
+  .home-intro .price-note {
     text-shadow:
       0 1px 4px #000,
       0 1px 12px #000,
@@ -555,7 +555,7 @@ body:has(#film[open]) {
   .home-intro .composer {
     margin-top: 1.15rem;
   }
-  .home-intro .sandbox-note {
+  .home-intro .price-note {
     max-width: 20rem;
   }
   .pathway {
@@ -896,7 +896,7 @@ body:has(#film[open]) {
   border-radius: 0.4rem;
   justify-content: center;
 }
-.home-intro #sandbox-note {
+.home-intro #price-note {
   font-size: 0.75rem;
   max-width: none;
   margin: 0.65rem auto 0;
@@ -1462,7 +1462,7 @@ body:has(#film[open]) {
   .guide-intro .doc-jumps {
     gap: 0;
   }
-  .intro .composer .sandbox-note {
+  .intro .composer .price-note {
     line-height: 1.45;
   }
   .site-footer .beacon-orbit {
@@ -2432,7 +2432,7 @@ body:has(.home-intro) .landscape::after {
     width: 100%;
     background: linear-gradient(90deg, transparent, #c5a17a75 25%, #98ac8a66 80%, transparent);
   }
-  .inner-coast .review-intro :is(.review-controls, .sandbox-note) {
+  .inner-coast .review-intro :is(.review-controls, .price-note) {
     text-shadow: 0 1px 6px #090a07;
   }
   .inner-coast .owner-review {

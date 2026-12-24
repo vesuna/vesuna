@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { ProviderDouble } from '../src/adapters/double.ts';
-import { type Registry, sandboxRegistry } from '../src/adapters/registry.ts';
+import { exampleRegistry, type Registry } from '../src/adapters/registry.ts';
 import { type AppOptions, createApp, type RequestLogEntry } from '../src/api/app.ts';
 import { issueToken } from '../src/api/auth.ts';
 import { webFiles } from '../src/api/node-files.ts';
@@ -22,7 +22,7 @@ export interface TestApp {
 }
 
 export async function startApp(db: Db, overrides: Partial<AppOptions> = {}): Promise<TestApp> {
-  const registry = sandboxRegistry();
+  const registry = exampleRegistry();
   const log: RequestLogEntry[] = [];
   const time = { now: NOW };
   const server: Server = createServer(
@@ -34,8 +34,8 @@ export async function startApp(db: Db, overrides: Partial<AppOptions> = {}): Pro
     url: `http://127.0.0.1:${port}`,
     log,
     registry,
-    model: registry.get('sandbox-model')!.adapter as ProviderDouble,
-    data: registry.get('sandbox-data')!.adapter as ProviderDouble,
+    model: registry.get('example-model')!.adapter as ProviderDouble,
+    data: registry.get('example-data')!.adapter as ProviderDouble,
     time,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
@@ -60,7 +60,7 @@ async function answer(response: Response): Promise<Answer> {
 
 export const key = () => `k-${randomUUID()}`;
 
-/** An anonymous visitor: keeps the sandbox cookie and CSRF token the way a browser tab would. */
+/** An anonymous visitor: keeps the session cookie and CSRF token the way a browser tab would. */
 export class Visitor {
   cookie = '';
   csrf = '';
@@ -71,7 +71,7 @@ export class Visitor {
   }
 
   async open(): Promise<Answer> {
-    const result = await answer(await fetch(`${this.base}/api/sandbox/session`, { headers: this.cookie ? { cookie: this.cookie } : {} }));
+    const result = await answer(await fetch(`${this.base}/api/example/session`, { headers: this.cookie ? { cookie: this.cookie } : {} }));
     const set = result.headers.getSetCookie()[0];
     if (set) this.cookie = set.split(';')[0]!;
     this.csrf = result.json?.csrfToken ?? this.csrf;
@@ -79,14 +79,14 @@ export class Visitor {
   }
 
   run(limitMicros: unknown, idempotencyKey: string = key(), extra: { headers?: Record<string, string>; body?: Record<string, unknown> } = {}): Promise<Answer> {
-    return fetch(`${this.base}/api/sandbox/jobs`, {
+    return fetch(`${this.base}/api/example/jobs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: this.cookie, 'x-csrf-token': this.csrf, 'idempotency-key': idempotencyKey, ...extra.headers },
       body: JSON.stringify({ scenarioId: 'market-brief', limitMicros, ...extra.body }),
     }).then(answer);
   }
 
-  /** A state-changing sandbox call with this visitor's cookie and CSRF token. */
+  /** A state-changing example call with this visitor's cookie and CSRF token. */
   post(path: string, body: unknown, idempotencyKey?: string, headers: Record<string, string> = {}): Promise<Answer> {
     const all: Record<string, string> = { 'content-type': 'application/json', cookie: this.cookie, 'x-csrf-token': this.csrf, ...headers };
     if (idempotencyKey) all['idempotency-key'] = idempotencyKey;
@@ -99,11 +99,11 @@ export class Visitor {
 
   /** Starts an owner-review job and returns its first view. */
   review(outputId = 'table', idempotencyKey: string = key()): Promise<Answer> {
-    return this.post('/api/sandbox/reviews', { scenarioId: 'owner-review', questionId: 'fastest-line', outputId }, idempotencyKey);
+    return this.post('/api/example/reviews', { scenarioId: 'owner-review', questionId: 'fastest-line', outputId }, idempotencyKey);
   }
 
   statement(jobId: string, format = 'json'): Promise<Answer> {
-    return fetch(`${this.base}/api/sandbox/jobs/${jobId}/statement?format=${format}`, { headers: this.cookie ? { cookie: this.cookie } : {} }).then(answer);
+    return fetch(`${this.base}/api/example/jobs/${jobId}/statement?format=${format}`, { headers: this.cookie ? { cookie: this.cookie } : {} }).then(answer);
   }
 }
 
@@ -128,13 +128,13 @@ export class Client {
   }
 
   async job(limitMicros: string, extra: Record<string, unknown> = {}): Promise<string> {
-    const created = await this.post('/v1/jobs', { policyId: 'sandbox-market-brief', clientRef: 'client-a', limitMicros, ...extra });
+    const created = await this.post('/v1/jobs', { policyId: 'market-brief', clientRef: 'client-a', limitMicros, ...extra });
     if (created.status !== 201) throw new Error(`Job was not created: ${created.text}`);
     return created.json.jobId;
   }
 
   operate(jobId: string, tool: string, idempotencyKey: string = key(), label = `Run ${tool}`): Promise<Answer> {
-    const provider = tool === 'dataset-lookup' ? 'sandbox-data' : 'sandbox-model';
+    const provider = tool === 'dataset-lookup' ? 'example-data' : 'example-model';
     return this.post(`/v1/jobs/${jobId}/operations`, { provider, tool, label }, idempotencyKey);
   }
 }

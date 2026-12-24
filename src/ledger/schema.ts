@@ -17,7 +17,7 @@ CREATE TABLE members (
   PRIMARY KEY (workspace_id, actor_id)
 );
 
--- A job is either a sandbox job on test doubles or a live job on a real provider. The mode is fixed at creation
+-- A job is either a simulated job on test doubles or a live job on a real provider. The mode is fixed at creation
 -- and repeated on every statement row, so the two can never be mixed up in an export.
 CREATE TABLE jobs (
   id TEXT PRIMARY KEY,

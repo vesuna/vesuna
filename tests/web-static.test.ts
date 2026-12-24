@@ -80,7 +80,7 @@ for (const file of ['veil.mp4', 'report.mp4'])
   });
 
 test('only the listed assets are served, and API responses keep the strict policy', async () => {
-  for (const name of ['app.css', 'guide.css', 'guide.js', 'developers.js', 'shared.js', 'motion.js', 'sandbox.js', 'review.js', 'status.js', 'proof.js']) {
+  for (const name of ['app.css', 'guide.css', 'guide.js', 'developers.js', 'shared.js', 'motion.js', 'budget.js', 'review.js', 'status.js', 'proof.js']) {
     const asset = await fetch(`${app.url}/assets/${name}`);
     assert.equal(asset.status, 200, name);
     assert.doesNotMatch(await asset.text(), /https?:\/\/(?!local)/, `${name} references no other origin`);
@@ -97,19 +97,19 @@ test('/status answers a browser with the page and everything else with JSON', as
   assert.match(page.headers.get('content-type') ?? '', /^text\/html/);
   const data = await fetch(`${app.url}/status`);
   assert.match(data.headers.get('content-type') ?? '', /^application\/json/);
-  assert.equal(((await data.json()) as { mode: string }).mode, 'sandbox');
+  assert.equal(((await data.json()) as { mode: string }).mode, 'simulated');
 });
 
 test('the planned steps come from the scenario the server runs', async () => {
-  const scenario = (await (await fetch(`${app.url}/api/sandbox/scenario`)).json()) as { mode: string; steps: { label: string; quotedMaxMicros: string }[] };
-  assert.equal(scenario.mode, 'sandbox');
+  const scenario = (await (await fetch(`${app.url}/api/example/scenario`)).json()) as { mode: string; steps: { label: string; quotedMaxMicros: string }[] };
+  assert.equal(scenario.mode, 'simulated');
   assert.deepEqual(
     scenario.steps.map((step) => [step.label, step.quotedMaxMicros]),
     MARKET_BRIEF.steps.map((step) => [step.label, step.maxMicros.toString()]),
   );
 });
 
-test('the two demos describe the budget and shortfall their fixtures produce', async () => {
+test('the two example pages describe the budget and shortfall their fixtures produce', async () => {
   const usd = (micros: bigint) => `$${(Number(micros) / 1_000_000).toFixed(2)}`;
   const [model, data, followUp] = MARKET_BRIEF.steps;
   const used = model!.simulatedChargeMicros + data!.simulatedChargeMicros;
@@ -132,7 +132,7 @@ test('the two demos describe the budget and shortfall their fixtures produce', a
   assert.ok(review.includes(`<h1>Your agent is ${usd(shortfall)} short. <em>Do you approve?</em></h1>`));
   assert.ok(review.includes(`has used ${usd(used)} of a ${usd(start)} budget. Its next call needs ${usd(preferred.maxMicros)}.`));
   assert.ok(review.includes(`Try the ${usd(shortfall)} decision</button>`));
-  // The two demos say what they are: one compares separate jobs, the other keeps one job.
+  // The two example pages say what they are: one compares separate jobs, the other keeps one job.
   assert.match(compare, /Each run here is a separate job with its own limit\. Nothing is approved or raised on this page\./);
   assert.match(review, /inside one disposable example job/);
 });

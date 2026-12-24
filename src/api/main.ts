@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { registerLiveProvider, sandboxRegistry } from '../adapters/registry.ts';
+import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
 import { ConfigError, readLiveConfig } from '../config.ts';
 import { connect } from '../ledger/node-db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
+import { purgeExpiredExamples } from './example.ts';
 import { evidenceFile, webFiles } from './node-files.ts';
-import { purgeExpiredSandbox } from './sandbox.ts';
 
 /** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
 function buildId(): string {
@@ -32,7 +32,7 @@ if (!databasePath) {
 }
 
 const { db, schemaVersion } = connect(databasePath);
-const registry = sandboxRegistry();
+const registry = exampleRegistry();
 try {
   const live = readLiveConfig(process.env);
   if (live) {
@@ -71,7 +71,7 @@ const server = createServer(
     selfServe: process.env.SELF_SERVE === 'on',
     currentBuild: buildId,
     publicOrigin: process.env.PUBLIC_ORIGIN,
-    // With a public address configured, state-changing sandbox calls are accepted from that origin only.
+    // With a public address configured, state-changing calls are accepted from that origin only.
     allowedOrigins: process.env.PUBLIC_ORIGIN ? [process.env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
     trustedProxyHops,
     files: webFiles,
@@ -83,14 +83,14 @@ server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
 
 const housekeeping = setInterval(() => {
-  Promise.all([reconcileOnce(db, registry), purgeExpiredSandbox({ db })]).catch((error) =>
+  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db })]).catch((error) =>
     console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
   );
 }, 30_000);
 
 server.listen(port, host, () =>
   console.log(
-    JSON.stringify({ listening: `http://${host}:${port}`, mode: [...registry.values()].some((p) => p.kind === 'live') ? 'sandbox-and-live' : 'sandbox' }),
+    JSON.stringify({ listening: `http://${host}:${port}`, mode: [...registry.values()].some((p) => p.kind === 'live') ? 'simulated-and-live' : 'simulated' }),
   ),
 );
 

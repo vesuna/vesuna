@@ -17,7 +17,7 @@ const shots = process.env.SCREENSHOT_DIR;
 
 before(async () => {
   // The server clock is frozen in tests, so its per-minute windows never reset. Throttling is stubbed where a test needs it.
-  app = await startApp(db, { limits: { sessionsPerMinute: 100_000, sandboxRequestsPerMinute: 100_000 } });
+  app = await startApp(db, { limits: { sessionsPerMinute: 100_000, exampleRequestsPerMinute: 100_000 } });
   try {
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'chrome', headless: true });
   } catch (error) {
@@ -139,8 +139,8 @@ for (const size of WIDTHS) {
         ['Vesuna', '/assets/mark-ink.svg', true, true],
       );
       // biome-ignore lint/suspicious/noExplicitAny: the statement is read field by field below.
-      const statement: any = await page.evaluate(async (job) => (await fetch(`/api/sandbox/jobs/${job}/statement`)).json(), view.job);
-      assert.equal(statement.mode, 'sandbox');
+      const statement: any = await page.evaluate(async (job) => (await fetch(`/api/example/jobs/${job}/statement`)).json(), view.job);
+      assert.equal(statement.mode, 'simulated');
       assert.equal(statement.limitMicros, want.micros.toString());
       assert.deepEqual(
         view.figures,
@@ -169,8 +169,8 @@ for (const size of WIDTHS) {
           let text = '';
           for await (const chunk of stream) text += chunk;
           assert.ok(text.includes(view.job));
-          if (format === 'JSON') assert.equal(JSON.parse(text).mode, 'sandbox');
-          else for (const line of text.trim().split('\r\n').slice(1)) assert.match(line, /^[a-z_]+,sandbox,/);
+          if (format === 'JSON') assert.equal(JSON.parse(text).mode, 'simulated');
+          else for (const line of text.trim().split('\r\n').slice(1)) assert.match(line, /^[a-z_]+,simulated,/);
         }
       }
 
@@ -184,7 +184,7 @@ for (const size of WIDTHS) {
 
     assert.equal(new Set(jobs).size, 4);
     assert.doesNotMatch(await page.locator('main').innerText(), /\[object|\b(null|undefined|NaN)\b/, 'no empty value leaks into the page as text');
-    assert.equal(await page.locator('#sandbox-note').innerText(), 'Simulated prices · No key or payment required');
+    assert.equal(await page.locator('#price-note').innerText(), 'Simulated prices · No key or payment required');
     assert.match(await page.locator('#paper .paper-mode').innerText(), /^Simulated prices\./);
 
     const layout = await page.evaluate(() => {
@@ -203,7 +203,7 @@ for (const size of WIDTHS) {
     assert.equal(layout.overflow, 0, 'the page must not scroll sideways');
     assert.deepEqual(layout.small, [], 'every control is at least 44px tall');
 
-    if (shots) await page.screenshot({ path: `${shots}/sandbox-${size.width}x${size.height}.png`, fullPage: true });
+    if (shots) await page.screenshot({ path: `${shots}/budget-${size.width}x${size.height}.png`, fullPage: true });
     assert.deepEqual(errors, []);
     assert.ok(
       requests.every((url) => url.startsWith(app.url) || url.startsWith('blob:') || url.startsWith('data:')),
@@ -270,7 +270,7 @@ test('keyboard only: skip link, typed amount, Enter to run, focus lands on the r
 test('an amount the page cannot read is refused in place, with no request sent', async (t) => {
   if (!browser) return t.skip(unavailable);
   const { context, page, requests } = await open();
-  const posts = () => requests.filter((url) => url.endsWith('/api/sandbox/jobs')).length;
+  const posts = () => requests.filter((url) => url.endsWith('/api/example/jobs')).length;
 
   for (const [typed, message] of [
     ['abc', /Enter dollars as a number/],
@@ -294,7 +294,7 @@ test('slow, failed and throttled responses say what happened, and a retry repeat
   const { context, page } = await open();
   const keys: string[] = [];
   let mode: 'slow' | 'error' | 'offline' | 'throttled' | 'quota' | 'pass' = 'slow';
-  await page.route('**/api/sandbox/jobs', async (route) => {
+  await page.route('**/api/example/jobs', async (route) => {
     keys.push(route.request().headers()['idempotency-key'] ?? '');
     if (mode === 'slow') {
       await new Promise((resolve) => setTimeout(resolve, 2200));
@@ -311,7 +311,7 @@ test('slow, failed and throttled responses say what happened, and a retry repeat
       });
     }
     if (mode === 'quota')
-      return route.fulfill({ status: 429, contentType: 'application/json', body: '{"error":{"code":"sandbox_quota_reached","message":"x"}}' });
+      return route.fulfill({ status: 429, contentType: 'application/json', body: '{"error":{"code":"example_quota_reached","message":"x"}}' });
     return route.continue();
   });
 
@@ -429,7 +429,7 @@ test('a planned quote can be inspected as a share of the typed limit without run
     assert.ok(await page.locator('.chart-hint').isHidden());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.equal(
-      requests.some((url) => url.includes('/sandbox/runs')),
+      requests.some((url) => url.includes('/example/runs')),
       false,
     );
   } finally {
@@ -494,7 +494,7 @@ test('a scenario that cannot load says so and offers a retry that works', async 
   const context = await browser.newContext();
   const page = await context.newPage();
   let fail = true;
-  await page.route('**/api/sandbox/scenario', (route) => (fail ? route.abort('connectionfailed') : route.continue()));
+  await page.route('**/api/example/scenario', (route) => (fail ? route.abort('connectionfailed') : route.continue()));
   await page.goto(`${app.url}/`);
   await page.getByText('The planned requests could not be loaded.').waitFor();
   assert.ok(await page.locator('#run').isDisabled());
@@ -521,7 +521,7 @@ test('the status and proof pages render what their routes report, at phone width
       assert.match(text, /Live integrations tested\s+None/);
       assert.match(text, /No live provider integration has been tested\./);
       assert.match(text, /Budget run page\s+local/);
-      assert.match(text, /sandbox-model\s+In-process test double/);
+      assert.match(text, /example-model\s+In-process test double/);
       assert.match(text, /test-build/);
     } else assert.doesNotMatch(text, /Every case passed/, 'a test server with no recorded evidence must not show a pass');
     assert.doesNotMatch(text, /\[object|\b(null|undefined|NaN)\b/, 'no unrendered value leaks into the page as text');
@@ -566,7 +566,7 @@ test('the report walkthrough explains the shared budget and pauses the film when
 });
 
 for (const width of [320, 721, 1440])
-  test(`developer guide at ${width}px compares real sandbox responses`, async (t) => {
+  test(`developer guide at ${width}px compares real example responses`, async (t) => {
     if (!browser) return t.skip(unavailable);
     const { context, page, errors, requests } = await open({ width, path: '/developers' });
     try {

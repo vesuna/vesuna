@@ -23,13 +23,19 @@ const RECONCILER = `${SYSTEM_PREFIX}reconciler`;
 /** Identity of the background reconciler. No token can carry it, because tokens only exist for member rows. */
 export const systemActor = (workspaceId: string): Actor => ({ workspaceId, actorId: RECONCILER });
 
+// The jobs table and the job.created event keep the word the schema's CHECK constraint was written with.
+const STORED_SIMULATED = 'sandbox';
+const toStoredMode = (mode: JobMode | undefined): string => (mode === 'live' ? 'live' : STORED_SIMULATED);
+/** Turns the mode column of a jobs row into the public word. Any query that selects the column must pass it through here. */
+export const fromStoredMode = (stored: unknown): JobMode => (stored === 'live' ? 'live' : 'simulated');
+
 function toJob(row: any): Job {
   return {
     id: row.id,
     workspaceId: row.workspace_id,
     clientRef: row.client_ref,
     policyId: row.policy_id,
-    mode: row.mode,
+    mode: fromStoredMode(row.mode),
     currency: row.currency,
     limitMicros: BigInt(row.limit_micros),
     policyVersion: row.policy_version,
@@ -198,7 +204,7 @@ export interface CreateJobInput {
   deadline?: Date | null;
   clientFeeMicros?: bigint | null;
   policyId?: string | null;
-  /** Defaults to sandbox. Only a policy that names a live provider creates a live job. */
+  /** Defaults to simulated. Only a policy that names a live provider creates a live job. */
   mode?: JobMode;
 }
 
@@ -230,7 +236,7 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
         fee === null ? null : fee.toString(),
         now,
         input.policyId ?? null,
-        input.mode === 'live' ? 'live' : 'sandbox',
+        toStoredMode(input.mode),
       ],
     );
     const job = toJob(result.rows[0]);
@@ -241,7 +247,7 @@ export async function createJob(db: Db, actor: Actor, input: CreateJobInput, now
       'job.created',
       actor.actorId,
       {
-        mode: job.mode,
+        mode: toStoredMode(job.mode),
         currency: job.currency,
         limitMicros: limit.toString(),
         policyVersion: job.policyVersion,
@@ -703,7 +709,7 @@ export async function listEvents(db: Db, actor: Actor, jobId: string): Promise<L
     operationId: row.operation_id,
     type: row.type,
     actorId: row.actor_id,
-    payload: row.payload,
+    payload: row.type === 'job.created' ? { ...row.payload, mode: fromStoredMode(row.payload.mode) } : row.payload,
     createdAt: row.created_at,
   }));
 }

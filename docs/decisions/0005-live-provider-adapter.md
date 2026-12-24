@@ -12,7 +12,7 @@ Every provider was an in-process test double. The next stage needs one real mode
 - The ceiling is padded counted input plus the whole output cap. Features that change the price are not requested: no tools, no caching, no fast mode and no fallback model.
 - The client does not retry. The endpoint has no documented idempotency key, so a retry could be a second bill. A lost reply stays on hold and an owner can close it by hand.
 - Prices are configuration with no defaults.
-- A job has a mode, `sandbox` or `live`, fixed at creation by its policy and repeated on every export row. The public pages only ever create sandbox jobs on test doubles.
+- A job has a mode, `simulated` or `live`, fixed at creation by its policy and repeated on every export row. The public pages only ever create simulated jobs on test doubles.
 - The API address is fixed in code, so a stray environment variable cannot redirect the key.
 
 ## Consequences

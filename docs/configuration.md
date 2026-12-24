@@ -11,9 +11,9 @@ The service runs in two places, and they take different settings. The Node serve
 | `DATABASE_PATH` | yes | none | Path of the SQLite file that holds the ledger, or `:memory:` for a database that lives only as long as the process. The schema in `src/ledger/schema.ts` is applied at start. `npm run dev` and `npm run preview` set `:memory:`. The admin command reads the same variable. |
 | `PORT` | no | `8787` | Listening port. |
 | `HOST` | no | `127.0.0.1` | Listening address. Loopback unless set. The container image sets `0.0.0.0`. |
-| `PUBLIC_ORIGIN` | for a hosted server | none | Public address, scheme and host only, such as `https://example.com`. Makes link-preview addresses absolute and restricts state-changing sandbox calls to that origin. |
+| `PUBLIC_ORIGIN` | for a hosted server | none | Public address, scheme and host only, such as `https://example.com`. Makes link-preview addresses absolute and restricts state-changing example calls to that origin. |
 | `SELF_SERVE` | no | off | Set to `on` to let anyone open a workspace with `POST /v1/workspaces`. Off, workspaces come from the admin command only. |
-| `SECURE_COOKIES` | for a hosted server | off | Set to `1` behind TLS so the sandbox cookie is marked `Secure`. |
+| `SECURE_COOKIES` | for a hosted server | off | Set to `1` behind TLS so the session cookie is marked `Secure`. |
 | `TRUSTED_PROXY_HOPS` | behind a proxy | `0` | Number of reverse proxies that append to `X-Forwarded-For`. Rate limits use the entry that many places from the right. `0` uses the socket address and ignores the header. |
 | `BUILD_ID` | in a container | Git commit | Build name shown on pages, statements and `/status`. The image stamps it at build time because it has no Git checkout. |
 | `EVIDENCE_PATH` | no | `artifacts/evidence/latest.json` | Where `/api/proof` reads the evidence file. |
@@ -41,7 +41,7 @@ There are no default prices on purpose. A built-in price would go stale silently
 
 ## Cloudflare
 
-The Worker has no listening port, no database path and no proxy setting. The database belongs to the Durable Object, the sandbox cookie is always marked `Secure`, and the client address comes from the `CF-Connecting-IP` header, which the platform sets. `DATABASE_PATH`, `PORT`, `HOST`, `SECURE_COOKIES`, `TRUSTED_PROXY_HOPS` and `EVIDENCE_PATH` are not read there.
+The Worker has no listening port, no database path and no proxy setting. The database belongs to the Durable Object, the session cookie is always marked `Secure`, and the client address comes from the `CF-Connecting-IP` header, which the platform sets. `DATABASE_PATH`, `PORT`, `HOST`, `SECURE_COOKIES`, `TRUSTED_PROXY_HOPS` and `EVIDENCE_PATH` are not read there.
 
 | Variable | Required | Default | Meaning |
 | -------- | -------- | ------- | ------- |
@@ -68,7 +68,7 @@ npx wrangler secret put ANTHROPIC_API_KEY
 
 The command asks for the value, so the key never appears in a file or in shell history. The other variables of the group are not secret. They would be passed as `--var NAME:value` on the deploy command, next to `BUILD_ID` and `PUBLIC_ORIGIN`.
 
-A partial group makes the Durable Object refuse every request, the sandbox included. That is the intended failure: a half-configured deployment must not serve anything. Follow "Before the first paid call" in [live-provider.md](live-provider.md) before setting any of it.
+A partial group makes the Durable Object refuse every request, the example pages included. That is the intended failure: a half-configured deployment must not serve anything. Follow "Before the first paid call" in [live-provider.md](live-provider.md) before setting any of it.
 
 ## What is not configurable
 

@@ -5,8 +5,8 @@ export interface Actor {
   actorId: string;
 }
 
-/** sandbox jobs run on in-process test doubles. live jobs may reach a real provider and cost real money. */
-export type JobMode = 'sandbox' | 'live';
+/** simulated jobs run on in-process test doubles. live jobs may reach a real provider and cost real money. */
+export type JobMode = 'simulated' | 'live';
 
 export type JobStatus = 'open' | 'frozen' | 'canceled';
 

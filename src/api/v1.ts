@@ -2,7 +2,7 @@ import { buildExport, exportToCsv, publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
 import { ANY, createJob, decideAmendment, getJob, getOperation, getStatement, requestAmendment, resolveUnknown, tableBalance } from '../ledger/ledger.ts';
-import { CALLER_REPORTED, POLICIES } from '../policies.ts';
+import { CALLER_REPORTED, findPolicy } from '../policies.ts';
 import { reconcile, runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
 import { authenticate, type Caller, sha256 } from './auth.ts';
@@ -55,7 +55,7 @@ async function postJob(app: AppState, ctx: Context): Promise<Reply> {
     deadline: 'string?',
     providers: 'string?',
   });
-  const policy = Object.hasOwn(POLICIES, body.policyId) ? POLICIES[body.policyId]! : null;
+  const policy = findPolicy(body.policyId);
   if (!policy) throw new HttpError(422, 'policy_unknown', 'Unknown policy.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > policy.maxLimitMicros) throw new HttpError(422, 'limit_above_policy_maximum', 'The limit is above what this policy allows.');
@@ -191,7 +191,7 @@ async function postAmendment(app: AppState, ctx: Context): Promise<Reply> {
   if (seconds < 60 || seconds > 86_400) throw new HttpError(400, 'field_invalid', 'expiresInSeconds must be between 60 and 86400.');
   const limitMicros = parseMicros(body.limitMicros);
   const job = await getJob(app.db, who, ctx.params.jobId!);
-  const policy = job.policyId && Object.hasOwn(POLICIES, job.policyId) ? POLICIES[job.policyId]! : null;
+  const policy = findPolicy(job.policyId);
   // A job with no known policy has no ceiling to check against, so it cannot be raised over HTTP at all.
   if (!policy || limitMicros > policy.maxLimitMicros)
     throw new HttpError(422, 'limit_above_policy_maximum', "The requested limit is above what this job's policy allows.");

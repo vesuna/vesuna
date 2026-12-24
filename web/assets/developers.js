@@ -3,10 +3,10 @@
     return { scenarioId: 'market-brief', limitMicros };
   }
   async function runReport(limitMicros) {
-    const session = await fetch('/api/sandbox/session');
+    const session = await fetch('/api/example/session');
     if (!session.ok) throw new Error('Session unavailable');
     const { csrfToken } = await session.json();
-    const response = await fetch('/api/sandbox/jobs', {
+    const response = await fetch('/api/example/jobs', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -74,7 +74,7 @@
         (last.dispatches === 1 ? ' time.' : ' times.');
       data.textContent = JSON.stringify(job, null, 2);
       if (statementLink) {
-        statementLink.href = '/api/sandbox/jobs/' + encodeURIComponent(job.jobId) + '/statement';
+        statementLink.href = '/api/example/jobs/' + encodeURIComponent(job.jobId) + '/statement';
         statementLink.hidden = false;
       }
       const labels = { 'Model step': 'AI summary', 'Additional request': 'Follow-up analysis' };

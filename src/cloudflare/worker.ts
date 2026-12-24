@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { registerLiveProvider, sandboxRegistry } from '../adapters/registry.ts';
+import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
 import { createApp } from '../api/app.ts';
-import { purgeExpiredSandbox } from '../api/sandbox.ts';
+import { purgeExpiredExamples } from '../api/example.ts';
 import type { Files } from '../api/static.ts';
 import { readLiveConfig } from '../config.ts';
 import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
@@ -48,7 +48,7 @@ function strings(env: Env): Record<string, string | undefined> {
  */
 export class Ledger extends DurableObject<Env> {
   private readonly db: Db;
-  private readonly registry = sandboxRegistry();
+  private readonly registry = exampleRegistry();
   private readonly handler: ReturnType<typeof createApp>;
   private lastHousekeeping = 0;
 
@@ -85,7 +85,7 @@ export class Ledger extends DurableObject<Env> {
 
   private async housekeeping(): Promise<void> {
     this.lastHousekeeping = Date.now();
-    await Promise.all([reconcileOnce(this.db, this.registry), purgeExpiredSandbox({ db: this.db })]).catch((error) =>
+    await Promise.all([reconcileOnce(this.db, this.registry), purgeExpiredExamples({ db: this.db })]).catch((error) =>
       console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
     );
   }

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 // Runs the Cloudflare build in the local Workers runtime. Nothing is deployed and no account is needed.
 //   1. The engine checks, inside a Durable Object, on the storage driver the deployment uses.
-//   2. The service itself, checked signed out over HTTP with the four sandbox budgets.
+//   2. The service itself, checked signed out over HTTP with the four example budgets.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const wrangler = join(root, 'node_modules/.bin/wrangler');
 const state = mkdtempSync(join(tmpdir(), 'vesuna-workers-'));
@@ -52,9 +52,9 @@ try {
   // address, so this run is told to keep its own and to accept writes from it.
   const local = '127.0.0.1:8794';
   running.push(await serve(['--var', `BUILD_ID:${build}`, '--var', `PUBLIC_ORIGIN:http://${local}`, '--local-upstream', local], 8794));
-  console.log(`\nSandbox served by the Worker, build ${build}:`);
+  console.log(`\nExample job served by the Worker, build ${build}:`);
   try {
-    execFileSync(process.execPath, ['scripts/sandbox-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
+    execFileSync(process.execPath, ['scripts/example-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
     execFileSync(process.execPath, ['scripts/workspace-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });
   } catch {
     failed = true;

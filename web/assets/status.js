@@ -4,12 +4,12 @@
   const body = document.getElementById('status-body');
 
   const CAPABILITY = {
-    ownerReviewSandbox: 'Owner review',
+    ownerReviewPage: 'Owner review',
     routeChoice: 'Route choice',
     ledger: 'Ledger',
     cliReplay: 'Command-line replay',
     httpApi: 'HTTP API',
-    webSandbox: 'Budget run page',
+    budgetRunPage: 'Budget run page',
     statementExport: 'Statement export',
     liveProviders: 'Live providers',
     hostedDeployment: 'Hosted deployment',

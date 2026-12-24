@@ -7,7 +7,7 @@ import { connect } from './ledger/node-db.ts';
 
 const USAGE = `Usage: npm run replay -- --cap <usd> [--json]
 
-Replays the "${MARKET_BRIEF.name}" sandbox scenario against a fresh job with the given limit.
+Replays the "${MARKET_BRIEF.name}" example scenario against a fresh job with the given limit.
 Prices are simulated and no request leaves this machine.
 
   --cap <usd>   Job limit in US dollars, up to six decimals. Example: 0.50
@@ -40,7 +40,7 @@ const OUTCOME_TEXT: Record<string, string> = {
 function render(replay: Replay, capMicros: bigint, build: string, schema: number): string {
   const s = replay.statement;
   const out: string[] = [
-    'SANDBOX · Simulated prices · No external charges',
+    'EXAMPLE · Simulated prices · No external charges',
     `Scenario   ${MARKET_BRIEF.name}`,
     `Job        ${replay.jobId}`,
     `Started    ${replay.startedAt} (UTC)`,

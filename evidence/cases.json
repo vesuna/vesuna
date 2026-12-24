@@ -165,26 +165,26 @@
     "area": "ui",
     "setup": "Fresh anonymous session at each required width",
     "action": "Run 0.50 and 0.53 USD then export both and test 0.44 and 0.60 USD",
-    "requiredEvidence": "Four fresh run IDs and decision states blocked completed blocked completed with 0.07 0.00 0.01 0.07 USD available respectively and sandbox labels persist"
+    "requiredEvidence": "Four fresh run IDs and decision states blocked completed blocked completed with 0.07 0.00 0.01 0.07 USD available respectively and simulated labels persist"
   },
   {
     "id": "C25",
     "area": "approval",
-    "setup": "One sandbox job at 0.50 USD after 0.18 and 0.25 USD settled",
+    "setup": "One simulated job at 0.50 USD after 0.18 and 0.25 USD settled",
     "action": "Request a 0.10 USD follow-up on the same job",
     "requiredEvidence": "Denied and visible with zero dispatches, 0.07 USD available and 0.03 USD short, and the workspace API reproduces dispatch counts 1 1 0 1 after owner approval"
   },
   {
     "id": "C26",
     "area": "approval",
-    "setup": "Blocked sandbox job with a pending request to raise the limit to 0.53 USD",
+    "setup": "Blocked simulated job with a pending request to raise the limit to 0.53 USD",
     "action": "Owner approves, then continue with a fresh key, then repeat both",
     "requiredEvidence": "Request and approval dispatch nothing, the limit rises once, one new operation is sent once, 0.53 USD confirmed and zero held, repeats change nothing"
   },
   {
     "id": "C27",
     "area": "approval",
-    "setup": "Blocked sandbox job with a pending limit request",
+    "setup": "Blocked simulated job with a pending limit request",
     "action": "Owner keeps the 0.50 USD limit, then try to approve the same request",
     "requiredEvidence": "Limit and policy version unchanged, no further dispatch, the refused request cannot be applied later"
   },
@@ -205,7 +205,7 @@
   {
     "id": "C30",
     "area": "privacy",
-    "setup": "Owner-review sandbox job and a second session, no cookie, a role field in the body and a workspace token from another workspace",
+    "setup": "Owner-review simulated job and a second session, no cookie, a role field in the body and a workspace token from another workspace",
     "action": "Read or act on the job",
     "requiredEvidence": "404 for other sessions and tokens, 401 without a session, 403 for wrong CSRF or origin, role fields rejected, no token issued, the ledger refuses an operator decision"
   },
@@ -226,7 +226,7 @@
   {
     "id": "C33",
     "area": "recovery",
-    "setup": "Blocked sandbox job",
+    "setup": "Blocked simulated job",
     "action": "Operator stops the job, then try to continue",
     "requiredEvidence": "Job canceled, nothing more dispatched, statement gives the reason"
   },

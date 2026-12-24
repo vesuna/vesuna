@@ -1,6 +1,6 @@
 # Deployment
 
-**Deployed once, on 2026-12-22, as a signed-out sandbox at `https://vesuna.app`.** The steps on this page were followed for that deploy. It is the only one so far, so treat the page as lightly tested. If the hostname already has a DNS record, the custom domain is refused until that record is deleted.
+**Deployed once, on 2026-12-22, serving the signed-out example pages, at `https://vesuna.app`.** The steps on this page were followed for that deploy. It is the only one so far, so treat the page as lightly tested. If the hostname already has a DNS record, the custom domain is refused until that record is deleted.
 
 ## Shape
 
@@ -16,14 +16,14 @@ internet ──> Cloudflare ──> Worker ──> Durable Object "main" (reques
 - The object owns a SQLite database and runs the same request handler as the Node server, through the adapter in `src/cloudflare/bridge.ts`. The schema in `src/ledger/schema.ts` is applied when the object starts, before it takes a request.
 - Pages and assets are uploaded with the Worker. `wrangler.jsonc` sends every request to the Worker first, so the application serves them itself and adds its security headers.
 - The object handles one event at a time, and only it can reach its database. That is what keeps two requests from spending the same balance. See [decision 0006](decisions/0006-sqlite-and-durable-object.md).
-- The reconciler and the sandbox cleanup run when a request arrives, at most once every 30 seconds. An alarm wakes the object every 15 minutes while any sandbox session is left, so expired sessions are removed even when nobody visits.
-- The sandbox cookie is always marked `Secure`. The client address used for rate limits comes from the `CF-Connecting-IP` header, which the platform sets.
+- The reconciler and the example-session cleanup run when a request arrives, at most once every 30 seconds. An alarm wakes the object every 15 minutes while any example session is left, so expired sessions are removed even when nobody visits.
+- The session cookie is always marked `Secure`. The client address used for rate limits comes from the `CF-Connecting-IP` header, which the platform sets.
 
 Limits of this shape:
 
 - One object holds the whole service. That means one region and one queue of requests, and it is the capacity limit. Splitting by workspace is future work.
 - Rate-limit counters live in the object's memory. They reset when the platform evicts or restarts the object.
-- The admin command works on a database file. It cannot reach the Durable Object's database, so a Cloudflare deployment has no way yet to create a workspace or issue a token. Until that is built, the hosted service is the signed-out sandbox only.
+- The admin command works on a database file. It cannot reach the Durable Object's database, so on a Cloudflare deployment workspaces are opened over HTTP instead: set `SELF_SERVE=on` and call `POST /v1/workspaces`. With it off, the hosted service is the signed-out example pages only.
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ npm run evidence
 npm run cf:check
 ```
 
-It runs the six engine checks inside a Durable Object, then starts the real Worker and checks the sandbox over HTTP.
+It runs the six engine checks inside a Durable Object, then starts the real Worker and checks the example job over HTTP.
 
 4. Collect the files to upload:
 
@@ -70,13 +70,13 @@ It copies `web/` and, when one exists, `artifacts/evidence/latest.json` into `di
 npx wrangler deploy --var BUILD_ID:<printed id> --var PUBLIC_ORIGIN:https://<domain>
 ```
 
-6. Check the hosted sandbox, signed out:
+6. Check the hosted example pages, signed out:
 
 ```bash
-node scripts/sandbox-check.ts https://<domain>
+node scripts/example-check.ts https://<domain>
 ```
 
-It reads `/status`, opens a session, and runs the four sandbox budgets. The expected answers are: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, and $0.60 completed with $0.07 left. It then sends one idempotency key twice at once and expects one job, and checks that a visitor without the session is refused the statement. Every run creates sandbox jobs in the ledger it is pointed at.
+It reads `/status`, opens a session, and runs the four example budgets. The expected answers are: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, and $0.60 completed with $0.07 left. It then sends one idempotency key twice at once and expects one job, and checks that a visitor without the session is refused the statement. Every run creates simulated jobs in the ledger it is pointed at.
 
 Then open `https://<domain>/status` in a browser and confirm the build id is the one you deployed.
 
@@ -84,10 +84,10 @@ Then open `https://<domain>/status` in a browser and confirm the build id is the
 
 Local results only, on a developer machine:
 
-- `npm run check`: 150 of 150 tests passed, 0 skipped, on Node's built-in SQLite.
-- `npm run cf:check`: 6 of 6 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every sandbox check passed over HTTP against the locally served Worker.
+- `npm run check`: 177 of 177 tests passed, 0 skipped, on Node's built-in SQLite.
+- `npm run cf:check`: 6 of 6 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every example check passed over HTTP against the locally served Worker.
 
-Observed once on 2026-12-22: steps 5 and 6. The deploy attached `vesuna.app`, `/status` reported sandbox mode with build `e171b78926a8`, and `scripts/sandbox-check.ts` passed against the hosted address. That is one hosted test. It says nothing about load, eviction or rollback.
+Observed once on 2026-12-22: steps 5 and 6. The deploy attached `vesuna.app`, `/status` reported the simulated-prices mode with build `e171b78926a8`, and `scripts/example-check.ts` passed against the hosted address. That is one hosted test. It says nothing about load, eviction or rollback.
 
 ## Proof page on a hosted server
 

@@ -33,12 +33,12 @@ A Cloudflare Durable Object owns a private SQLite database and handles one event
 - Both engines report a duplicate key only as message text, so `src/ledger/db.ts` gives it a type (`UniqueViolation`).
 - The npm packages `pg`, `@types/pg` and `embedded-postgres` were removed. `wrangler` was added as a pinned development dependency. The `npm run db` command and `scripts/with-db.ts` were removed, because no database server has to be started.
 - The container image is now one container with the SQLite file on a volume. `compose.staging.yml` is no longer part of the deployment.
-- On Cloudflare the sandbox cookie is always marked `Secure`, and the client address comes from the `CF-Connecting-IP` header, which the platform sets.
+- On Cloudflare the session cookie is always marked `Secure`, and the client address comes from the `CF-Connecting-IP` header, which the platform sets.
 
 ## How it is checked
 
 - `tests/engine/conformance.ts` holds six engine checks: a failed transaction leaves nothing behind, two workers racing for the last of a budget get one hold and one dispatch in every trial, journal rows can be neither changed nor deleted, deleting a session removes its runs, a duplicate key is reported as a duplicate, and the largest amount, a date and a list come back exactly.
 - `tests/engine.test.ts` runs them on Node's SQLite as part of `npm run check`. `tests/concurrency.test.ts` runs the race for acceptance case C07.
-- `tests/cloudflare/conformance-worker.ts` runs the same six inside a Durable Object. `npm run cf:check` starts the local Workers runtime, runs them there, then starts the real Worker and checks the sandbox over HTTP with `scripts/sandbox-check.ts`.
+- `tests/cloudflare/conformance-worker.ts` runs the same six inside a Durable Object. `npm run cf:check` starts the local Workers runtime, runs them there, then starts the real Worker and checks the example job over HTTP with `scripts/example-check.ts`.
 
-Results so far are local only. `npm run check` passed with 150 of 150 tests and 0 skipped. `npm run cf:check` passed: 6 of 6 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every sandbox check over HTTP. Nothing has been deployed, and nothing has run on Cloudflare's network.
+These results are local. `npm run check` passed with 177 of 177 tests and 0 skipped. `npm run cf:check` passed: 6 of 6 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every example check over HTTP. Since this was written the Worker was deployed to vesuna.app, where the two check scripts pass over HTTP; no load, eviction or rollback test has run there.

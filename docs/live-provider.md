@@ -56,4 +56,4 @@ The questions come from [live-adapter-requirements.md](live-adapter-requirements
 npm test
 ```
 
-`tests/live-adapter.test.ts` starts a stand-in for the provider on loopback and runs the real SDK against it: quote, dispatch, settlement, a blocked request, a lost reply, rejections, an overrun, the provider cap, and the proof that the public sandbox pages never reach the live provider.
+`tests/live-adapter.test.ts` starts a stand-in for the provider on loopback and runs the real SDK against it: quote, dispatch, settlement, a blocked request, a lost reply, rejections, an overrun, the provider cap, and the proof that the public example pages never reach the live provider.

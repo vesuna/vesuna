@@ -16,7 +16,7 @@ after(async () => {
 const get = async (path: string): Promise<Answer['json']> => (await fetch(`${app.url}${path}`)).json();
 
 test('the ledger totals are counted from the stored rows and name no job or session', async () => {
-  const empty = await get('/api/sandbox/ledger');
+  const empty = await get('/api/example/ledger');
   assert.deepEqual([empty.jobs, empty.operations, empty.events.count, empty.events.lastAt], [[], [], 0, null]);
 
   const visitor = new Visitor(app);
@@ -24,10 +24,10 @@ test('the ledger totals are counted from the stored rows and name no job or sess
   const run = await visitor.run('500000');
   assert.equal(run.json.decision.status, 'blocked');
 
-  const response = await fetch(`${app.url}/api/sandbox/ledger`);
+  const response = await fetch(`${app.url}/api/example/ledger`);
   const text = await response.text();
   const totals = JSON.parse(text);
-  assert.deepEqual(totals.jobs, [{ mode: 'sandbox', count: 1, limitMicros: '500000' }]);
+  assert.deepEqual(totals.jobs, [{ mode: 'simulated', count: 1, limitMicros: '500000' }]);
   const byState = Object.fromEntries(totals.operations.map((row: { state: string }) => [row.state, row]));
   assert.deepEqual([byState.settled.count, byState.settled.confirmedMicros, byState.settled.dispatches], [2, run.json.totals.confirmedMicros, 2]);
   assert.deepEqual([byState.denied.count, byState.denied.confirmedMicros, byState.denied.dispatches], [1, '0', 0]);
@@ -47,7 +47,7 @@ test('the invariant counts move when a row breaks the rule', async () => {
     const run = await visitor.run('500000');
     await rows.query('UPDATE jobs SET limit_micros = 1 WHERE id = $1', [run.json.jobId]);
     await rows.query("UPDATE operations SET dispatch_attempts = 1 WHERE job_id = $1 AND state = 'denied'", [run.json.jobId]);
-    const totals = (await (await fetch(`${broken.url}/api/sandbox/ledger`)).json()) as Answer['json'];
+    const totals = (await (await fetch(`${broken.url}/api/example/ledger`)).json()) as Answer['json'];
     assert.deepEqual(totals.checks, { deniedOperationsThatWereDispatched: 1, jobsCommittedAboveTheirLimit: 1 });
   } finally {
     await broken.close();
@@ -59,7 +59,7 @@ test('a run can be read back by the session that made it and by no one else', as
   const owner = new Visitor(app);
   await owner.open();
   const run = await owner.run('530000');
-  const path = `/api/sandbox/jobs/${run.json.jobId}`;
+  const path = `/api/example/jobs/${run.json.jobId}`;
 
   const mine = await owner.get(path);
   assert.deepEqual([mine.status, mine.json.jobId, mine.json.decision.status, mine.json.kind], [200, run.json.jobId, 'completed', 'replay']);
@@ -69,7 +69,7 @@ test('a run can be read back by the session that made it and by no one else', as
   await stranger.open();
   const theirs = await stranger.get(path);
   assert.deepEqual([theirs.status, theirs.json.error.code], [404, 'job_not_found']);
-  const unknown = await owner.get('/api/sandbox/jobs/00000000-0000-4000-8000-000000000000');
+  const unknown = await owner.get('/api/example/jobs/00000000-0000-4000-8000-000000000000');
   assert.deepEqual([unknown.status, unknown.json.error.code], [404, 'job_not_found']);
   const signedOut = await fetch(`${app.url}${path}`);
   assert.equal(signedOut.status, 401);
@@ -101,18 +101,18 @@ test('the index lists every API route the server answers, with who may call it',
   const listed = new Map<string, { access: string; about?: string }>(
     index.routes.map((r: { method: string; path: string; access: string; about?: string }) => [`${r.method} ${r.path}`, r]),
   );
-  for (const key of ['GET /api', 'GET /status', 'GET /api/proof', 'GET /api/live-run', 'GET /api/sandbox/ledger', 'POST /api/sandbox/jobs', 'POST /v1/jobs']) {
+  for (const key of ['GET /api', 'GET /status', 'GET /api/proof', 'GET /api/live-run', 'GET /api/example/ledger', 'POST /api/example/jobs', 'POST /v1/jobs']) {
     assert.ok(listed.has(key), key);
   }
-  assert.equal(listed.get('GET /api/sandbox/ledger')!.access, 'Open.');
-  assert.equal(listed.get('GET /api/sandbox/jobs/:jobId')!.access, 'The session cookie.');
+  assert.equal(listed.get('GET /api/example/ledger')!.access, 'Open.');
+  assert.equal(listed.get('GET /api/example/jobs/:jobId')!.access, 'The session cookie.');
   assert.match(listed.get('POST /v1/jobs')!.access, /workspace token/);
   assert.ok(![...listed.keys()].some((key) => key.includes('/assets/') || key === 'GET /'));
 
   // Every open GET in the list answers 200 without a cookie.
   for (const [key, entry] of listed) {
     const [method, path] = key.split(' ') as [string, string];
-    if (method !== 'GET' || entry.access !== 'Open.' || path === '/api/sandbox/session') continue;
+    if (method !== 'GET' || entry.access !== 'Open.' || path === '/api/example/session') continue;
     assert.equal((await fetch(`${app.url}${path}`)).status, 200, key);
   }
 });

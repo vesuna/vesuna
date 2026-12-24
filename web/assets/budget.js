@@ -85,7 +85,7 @@
       : `web-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
   async function openSession() {
-    const answer = await getJson('/api/sandbox/session');
+    const answer = await getJson('/api/example/session');
     if (!answer.ok) throw Object.assign(new Error('session'), { answer });
     state.csrf = answer.body.csrfToken;
     // 201 means the server had no live session for this browser, so earlier runs are out of reach.
@@ -176,7 +176,7 @@
     put(result);
     runButton.disabled = true;
     try {
-      const [scenario] = await Promise.all([getJson('/api/sandbox/scenario'), openSession()]);
+      const [scenario] = await Promise.all([getJson('/api/example/scenario'), openSession()]);
       if (!scenario.ok) throw new Error('scenario');
       state.scenario = scenario.body;
       setBuild(scenario.body.build);
@@ -603,7 +603,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), GIVE_UP_AFTER_MS);
     try {
-      const response = await fetch('/api/sandbox/jobs', {
+      const response = await fetch('/api/example/jobs', {
         method: 'POST',
         credentials: 'same-origin',
         signal: controller.signal,
@@ -675,7 +675,7 @@
     }
 
     const code = answer.body?.error?.code;
-    if (answer.status === 429 && code === 'sandbox_quota_reached') {
+    if (answer.status === 429 && code === 'example_quota_reached') {
       state.pending = null;
       failed(['This session has used all of its example runs.', 'Earlier results stay on this page until the session ends.'], false);
     } else if (answer.status === 429) {

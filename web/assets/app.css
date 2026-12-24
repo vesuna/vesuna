@@ -524,7 +524,7 @@ h1 em {
   color: var(--boundary);
   border-style: dashed;
 }
-.sandbox-note {
+.price-note {
   font-size: 0.8rem;
   color: #cbc1b8;
   margin-top: 1rem;
@@ -1975,7 +1975,7 @@ h4 {
       103% 70%;
     background-position: center bottom;
   }
-  .sandbox-note {
+  .price-note {
     font-size: 0.76rem;
     text-wrap: balance;
     margin: 0.8rem auto 0;
@@ -2215,7 +2215,7 @@ h4 {
   }
 }
 
-/* Print: only the paper statement, on white, with its sandbox label. */
+/* Print: only the paper statement, on white, with its simulated-prices label. */
 @media print {
   html,
   body {

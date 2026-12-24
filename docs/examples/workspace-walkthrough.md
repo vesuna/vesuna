@@ -1,6 +1,6 @@
 # Workspace API walkthrough
 
-A sandbox job from an empty database to a statement, with the commands an operator would type. It uses test doubles with simulated prices. Nothing here reaches a real provider.
+A simulated job from an empty database to a statement, with the commands an operator would type. It uses test doubles with simulated prices. Nothing here reaches a real provider.
 
 The walkthrough runs on the Node server with the ledger in one SQLite file. The admin command and the server must use the same file, so set `DATABASE_PATH` to the same path in every terminal you use. The file is created on first use:
 
@@ -37,21 +37,21 @@ It prints the address it listens on, `http://127.0.0.1:8787` unless `PORT` is se
 Create a job with a $0.50 limit. Amounts are integer microdollars as strings:
 
 ```bash
-curl -s -X POST localhost:8787/v1/jobs -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -d '{"policyId":"sandbox-market-brief","clientRef":"report-17","limitMicros":"500000"}'
+curl -s -X POST localhost:8787/v1/jobs -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -d '{"policyId":"market-brief","clientRef":"report-17","limitMicros":"500000"}'
 ```
 
 Run the three requests of the market brief, each with its own idempotency key of 8 to 128 characters. Replace `JOB` with the `jobId` from the reply:
 
 ```bash
-curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-1' -d '{"provider":"sandbox-model","tool":"summarize","label":"Model step"}'
+curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-1' -d '{"provider":"example-model","tool":"summarize","label":"Model step"}'
 ```
 
 ```bash
-curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-2' -d '{"provider":"sandbox-data","tool":"dataset-lookup","label":"Market data"}'
+curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-2' -d '{"provider":"example-data","tool":"dataset-lookup","label":"Market data"}'
 ```
 
 ```bash
-curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-3' -d '{"provider":"sandbox-model","tool":"follow-up","label":"Additional request"}'
+curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-3' -d '{"provider":"example-model","tool":"follow-up","label":"Additional request"}'
 ```
 
 The third reply has `"decision":"blocked"` and `"reason":"over_limit"`: it could cost up to $0.10 and $0.07 is left. The operator asks for $0.53 and the owner approves. Replace `AMENDMENT` with the `amendmentId` from the first reply:
@@ -67,7 +67,7 @@ curl -s -X POST localhost:8787/v1/jobs/JOB/approvals -H "authorization: Bearer $
 Send the request again under a new key, then read the statement:
 
 ```bash
-curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-3-approved' -d '{"provider":"sandbox-model","tool":"follow-up","label":"Additional request"}'
+curl -s -X POST localhost:8787/v1/jobs/JOB/operations -H "authorization: Bearer $OPERATOR" -H 'content-type: application/json' -H 'idempotency-key: report-17-step-3-approved' -d '{"provider":"example-model","tool":"follow-up","label":"Additional request"}'
 ```
 
 ```bash

@@ -13,7 +13,7 @@ export interface PlannedStep {
   provider: string;
   tool: string;
   maxMicros: bigint;
-  /** What the test double bills. A sandbox illustration, not a real tariff. */
+  /** What the test double bills. An invented figure, not a real tariff. */
   simulatedChargeMicros: bigint;
 }
 
@@ -21,14 +21,14 @@ export const MARKET_BRIEF = {
   id: 'market-brief',
   name: 'Prepare a market brief',
   steps: [
-    { key: 'model-summary', label: 'Model step', provider: 'sandbox-model', tool: 'summarize', maxMicros: 200_000n, simulatedChargeMicros: 180_000n },
-    { key: 'market-data', label: 'Market data', provider: 'sandbox-data', tool: 'dataset-lookup', maxMicros: 250_000n, simulatedChargeMicros: 250_000n },
-    { key: 'follow-up', label: 'Additional request', provider: 'sandbox-model', tool: 'follow-up', maxMicros: 100_000n, simulatedChargeMicros: 100_000n },
+    { key: 'model-summary', label: 'Model step', provider: 'example-model', tool: 'summarize', maxMicros: 200_000n, simulatedChargeMicros: 180_000n },
+    { key: 'market-data', label: 'Market data', provider: 'example-data', tool: 'dataset-lookup', maxMicros: 250_000n, simulatedChargeMicros: 250_000n },
+    { key: 'follow-up', label: 'Additional request', provider: 'example-model', tool: 'follow-up', maxMicros: 100_000n, simulatedChargeMicros: 100_000n },
   ] satisfies PlannedStep[],
 };
 
 /**
- * Smallest limit at which every step completes. It can be computed only because the sandbox charges are fixed.
+ * Smallest limit at which every step completes. It can be computed only because the simulated charges are fixed.
  * Each step must fit its full maximum on top of what earlier steps were actually billed.
  */
 export function minimumLimitToComplete(): bigint {
@@ -42,7 +42,7 @@ export function minimumLimitToComplete(): bigint {
 }
 
 /** One set of doubles per call, so separate runs and separate servers never share a call log. */
-export function sandboxDoubles(): Map<string, ProviderDouble> {
+export function exampleDoubles(): Map<string, ProviderDouble> {
   const doubles = new Map<string, ProviderDouble>();
   for (const step of MARKET_BRIEF.steps) {
     const mine = MARKET_BRIEF.steps.filter((s) => s.provider === step.provider);
@@ -69,7 +69,7 @@ export interface ReplayStep {
 }
 
 export interface Replay {
-  mode: 'sandbox';
+  mode: 'simulated';
   scenario: string;
   workspaceId: string;
   jobId: string;
@@ -84,28 +84,28 @@ export interface Replay {
  * first request the ledger does not complete, which leaves a partial result instead of skipping ahead.
  */
 export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new Date()): Promise<Replay> {
-  const workspaceId = `sandbox-${randomUUID()}`;
-  const actor: Actor = { workspaceId, actorId: 'sandbox-operator' };
+  const workspaceId = `example-${randomUUID()}`;
+  const actor: Actor = { workspaceId, actorId: 'example-operator' };
   await createWorkspace(
     db,
     {
       id: workspaceId,
-      name: 'Sandbox replay',
+      name: 'Example replay',
       members: [
-        { actorId: 'sandbox-owner', role: 'owner' },
-        { actorId: 'sandbox-operator', role: 'operator' },
+        { actorId: 'example-owner', role: 'owner' },
+        { actorId: 'example-operator', role: 'operator' },
       ],
     },
     now,
   );
 
-  const doubles = sandboxDoubles();
+  const doubles = exampleDoubles();
 
   const job = await createJob(
     db,
     actor,
     {
-      clientRef: 'sandbox-client',
+      clientRef: 'example-client',
       currency: CURRENCY,
       limitMicros,
       approvedProviders: [...doubles.keys()],
@@ -169,7 +169,7 @@ export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new D
   }
 
   return {
-    mode: 'sandbox',
+    mode: 'simulated',
     scenario: MARKET_BRIEF.id,
     workspaceId,
     jobId: job.id,

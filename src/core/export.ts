@@ -48,7 +48,7 @@ export const OMISSIONS = [
   'Free-text operator notes',
 ];
 
-export const SANDBOX_NOTICE = 'Simulated prices. No external charges.';
+export const SIMULATED_NOTICE = 'Simulated prices. No external charges.';
 /** A live charge is this service's own arithmetic on reported usage. Only the provider's invoice is the bill. */
 export const LIVE_NOTICE = 'Live provider. Charges are computed from reported usage and a configured price table, not from the provider invoice.';
 
@@ -112,7 +112,7 @@ export function buildExport(
     meta.callerReported && state === 'settled' ? 'reported_by_caller' : (RECONCILIATION[state] ?? 'pending');
   return {
     mode: statement.mode,
-    notice: meta.callerReported ? CALLER_NOTICE : statement.mode === 'sandbox' ? SANDBOX_NOTICE : statement.mode === 'live' ? LIVE_NOTICE : null,
+    notice: meta.callerReported ? CALLER_NOTICE : statement.mode === 'simulated' ? SIMULATED_NOTICE : statement.mode === 'live' ? LIVE_NOTICE : null,
     jobId: statement.jobId,
     generatedAt: meta.generatedAt.toISOString(),
     build: meta.build,
@@ -193,7 +193,7 @@ const CSV_HEADER = [
   'previous_limit_micros',
 ];
 
-/** Every row repeats the mode, so a cropped or filtered sheet still says it is a sandbox statement. */
+/** Every row repeats the mode, so a cropped or filtered sheet still says whether the statement is simulated or live. */
 export function exportToCsv(data: StatementExport): string {
   const tail = (limit: bigint | null, available: bigint | null, requestId: string | null = null, previous: bigint | null = null): Cell[] => [
     limit,

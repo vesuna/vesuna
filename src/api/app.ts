@@ -7,10 +7,10 @@ import { LedgerError } from '../core/errors.ts';
 import { toJson } from '../core/export.ts';
 import type { Db } from '../ledger/db.ts';
 import { type CaseDefinition, evaluateProof } from '../proof.ts';
+import { exampleRoutes } from './example.ts';
 import { type Context, clientAddress, HttpError, RateLimiter, type Reply, type Route, route } from './http.ts';
 import { LIVE_RUN_SUMMARY, publicRoutes } from './public.ts';
 import { reviewRoutes } from './review.ts';
-import { sandboxRoutes } from './sandbox.ts';
 import { type Files, staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
 import { workspaceRoutes } from './workspaces.ts';
@@ -18,9 +18,9 @@ import { workspaceRoutes } from './workspaces.ts';
 export interface Limits {
   sessionTtlMs: number;
   sessionsPerMinute: number;
-  sandboxRequestsPerMinute: number;
-  sandboxRunsPerSession: number;
-  sandboxMaxLimitMicros: bigint;
+  exampleRequestsPerMinute: number;
+  exampleRunsPerSession: number;
+  exampleMaxLimitMicros: bigint;
   v1RequestsPerMinute: number;
   /** New workspaces one address may create in an hour. */
   workspacesPerHourPerAddress: number;
@@ -31,9 +31,9 @@ export interface Limits {
 const DEFAULT_LIMITS: Limits = {
   sessionTtlMs: 2 * 60 * 60_000,
   sessionsPerMinute: 20,
-  sandboxRequestsPerMinute: 60,
-  sandboxRunsPerSession: 50,
-  sandboxMaxLimitMicros: 10_000_000n,
+  exampleRequestsPerMinute: 60,
+  exampleRunsPerSession: 50,
+  exampleMaxLimitMicros: 10_000_000n,
   v1RequestsPerMinute: 240,
   workspacesPerHourPerAddress: 5,
   workspacesPerDay: 500,
@@ -117,6 +117,9 @@ const SECURITY_HEADERS: Record<string, string> = {
   'cross-origin-resource-policy': 'same-origin',
 };
 
+/** Where the example routes lived before they were renamed. Answered with a redirect and listed nowhere. */
+const FORMER_EXAMPLE_PATH = /^\/api\/sandbox(\/.*)$/;
+
 const LEDGER_STATUS = { validation: 400, conflict: 409, not_found: 404, forbidden: 403 } as const;
 
 function failure(error: unknown): { reply: Reply; unexpected: boolean } {
@@ -144,7 +147,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     return {
       status: database === 'ok' ? 200 : 503,
       json: {
-        mode: live ? 'sandbox-and-live' : 'sandbox',
+        mode: app.selfServe ? 'workspaces-and-examples' : live ? 'simulated-and-live' : 'simulated',
         build: app.build,
         schemaVersion: app.schemaVersion,
         checkedAt: ctx.now.toISOString(),
@@ -152,7 +155,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         capabilities: MANIFEST.capabilities,
         testedLiveIntegrations: [],
         recordedLiveRuns: [LIVE_RUN_SUMMARY],
-        providers: [...app.registry].map(([name, p]) => ({ name, kind: p.kind })),
+        providers: [...app.registry].filter(([, p]) => !p.unlisted).map(([name, p]) => ({ name, kind: p.kind })),
         workspaces: { signUp: app.selfServe ? 'open' : 'admin-command', callerReportedJobs: true },
         limitations: statusLimitations(live, app.selfServe === true),
       },
@@ -170,7 +173,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
   const pages = staticRoutes(app.files, app.publicOrigin);
   const routes: Route[] = [
     ...pages.routes,
-    ...sandboxRoutes(app),
+    ...exampleRoutes(app),
     ...reviewRoutes(app),
     ...v1Routes(app),
     ...workspaceRoutes(app),
@@ -204,6 +207,12 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         url = new URL(req.url ?? '/', 'http://local');
       } catch {
         throw new HttpError(400, 'bad_request', 'The request target is not a valid URL.');
+      }
+      const moved = FORMER_EXAMPLE_PATH.exec(url.pathname);
+      if (moved) {
+        template = '/api/example (former path)';
+        // 308 keeps the method and body, so a client written against the former path still works.
+        return { status: 308, json: { moved: `/api/example${moved[1]}` }, headers: { location: `/api/example${moved[1]}${url.search}` } };
       }
       const onPath = routes.filter((r) => r.pattern.test(url.pathname));
       if (onPath.length === 0) throw new HttpError(404, 'not_found', 'No such route.');

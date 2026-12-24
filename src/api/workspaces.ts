@@ -2,8 +2,18 @@ import { randomBytes } from 'node:crypto';
 import { publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
-import { beginDispatch, cancelJob, confirmNoCharge, createWorkspace, getJob, getOperation, requestOperation, settle } from '../ledger/ledger.ts';
-import { CALLER_REPORTED } from '../policies.ts';
+import {
+  beginDispatch,
+  cancelJob,
+  confirmNoCharge,
+  createWorkspace,
+  fromStoredMode,
+  getJob,
+  getOperation,
+  requestOperation,
+  settle,
+} from '../ledger/ledger.ts';
+import { CALLER_REPORTED, currentPolicyId } from '../policies.ts';
 import type { AppState } from './app.ts';
 import { type Caller, issueToken, sha256 } from './auth.ts';
 import { type Context, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
@@ -109,8 +119,8 @@ async function listJobs(app: AppState, ctx: Context): Promise<Reply> {
         return {
           jobId: row.id,
           clientRef: row.client_ref,
-          policyId: row.policy_id,
-          mode: row.mode,
+          policyId: currentPolicyId(row.policy_id),
+          mode: fromStoredMode(row.mode),
           status: row.status,
           statusReason: publicReason(row.status_reason, 'operator_note_withheld'),
           createdAt: row.created_at.toISOString(),

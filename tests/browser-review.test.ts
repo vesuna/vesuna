@@ -13,7 +13,7 @@ let browser: Browser | null = null;
 let unavailable = '';
 
 before(async () => {
-  app = await startApp(db, { limits: { sessionsPerMinute: 100_000, sandboxRequestsPerMinute: 100_000 } });
+  app = await startApp(db, { limits: { sessionsPerMinute: 100_000, exampleRequestsPerMinute: 100_000 } });
   try {
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'chrome', headless: true });
   } catch (error) {
@@ -136,7 +136,7 @@ for (const size of [
     // Approval alone: the limit moved, the blocked request is still blocked and nothing new was sent.
     assert.deepEqual(view.figures, ['$0.53', '$0.43', '$0.00', '$0.10']);
     assert.deepEqual(view.sent, ['Sent once', 'Sent once', 'Never sent']);
-    assert.equal((await server(page, `/api/sandbox/reviews/${job}`)).totalDispatches, 2);
+    assert.equal((await server(page, `/api/example/reviews/${job}`)).totalDispatches, 2);
     assert.deepEqual([view.overflow <= 0, view.small], [true, []]);
 
     await page.getByRole('button', { name: 'Send on the standard route' }).click();
@@ -160,8 +160,8 @@ for (const size of [
       }),
       ['Vesuna', '/assets/mark-ink.svg', true, true],
     );
-    const statement = await server(page, `/api/sandbox/jobs/${job}/statement`);
-    assert.deepEqual([statement.jobId, statement.mode], [job, 'sandbox']);
+    const statement = await server(page, `/api/example/jobs/${job}/statement`);
+    assert.deepEqual([statement.jobId, statement.mode], [job, 'simulated']);
     assert.deepEqual(
       view.figures,
       [statement.limitMicros, statement.totals.confirmedMicros, statement.totals.heldMicros, statement.totals.availableMicros].map(usd),
@@ -177,11 +177,11 @@ for (const size of [
     assert.match(paper, /One request was blocked before it was sent\. It is not a charge\./);
 
     const json = JSON.parse(await saved(page, 'Download this statement as JSON'));
-    assert.deepEqual([json.jobId, json.mode, json.limitMicros, json.operations.length], [job, 'sandbox', '530000', 4]);
+    assert.deepEqual([json.jobId, json.mode, json.limitMicros, json.operations.length], [job, 'simulated', '530000', 4]);
     const csv = (await saved(page, 'Download this statement as CSV')).trim().split('\r\n');
     assert.equal(csv.filter((row) => row.startsWith('operation,')).length, 4);
     assert.equal(csv.filter((row) => row.startsWith('limit_request,')).length, 1);
-    for (const row of csv.slice(1)) assert.deepEqual(row.split(',').slice(1, 3), ['sandbox', job]);
+    for (const row of csv.slice(1)) assert.deepEqual(row.split(',').slice(1, 3), ['simulated', job]);
 
     // A reload returns to the same job, not to a new one.
     await page.reload();
@@ -212,14 +212,14 @@ test('C34 owner review in the browser: a refusal keeps the $0.50 limit and sends
   assert.ok(view.buttons.includes('Request $0.03 more'));
   await page.locator('#paper h4').waitFor();
   assert.match(await page.locator('#paper').innerText(), /Limit request 1\s+Refused\s+\$0\.50\s+\$0\.53/);
-  const held = await server(page, `/api/sandbox/reviews/${job}`);
+  const held = await server(page, `/api/example/reviews/${job}`);
   assert.deepEqual([held.limitMicros, held.policyVersion, held.totalDispatches, held.limitHistory], ['500000', 1, 2, []]);
 
   await page.getByRole('button', { name: 'Stop the job' }).click();
   await heading(page, 'Job stopped by the operator').waitFor();
   view = await shown(page);
   assert.deepEqual([view.job, view.buttons], [job, ['Start a new job']]);
-  assert.equal((await server(page, `/api/sandbox/jobs/${job}/statement`)).status, 'canceled');
+  assert.equal((await server(page, `/api/example/jobs/${job}/statement`)).status, 'canceled');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -284,7 +284,7 @@ test('C34 owner review in the browser: a lost reply is retried as the same reque
   await page.getByRole('button', { name: 'Try again' }).click();
   await heading(page, 'Limit raised to $0.53').waitFor();
   await page.unroute('**/decisions');
-  const once = await server(page, `/api/sandbox/reviews/${job}`);
+  const once = await server(page, `/api/example/reviews/${job}`);
   assert.deepEqual([once.limitMicros, once.limitHistory.length, once.totalDispatches], ['530000', 1, 2]);
 
   // Another tab finishes the job. This page still offers to send, and is told the job moved on.
@@ -299,7 +299,7 @@ test('C34 owner review in the browser: a lost reply is retried as the same reque
   await page.getByRole('button', { name: 'Send on the standard route' }).click();
   await page.getByRole('alert').getByText('The job had already moved on, so that choice was not applied.').waitFor();
   await heading(page, 'Job finished').waitFor();
-  const final = await server(page, `/api/sandbox/reviews/${job}`);
+  const final = await server(page, `/api/example/reviews/${job}`);
   assert.deepEqual([final.operations.length, final.totalDispatches, final.totals.confirmedMicros], [4, 3, '530000']);
   await context.close();
 });

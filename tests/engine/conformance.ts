@@ -96,7 +96,7 @@ export async function conformance(db: Db, trials = 100): Promise<Check[]> {
   const noDelete = await rejects(() => db.query('DELETE FROM events WHERE job_id = $1', [journal.id]), /append-only/);
   check('journal rows can be neither changed nor deleted', noUpdate && noDelete, `update refused: ${noUpdate}, delete refused: ${noDelete}`);
 
-  // Deleting a sandbox session removes the index of its runs.
+  // Deleting an example session removes the index of its runs.
   const session = id('session');
   await db.query('INSERT INTO sandbox_sessions (session_hash, csrf_hash, created_at, expires_at) VALUES ($1, $2, $3, $4)', [session, 'csrf', NOW, LATER]);
   await db.query('INSERT INTO sandbox_runs (session_hash, idempotency_key, fingerprint, created_at) VALUES ($1, $2, $3, $4)', [session, 'key-1', 'print', NOW]);
