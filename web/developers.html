@@ -38,10 +38,13 @@
       </nav>
     </header>
     <main id="main" class="developer">
+      <div class="guide-intro"><div>
       <p class="chapter">Developer guide</p>
       <h1>One job ID. <em>One spending limit.</em></h1>
       <p class="overview">Route your agent’s paid steps through Vesuna. Before a provider gets a request, Vesuna checks whether the full quoted price fits the job’s remaining budget.</p>
+      </div>
       <nav aria-label="Guide" class="doc-jumps"><a href="#sandbox">Run the sandbox</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
+      </div>
       <section id="sandbox">
         <p class="chapter">01 · No token required</p>
         <h2>See a real API response.</h2>
@@ -59,6 +62,7 @@
           <div class="api-output">
             <p id="api-state" role="status">Expected at $0.50</p>
             <p id="api-summary">Two steps cost $0.43. The last step needs $0.10, so it stays blocked.</p>
+            <ol class="dispatch-list" id="dispatch-list" aria-label="Steps sent to the simulated providers" hidden></ol>
             <pre id="result-data" hidden></pre>
           </div>
         </div>

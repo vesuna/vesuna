@@ -1128,3 +1128,286 @@ body:has(#film[open]) {
     text-wrap: initial;
   }
 }
+
+.intro.review-intro {
+  max-width: 1120px;
+}
+.review-intro .review-equation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 27rem;
+  margin: 1.4rem auto;
+  text-align: left;
+  border-block: 1px solid #b7986c60;
+  padding-block: 0.85rem;
+}
+.review-equation div {
+  padding-left: 0.7rem;
+  border-left: 1px solid #a48d6642;
+}
+.review-equation dd,
+.review-equation dt {
+  display: block;
+}
+.review-equation dt {
+  font-size: 0.8rem;
+  color: #d5c7b6;
+}
+.review-equation dd {
+  font: 400 clamp(1.5rem, 2.8vw, 2.65rem) / 1.25 var(--serif);
+  color: var(--heading);
+}
+.review-equation div:last-child dd {
+  color: #f7b988;
+}
+.review-intro .review-controls {
+  border-color: #957755;
+  border-radius: 0.75rem;
+  background: linear-gradient(130deg, #27251ffa, #121411fa);
+}
+.form-caption {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #9d815f65;
+  padding-bottom: 0.8rem;
+  font: 500 1.25rem / 1.3 var(--serif);
+}
+.form-caption span {
+  font:
+    0.74rem / 1.4 ui-monospace,
+    monospace;
+  color: #dfb38b;
+}
+.review-intro #begin,
+.api-input .primary {
+  border-radius: 0.4rem;
+}
+@media (min-width: 1000px) {
+  .intro.review-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: center;
+    text-align: left;
+    padding-block: 3rem 1rem;
+  }
+  .review-intro h1 {
+    font-size: clamp(3.3rem, 5.4vw, 6rem);
+    margin: 0;
+  }
+  .review-intro .eyebrow {
+    justify-content: flex-start;
+  }
+  .review-intro .eyebrow::after {
+    display: none;
+  }
+  .review-intro .lede,
+  .review-intro .review-equation {
+    margin-left: 0;
+  }
+  .review-intro #start {
+    width: 100%;
+    margin: 0;
+  }
+  .review-brief {
+    text-shadow: 0 1px 12px #050604;
+  }
+  body:has(.review-intro) .landscape::after {
+    background: linear-gradient(90deg, #080706c9, transparent 80%);
+  }
+}
+.guide-intro,
+.records-head {
+  border-bottom: 1px solid #b9966d6b;
+  background:
+    radial-gradient(ellipse at 95% 0%, #6f543342, transparent 70%), linear-gradient(#b39c7510 1px, transparent 1px),
+    linear-gradient(90deg, #b39c7510 1px, transparent 1px), #141510;
+  background-size:
+    auto,
+    32px 32px,
+    32px 32px,
+    auto;
+  padding: clamp(1.2rem, 4vw, 3rem);
+  border-radius: 0.65rem 0.65rem 0 0;
+}
+.guide-intro .doc-jumps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid #a0856254;
+  margin: 1.5rem 0 0;
+}
+.guide-intro .doc-jumps a {
+  color: #ecd6ba;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.guide-intro .doc-jumps a::before {
+  content: "↓";
+  color: #c4996e;
+}
+.guide-intro .doc-jumps a:hover {
+  text-decoration: underline;
+}
+.developer .api-lab {
+  border: 1px solid #9e805f8a;
+  overflow: hidden;
+  border-radius: 0.7rem;
+}
+.developer .api-output {
+  background: #0e110f;
+}
+.developer #api-state {
+  color: #f1c898;
+  font:
+    0.8rem / 1.6 ui-monospace,
+    monospace;
+}
+.developer #api-summary {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.records-page {
+  max-width: 920px;
+}
+.records-head h1 {
+  font: 400 clamp(3rem, 6vw, 5.4rem) / 1.05 var(--serif);
+  letter-spacing: -0.05em;
+}
+.records-head p {
+  margin-top: 0.6rem;
+  color: #dbd4c9;
+  line-height: 1.55;
+}
+.records-page .lede {
+  font-size: 1rem;
+}
+.records-page .check-record,
+.records-page .provider-record,
+#status-body > section {
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid #a1876554;
+  background: linear-gradient(125deg, #201f19, #121411);
+  border-radius: 0.6rem;
+}
+.records-page .check-record,
+.records-page .provider-record {
+  margin-top: 1.2rem;
+}
+.check-record .verdict {
+  margin-bottom: 0.35rem;
+}
+.record-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  border-top: 1px solid #baa17e4d;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+}
+.record-totals dt {
+  grid-row: 1;
+  font-size: 0.8rem;
+  color: #c8b8a5;
+}
+.record-totals dd {
+  grid-row: 2;
+  font: 400 clamp(1.6rem, 4vw, 2.7rem) / 1.2 var(--serif);
+  color: #f2d1a9;
+}
+.provider-record p {
+  max-width: 65ch;
+  line-height: 1.65;
+}
+.provider-record a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f1c799;
+}
+.records-page .facts {
+  padding-top: 0.8rem;
+  border-top: 1px solid #ac926142;
+}
+.records-page .cases th {
+  background: #24231d;
+  color: #f5d5ae;
+}
+.records-page .cases tr:nth-child(even) {
+  background: #171916;
+}
+#status-lede[data-health] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  background: #151b16;
+  border-left: 3px solid #a2bba3;
+}
+#status-lede[data-health="warning"] {
+  background: #261e16;
+  border-color: #dca773;
+}
+#status-body {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+#status-body > section {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .guide-intro .doc-jumps {
+    grid-template-columns: 1fr;
+  }
+  .review-intro .review-equation {
+    margin-block: 1rem;
+  }
+  .records-page .facts {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 0.7rem;
+  }
+}
+@media (min-width: 721px) {
+  .review-intro .form-caption {
+    grid-row: 1;
+  }
+  .review-intro .review-controls label {
+    grid-row: 2;
+  }
+  .review-intro .review-controls .choice {
+    grid-row: 3;
+  }
+  .review-intro .review-controls .field-note {
+    grid-row: 4;
+  }
+  .review-intro .start-row {
+    grid-row: 5;
+  }
+}
+.dispatch-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  border-top: 1px solid #86745770;
+}
+.dispatch-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #86745740;
+  font-size: 0.82rem;
+}
+.dispatch-list strong {
+  font-weight: 500;
+  color: #e6c8a6;
+}
+.check-record[data-state="passed"] {
+  box-shadow: inset 3px 0 #a4b9a0;
+}
+.check-record:not([data-state="passed"]) {
+  box-shadow: inset 3px 0 #d8aa79;
+}

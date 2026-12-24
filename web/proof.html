@@ -38,15 +38,16 @@
       </nav>
     </header>
     <main id="main">
-      <div class="page">
-        <h1>Proof</h1>
+      <div class="page records-page">
+        <header class="records-head"><h1>Proof</h1><p>Check what Vesuna tested and which requests actually reached a provider.</p></header>
         <p class="lede" id="proof-lede" role="status" aria-live="polite">Loading the recorded checks.</p>
         <div id="proof-body"></div>
-        <section>
+        <section class="provider-record">
           <h2>One live Replicate request</h2>
           <p>A local Vesuna job reserved $0.003 for one image. Replicate returned the image. Vesuna recorded one dispatch and blocked a second request when the budget ran out. The recorded cost uses the published unit price. Invoice reconciliation is pending.</p>
           <p><a href="https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run" rel="noreferrer">Inspect the statement, provider record and image on GitHub</a></p>
         </section>
+        <div id="proof-details"></div>
         <noscript><p>This page needs JavaScript. The same data is served as JSON from /api/proof.</p></noscript>
       </div>
     </main>

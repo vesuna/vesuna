@@ -4,6 +4,8 @@
   const body = document.getElementById('status-body');
 
   const CAPABILITY = {
+    ownerReviewSandbox: 'Owner review',
+    routeChoice: 'Route choice',
     ledger: 'Ledger',
     cliReplay: 'Command-line replay',
     httpApi: 'HTTP API',
@@ -25,6 +27,7 @@
   async function load() {
     lede.textContent = 'Loading the current status.';
     put(body);
+    delete lede.dataset.health;
     let answer;
     try {
       answer = await getJson('/status');
@@ -33,7 +36,13 @@
       put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
       return;
     }
+    if (!answer.body || typeof answer.body.database !== 'string' || !answer.body.capabilities) {
+      lede.textContent = 'The server could not report its status.';
+      put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
+      return;
+    }
     const s = answer.body;
+    lede.dataset.health = s.database === 'ok' ? 'ok' : 'warning';
     setBuild(s.build);
     lede.textContent =
       s.database === 'ok'

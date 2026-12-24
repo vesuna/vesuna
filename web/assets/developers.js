@@ -21,12 +21,14 @@
   const state = document.getElementById('api-state');
   const summary = document.getElementById('api-summary');
   const data = document.getElementById('result-data');
+  const dispatchList = document.getElementById('dispatch-list');
   const example = document.getElementById('client-code');
   const pick = () => document.querySelector('input[name=budget]:checked').value;
   const choices = document.querySelector('.api-input fieldset');
   function reset() {
     example.textContent = `${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
     data.hidden = true;
+    dispatchList.hidden = true;
     state.textContent = `Expected at ${usd(pick())}`;
     summary.textContent =
       pick() === '500000'
@@ -42,6 +44,7 @@
     state.textContent = 'Running a new sandbox job…';
     summary.textContent = '';
     data.hidden = true;
+    dispatchList.hidden = true;
     try {
       const job = await runReport(pick());
       setBuild(job.build);
@@ -55,6 +58,18 @@
         last.dispatches +
         (last.dispatches === 1 ? ' time.' : ' times.');
       data.textContent = JSON.stringify({ jobId: job.jobId, decision: job.decision, totals: job.totals, operations: job.operations }, null, 2);
+      const labels = { 'Model step': 'AI summary', 'Additional request': 'Follow-up analysis' };
+      dispatchList.replaceChildren(
+        ...job.operations.map((op) =>
+          el(
+            'li',
+            null,
+            el('span', { text: labels[op.label] ?? op.label }),
+            el('strong', { text: op.dispatches === 0 ? 'Never sent' : op.dispatches === 1 ? 'Sent once' : op.dispatches + ' sends' }),
+          ),
+        ),
+      );
+      dispatchList.hidden = false;
       data.hidden = false;
     } catch (error) {
       state.textContent = 'No result available';

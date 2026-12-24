@@ -4,6 +4,8 @@
   const lede = document.getElementById('proof-lede');
   const body = document.getElementById('proof-body');
 
+  const details = document.getElementById('proof-details');
+
   const VERDICT = {
     passed: 'Every case passed for this build',
     failed: 'Some checks failed for this build',
@@ -19,6 +21,7 @@
   async function load() {
     lede.textContent = 'Loading the recorded checks.';
     put(body);
+    put(details);
     let answer;
     try {
       answer = await getJson('/api/proof');
@@ -28,12 +31,30 @@
       return;
     }
     const p = answer.body;
+    if (!p || !Object.hasOwn(VERDICT, p.status)) {
+      lede.textContent = 'The server could not report a verification result.';
+      put(body, el('button', { class: 'secondary', type: 'button', text: 'Load again', onclick: load }));
+      return;
+    }
     setBuild(p.build);
-    lede.textContent = 'Results recorded by the test suite on a local machine, against test doubles. No hosted test and no customer result is included.';
+    lede.textContent = 'The automated checks below run locally with simulated providers.';
     const e = p.evidence;
     put(
       body,
-      el('section', null, el('p', { class: 'verdict', text: VERDICT[p.status] ?? p.status }), el('p', { text: p.message })),
+      el(
+        'section',
+        { class: 'check-record', 'data-state': p.status },
+        el('p', { class: 'verdict', text: VERDICT[p.status] ?? p.status }),
+        el('p', { text: p.message }),
+        e
+          ? el(
+              'dl',
+              { class: 'record-totals' },
+              fact('Cases passed', e.totals.casesPassed + ' / ' + e.totals.cases),
+              fact('Tests passed', e.totals.testsPassed + ' / ' + e.totals.tests),
+            )
+          : null,
+      ),
       p.problems?.length
         ? el(
             'section',
@@ -46,6 +67,9 @@
             ),
           )
         : null,
+    );
+    put(
+      details,
       e
         ? el(
             'section',

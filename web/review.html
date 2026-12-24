@@ -43,12 +43,20 @@
       <video muted playsinline loop preload="none"></video>
     </div>
     <main id="main">
-      <section class="intro">
+      <section class="intro review-intro">
+        <div class="review-brief">
         <p class="eyebrow">Owner review</p>
         <h1>Your agent is $0.03 short. <em>Do you approve?</em></h1>
         <p class="lede">Your agent has used $0.43 of a $0.50 budget. Its next call needs $0.10. Choose a cheaper option, stop the job or ask the owner for the extra $0.03. You play both roles here.</p>
+          <dl class="review-equation">
+            <div><dt>Left to spend</dt><dd>$0.07</dd></div>
+            <div><dt>Next step</dt><dd>$0.10</dd></div>
+            <div><dt>Short by</dt><dd>$0.03</dd></div>
+          </dl>
+        </div>
         <form class="composer" id="start" novalidate>
           <div class="review-controls">
+            <p class="form-caption">Choose your report <span>Sandbox</span></p>
             <label for="question">Research question</label>
             <div class="choice">
               <span aria-hidden="true"></span>
