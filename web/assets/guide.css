@@ -37,14 +37,7 @@
     0 1px 6px #000,
     0 1px 12px #000;
 }
-.tour-links a:first-child::before {
-  content: "";
-  width: 11px;
-  height: 12px;
-  background: var(--action);
-  clip-path: polygon(5% 0, 100% 50%, 5% 100%);
-}
-.tour-links a:last-child::after,
+.tour-links a::after,
 .go::after {
   content: "→";
   font-size: 1.2rem;
@@ -2964,4 +2957,13 @@ body.inner-coast main + .site-footer .engraving {
 }
 .request-endpoint + .manual-run {
   margin-top: 0.55rem;
+}
+
+.developer .api-input .request-body {
+  margin: 0.4rem 0 1rem;
+  padding: 0.55rem 0.8rem;
+}
+.developer .api-input .request-body code {
+  font-size: 0.86rem;
+  line-height: 1.45;
 }

@@ -42,16 +42,16 @@
     </header>
     <main id="main" class="developer">
       <div class="guide-intro"><div>
-      <p class="chapter">Developer guide</p>
-      <h1>One job ID. <em>One spending limit.</em></h1>
-      <p class="overview">Route your agent’s paid steps through Vesuna. Before a provider gets a request, Vesuna checks whether the full quoted price fits the job’s remaining budget.</p>
+      <p class="chapter">Developers</p>
+      <h1>Test the API. <em>Connect your agent.</em></h1>
+      <p class="overview">Send a sandbox request from this page, inspect the JSON, then use a workspace token to run individual operations from your backend.</p>
       </div>
-      <nav aria-label="Guide" class="doc-jumps"><a href="#sandbox">Run the sandbox</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
+      <nav aria-label="Guide" class="doc-jumps"><a href="#sandbox">Send a request</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
       </div>
       <section id="sandbox">
-        <p class="chapter">01 · No token required</p>
-        <h2>See a real API response.</h2>
-        <p>Run a preset client report with simulated providers. Start at $0.50, then compare $0.53. Each click creates a separate job. Prices are fixed for this example.</p>
+        <p class="chapter">Public sandbox · No token required</p>
+        <h2>Send your first request.</h2>
+        <p>Send a sample report with a $0.50 or $0.53 limit. Each request creates a new job with simulated prices.</p>
         <div class="api-lab">
           <div class="api-input">
             <code>POST /api/sandbox/jobs</code>
@@ -59,7 +59,8 @@
               <label><input type="radio" name="budget" value="500000" checked /> $0.50</label>
               <label><input type="radio" name="budget" value="530000" /> $0.53</label>
             </fieldset>
-            <button type="button" class="primary" id="api-run" disabled>Run sandbox request</button>
+            <button type="button" class="primary" id="api-run" disabled>Send request</button>
+            <pre class="request-body"><code id="request-body">{"scenarioId":"market-brief","limitMicros":"500000"}</code></pre>
             <noscript>Enable JavaScript to run this example.</noscript>
           </div>
           <div class="api-output">
@@ -73,6 +74,7 @@
           <p>This example uses the current site’s session cookie and CSRF token. Run the code on this origin. Every new run uses its own idempotency key.</p>
           <pre><code id="client-code"></code></pre>
         </details>
+        <p>Want to understand why a step was blocked? <a href="/docs#balance">See how Vesuna calculates the available balance.</a></p>
       </section>
       <section id="workspace">
         <p class="chapter">02 · Workspace API</p>
@@ -154,17 +156,18 @@ for (const [provider, tool] of [
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
           <a href="/#demo">Try the demo</a>
+          <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
         </nav>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
-          <a href="/docs">Documentation</a>
-          <a href="/developers">API guide</a>
+          <a href="/developers#sandbox">Try the sandbox API</a>
           <a href="/developers#workspace">Local setup</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
+          <a href="/docs">Documentation</a>
           <a href="/proof">Test results</a>
           <a href="/status">System status</a>
           <a href="/#faq">FAQ</a>

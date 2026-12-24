@@ -71,10 +71,10 @@
           <p class="sandbox-note" id="sandbox-note">Sandbox · Simulated prices · No key or payment required</p>
           <noscript><p class="sandbox-note">This page needs JavaScript to run a check. The same replay runs from the command line with npm run replay.</p></noscript>
         </form>
-        <div class="tour-links">
-          <a id="watch" href="/assets/report.mp4">Watch the 37s demo</a>
-          <a href="/developers">Developer guide</a>
-        </div>
+        <nav class="tour-links" aria-label="Guides">
+          <a href="/docs#quickstart">Guide to your first report</a>
+          <a href="/developers#sandbox">Try the sandbox API</a>
+        </nav>
       </section>
 
       <section class="frame" aria-labelledby="frame-title">
@@ -109,6 +109,7 @@
           <p>Two calls use $0.43 of a $0.50 budget. The next call needs $0.10. Change the limit and see which calls go through.</p>
           <p>Each run here is a separate job with its own limit. Nothing is approved or raised on this page.</p>
         </details>
+        <a id="watch" href="/assets/report.mp4">Watch the 37s demo</a>
         <a href="/review">Try the owner’s decision</a>
       </div>
       <div class="story coastal-story">
@@ -196,7 +197,7 @@
           <div class="questions">
             <details name="uses" open><summary>Agencies quoting a fixed fee</summary><p>Set a ceiling for research on one client report. Download its statement to see how much of your fee went to models and data.</p><a href="#budget-lab">Estimate a report budget</a></details>
             <details name="uses"><summary>Teams running recurring research</summary><p>Start each weekly brief as a new job. One unusually long investigation can reach its own limit without using the next report’s allowance.</p><a href="#demo">Try a separate report</a></details>
-            <details name="uses"><summary>Developers building agent workflows</summary><p>Route supported paid steps through the same job ID. Handle a block in your app before another attempt reaches a provider.</p><a href="#integrate">Explore the request check</a></details>
+            <details name="uses"><summary>Developers building agent workflows</summary><p>Route supported paid steps through the same job ID. Handle a block in your app before another attempt reaches a provider.</p><a href="/developers#sandbox">Send a sandbox request</a></details>
           </div>
         </section>
         <section class="split build-story" aria-labelledby="integrate">
@@ -204,7 +205,7 @@
             <p class="chapter">For developers</p>
             <h2 id="integrate">Check the cost <em>before sending.</em></h2>
             <p>Put Vesuna between your agent and its paid tools. Create one job per task and submit each operation through its ID. Vesuna reserves the quoted maximum, then releases any unused amount.</p>
-            <a href="/developers" class="go">Run the API example</a>
+            <a href="/developers#sandbox" class="go">Send a sandbox request</a>
           </div>
           <div class="trace">
             <p class="trace-title">Workspace API · Simulated quote</p>
@@ -261,7 +262,7 @@
             <h3 class="faq-group" id="faq-connect">Connecting an agent</h3>
             <details><summary>Can my agent bypass Vesuna?</summary><p>Yes, if it can call a provider directly. Keep provider credentials on the server and route paid actions through Vesuna. Direct calls are outside the job budget.</p></details>
             <details><summary>Which providers can I use?</summary><p>This demo uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. That adapter has been tested with a stand-in. A separate <a href="/proof#provider-record">recorded Replicate image request</a> shows a live dispatch. Invoice reconciliation is pending.</p></details>
-            <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Start with the <a href="/developers">developer guide</a>. The sandbox accepts predefined actions, not arbitrary prompts or URLs.</p></details>
+            <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Follow the <a href="/developers#workspace">backend setup guide</a>. The sandbox accepts predefined actions, not arbitrary prompts or URLs.</p></details>
           </div>
         </section>
       </div>
@@ -288,17 +289,18 @@
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
           <a href="/#demo">Try the demo</a>
+          <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
         </nav>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
-          <a href="/docs">Documentation</a>
-          <a href="/developers">API guide</a>
+          <a href="/developers#sandbox">Try the sandbox API</a>
           <a href="/developers#workspace">Local setup</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
+          <a href="/docs">Documentation</a>
           <a href="/proof">Test results</a>
           <a href="/status">System status</a>
           <a href="/#faq">FAQ</a>

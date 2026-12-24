@@ -45,7 +45,7 @@
         <div><p class="chapter">Vesuna documentation</p>
           <h1>The job budget <em>manual.</em></h1>
           <p>Choose how much an AI agent can spend on one task. Run a sample report and see exactly which paid step Vesuna stops.</p>
-          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Try the report</a><a href="#browser-request">Try the API example</a></nav></div>
+          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Run your first report</a><a href="/developers#sandbox">Try the sandbox API</a></nav></div>
         <figure class="manual-ledger">
           <figcaption>Client report <span>Sandbox example</span></figcaption>
           <dl><div><dt>Job limit</dt><dd>$0.50</dd></div><div><dt>Already spent</dt><dd>$0.43</dd></div><div><dt>Available for the next call</dt><dd>$0.07</dd></div></dl>
@@ -63,7 +63,7 @@
         <div class="manual-articles">
           <section id="quickstart"><h2>Run your first report</h2>
             <p>You have $0.50 for one client report. Two steps cost $0.43 together. Can the agent still afford a $0.10 follow-up? Run the example below. It uses simulated prices and needs no account, API key, or payment.</p>
-            <div id="browser-request"><h3 class="request-endpoint"><span>POST</span> <code>/api/sandbox/jobs</code></h3>
+            <div id="browser-request">
             <div class="manual-run">
               <div class="api-input">
                 <fieldset><legend>Report budget</legend>
@@ -80,7 +80,7 @@
                 <a id="run-statement" href="#statements" hidden>Open this job’s statement (JSON)</a>
               </div>
             </div>
-              <details class="manual-sample" id="browser-code"><summary>JavaScript you can run on this site</summary>
+              <details class="manual-sample" id="browser-code"><summary>See the code behind this report</summary>
                 <p>Copy this into the browser console on Vesuna. It opens a sandbox session, then posts the selected budget to <code>/api/sandbox/jobs</code>. Each invocation starts a new simulated job.</p>
                 <pre><code id="client-code"></code></pre>
               </details>
@@ -102,7 +102,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
 
-            <p>The public sandbox uses a session cookie and CSRF token. For your own integration, start a local server and issue a workspace token. Keep the bearer token on your backend. The <a href="/developers#workspace">developer guide</a> includes the setup commands and a runnable Node.js client.</p>
+            <p>The public sandbox uses a session cookie and CSRF token. For your own integration, start a local server and issue a workspace token. Keep the bearer token on your backend. <a href="/developers#workspace">Set up the local server and workspace token</a> before running the command below.</p>
             <p>With the local server running on port 8787 and <code>VESUNA_TOKEN</code> set in your shell, create a $0.50 job:</p>
             <pre><code>curl --fail-with-body -sS localhost:8787/v1/jobs \
   -H "Authorization: Bearer $VESUNA_TOKEN" \
@@ -146,17 +146,18 @@ npm run replay -- --cap 0.53</code></pre></details>
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
           <a href="/#demo">Try the demo</a>
+          <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
         </nav>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
-          <a href="/docs">Documentation</a>
-          <a href="/developers">API guide</a>
+          <a href="/developers#sandbox">Try the sandbox API</a>
           <a href="/developers#workspace">Local setup</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
+          <a href="/docs">Documentation</a>
           <a href="/proof">Test results</a>
           <a href="/status">System status</a>
           <a href="/#faq">FAQ</a>

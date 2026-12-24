@@ -598,7 +598,7 @@ test('Docs runs a real sample on a phone and links its exact statement', async (
   const { context, page, errors } = await open({ width: 320, path: '/docs' });
   try {
     await page.locator('#manual-search').fill('CSV');
-    await page.getByRole('link', { name: 'Try the API example' }).click();
+    await page.locator('.manual-start').getByRole('link', { name: 'Run your first report' }).click();
     assert.equal(await page.locator('#manual-search').inputValue(), '');
     await page.locator('#api-run').click();
     const link = page.locator('#run-statement');

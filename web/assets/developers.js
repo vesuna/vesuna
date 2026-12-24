@@ -1,4 +1,7 @@
 (() => {
+  function reportBody(limitMicros) {
+    return { scenarioId: 'market-brief', limitMicros };
+  }
   async function runReport(limitMicros) {
     const session = await fetch('/api/sandbox/session');
     if (!session.ok) throw new Error('Session unavailable');
@@ -10,7 +13,7 @@
         'X-CSRF-Token': csrfToken,
         'Idempotency-Key': crypto.randomUUID(),
       },
-      body: JSON.stringify({ scenarioId: 'market-brief', limitMicros }),
+      body: JSON.stringify(reportBody(limitMicros)),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
@@ -22,6 +25,7 @@
   const summary = document.getElementById('api-summary');
   const data = document.getElementById('result-data');
   const responseFold = window.JobBudget.fold('Full JSON response');
+  if (document.querySelector('.manual')) responseFold.open = false;
   data.replaceWith(responseFold);
   responseFold.append(data);
   responseFold.hidden = true;
@@ -29,9 +33,11 @@
   const dispatchList = document.getElementById('dispatch-list');
   const example = document.getElementById('client-code');
   const pick = () => document.querySelector('input[name=budget]:checked').value;
+  const requestBody = document.getElementById('request-body');
   const choices = document.querySelector('.api-input fieldset');
   function reset() {
-    example.textContent = `${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
+    if (requestBody) requestBody.textContent = JSON.stringify(reportBody(pick()), null, 2);
+    example.textContent = `${reportBody.toString().replace(/^ {2}/gm, '')}\n\n${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
     if (statementLink) statementLink.hidden = true;
     responseFold.hidden = true;
     data.hidden = true;
