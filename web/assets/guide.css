@@ -2854,3 +2854,114 @@ body.inner-coast main + .site-footer .engraving {
     gap: 0.3rem;
   }
 }
+.manual-start {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-top: 1.3rem;
+}
+.manual-start a,
+.manual #run-statement {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.manual-start a:first-child {
+  padding: 0.5rem 1rem;
+  border-radius: 0.3rem;
+  background: #edc7a0;
+  color: #211c15;
+  text-decoration: none;
+  font-weight: 550;
+}
+.manual-run {
+  margin: 1.4rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 1.3rem;
+  border-block: 1px solid #a38e6666;
+  padding: 1.1rem 0;
+}
+.manual-run .api-input fieldset {
+  margin: 0 0 0.5rem;
+}
+.manual-run .api-output {
+  padding-left: 1rem;
+  min-width: 0;
+}
+.manual-run .api-output p {
+  margin: 0.15rem 0 0.45rem;
+}
+.manual-run .dispatch-list {
+  list-style: none;
+  padding-left: 0;
+}
+.manual-run .dispatch-list li {
+  margin: 0;
+}
+.manual .api-output pre {
+  max-height: 22rem;
+  overflow: auto;
+}
+.manual #run-statement[hidden] {
+  display: none;
+}
+.manual-sample {
+  border-block-end: 1px solid #a7957955;
+  margin: 0.85rem 0;
+}
+.manual-sample summary {
+  min-height: 44px;
+  padding: 0.65rem 0;
+  color: #eacbac;
+  cursor: pointer;
+}
+.manual #manual-clear {
+  justify-self: start;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #eacbac;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.manual #browser-request {
+  scroll-margin-top: 1rem;
+}
+.manual .copy {
+  border: 0;
+  color: #eacbac;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  .manual-run {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .manual-run .api-output {
+    border: 0;
+    border-top: 1px solid #98866a59;
+    padding: 0.75rem 0 0;
+  }
+}
+.manual .request-endpoint {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  font-size: 0.95rem;
+  margin-top: 1.5rem;
+  color: #e1d8c7;
+}
+.request-endpoint span {
+  font:
+    550 0.8rem ui-monospace,
+    monospace;
+  color: #a9c5ae;
+}
+.request-endpoint + .manual-run {
+  margin-top: 0.55rem;
+}

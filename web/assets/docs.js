@@ -5,8 +5,10 @@
     const section = document.getElementById(link.hash.slice(1));
     return { link, section, text: (link.textContent + ' ' + section.textContent).toLowerCase() };
   });
+  const clear = document.getElementById('manual-clear');
   function filter() {
     const query = search.value.toLowerCase().trim();
+    clear.hidden = !search.value;
     let matches = 0;
     for (const { link, section, text } of entries) {
       const show = query.split(/\s+/).every((word) => text.includes(word));
@@ -18,9 +20,16 @@
   search.hidden = false;
   search.labels[0].hidden = false;
   search.addEventListener('input', filter);
-  window.JobBudget.getJson('/status')
-    .then(({ body }) => {
-      if (body?.build) window.JobBudget.setBuild(body.build);
-    })
-    .catch(() => {});
+  function resetSearch() {
+    search.value = '';
+    filter();
+  }
+  clear.addEventListener('click', () => {
+    resetSearch();
+    search.focus();
+  });
+  document.querySelector('.manual').addEventListener('click', (event) => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (anchor && document.getElementById(anchor.hash.slice(1))?.closest('section[hidden]')) resetSearch();
+  });
 })();

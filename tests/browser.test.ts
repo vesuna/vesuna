@@ -592,3 +592,28 @@ for (const width of [320, 721, 1440])
       await context.close();
     }
   });
+
+test('Docs runs a real sample on a phone and links its exact statement', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { context, page, errors } = await open({ width: 320, path: '/docs' });
+  try {
+    await page.locator('#manual-search').fill('CSV');
+    await page.getByRole('link', { name: 'Try the API example' }).click();
+    assert.equal(await page.locator('#manual-search').inputValue(), '');
+    await page.locator('#api-run').click();
+    const link = page.locator('#run-statement');
+    await link.waitFor();
+    const job = JSON.parse((await page.locator('#result-data').textContent())!);
+    assert.equal(job.decision.status, 'blocked');
+    assert.equal(await link.getAttribute('href'), job.statementUrl);
+    const statement = await page.request.get(app.url + job.statementUrl);
+    assert.equal(statement.status(), 200);
+    assert.equal((await statement.json()).jobId, job.jobId);
+    await page.locator('input[value="530000"]').check();
+    assert.ok(await link.isHidden());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

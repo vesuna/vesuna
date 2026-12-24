@@ -25,12 +25,14 @@
   data.replaceWith(responseFold);
   responseFold.append(data);
   responseFold.hidden = true;
+  const statementLink = document.getElementById('run-statement');
   const dispatchList = document.getElementById('dispatch-list');
   const example = document.getElementById('client-code');
   const pick = () => document.querySelector('input[name=budget]:checked').value;
   const choices = document.querySelector('.api-input fieldset');
   function reset() {
     example.textContent = `${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
+    if (statementLink) statementLink.hidden = true;
     responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
@@ -48,6 +50,7 @@
     choices.disabled = button.disabled = true;
     state.textContent = 'Running a new sandbox job…';
     summary.textContent = '';
+    if (statementLink) statementLink.hidden = true;
     responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
@@ -63,7 +66,11 @@
         ' left. Final step sent ' +
         last.dispatches +
         (last.dispatches === 1 ? ' time.' : ' times.');
-      data.textContent = JSON.stringify({ jobId: job.jobId, decision: job.decision, totals: job.totals, operations: job.operations }, null, 2);
+      data.textContent = JSON.stringify(job, null, 2);
+      if (statementLink) {
+        statementLink.href = '/api/sandbox/jobs/' + encodeURIComponent(job.jobId) + '/statement';
+        statementLink.hidden = false;
+      }
       const labels = { 'Model step': 'AI summary', 'Additional request': 'Follow-up analysis' };
       dispatchList.replaceChildren(
         ...job.operations.map((op) =>
