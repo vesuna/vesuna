@@ -775,6 +775,7 @@ export async function eraseWorkspace(client: Queryable, id: string, deletedBy: s
   await client.query('DELETE FROM sandbox_runs WHERE workspace_id = $1', [id]);
   await client.query('DELETE FROM jobs WHERE workspace_id = $1', [id]);
   const tokens = await client.query('DELETE FROM api_tokens WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM wallet_links WHERE workspace_id = $1', [id]);
   await client.query('DELETE FROM members WHERE workspace_id = $1', [id]);
   await client.query('DELETE FROM workspaces WHERE id = $1', [id]);
   return { jobs, operations, limitRequests: limitRequests.rowCount, events, tokens: tokens.rowCount };

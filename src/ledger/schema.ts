@@ -171,4 +171,33 @@ BEGIN
   SELECT RAISE(ABORT, 'events are append-only');
 END;
 `,
+  // Version 3 is additive and can be run again. None of its tables is referenced by an earlier table, so the code of
+  // version 2 runs on this schema unchanged.
+  `
+-- One row per sign-in text handed out. It is removed when it is used or ten minutes later.
+CREATE TABLE IF NOT EXISTS wallet_challenges (
+  nonce TEXT PRIMARY KEY,
+  address TEXT NOT NULL,
+  message TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+-- Only a hash of the session cookie is stored.
+CREATE TABLE IF NOT EXISTS wallet_sessions (
+  session_hash TEXT PRIMARY KEY,
+  address TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+-- Which account may act as owner of which workspace. address is lowercase. Rows go with their workspace.
+CREATE TABLE IF NOT EXISTS wallet_links (
+  address TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  linked_at TEXT NOT NULL,
+  PRIMARY KEY (address, workspace_id)
+);
+
+CREATE INDEX IF NOT EXISTS wallet_links_workspace ON wallet_links (workspace_id);
+`,
 ];
