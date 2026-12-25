@@ -150,7 +150,7 @@ An account proves itself by signing a text. The server never asks a wallet for a
 | ----- | ------ | ------------ |
 | `POST /v1/wallet/challenges` | Open, 20 a minute per address | Body: `address`. Returns `nonce`, `message` and `expiresAt`. The message follows the Sign-In with Ethereum layout, names this site and the account, and expires after ten minutes |
 | `POST /v1/wallet/sessions` | Open, 20 a minute per address | Body: `nonce`, `signature` (65 bytes as hex). Removes the challenge whatever the outcome, so one works once. Sets the `vs_wallet` cookie (`HttpOnly`, `SameSite=Strict`, path `/v1`, 24 hours) and returns `address`, `csrfToken`, `expiresAt` and the linked `workspaces`. 401 `signature_invalid` otherwise |
-| `GET /v1/wallet/session` | Open | `signedIn`, and with a session the `address`, `csrfToken` and `expiresAt` |
+| `GET /v1/wallet/session` | Open | `available` and `signedIn`, and with a session the `address`, `csrfToken` and `expiresAt`. This one route also answers on a server without wallet sign-in, with `available: false`, because every page asks it for the Sign in button in its header |
 | `GET /v1/wallet/links` | Wallet session | The workspaces linked to the account |
 | `POST /v1/wallet/links` | Wallet session and the owner token of the workspace, together | Links that workspace to the account. A wallet holds 50 links at most (409 `wallet_links_full`) |
 | `POST /v1/wallet/links/{workspaceId}/removal` | Wallet session | Removes one link. No token changes |

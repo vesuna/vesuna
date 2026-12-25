@@ -35,6 +35,7 @@ const ASSETS: Record<string, string> = {
   'proof.js': 'text/javascript; charset=utf-8',
   'links.js': 'text/javascript; charset=utf-8',
   'wallet.js': 'text/javascript; charset=utf-8',
+  'signin.js': 'text/javascript; charset=utf-8',
   'wallet-metamask.svg': 'image/svg+xml',
   'wallet-rabby.svg': 'image/svg+xml',
   'wallet-coinbase.svg': 'image/svg+xml',

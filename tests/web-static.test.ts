@@ -246,3 +246,16 @@ test('the wallet picker and its logos are served from this site, and the logos a
     assert.doesNotMatch(drawing, /<script|<image|foreignObject|href=|\son[a-z]+=|<style|url\(\s*['"]?https?:/i, id);
   }
 });
+
+test('every page has the Sign in button in its header, hidden until the server says sign-in is offered', async () => {
+  for (const path of ['/', '/app', '/docs', '/developers', '/review', '/proof', '/status', '/links']) {
+    const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
+    const nav = page.slice(page.indexOf('id="site-nav"'), page.indexOf('</nav>', page.indexOf('id="site-nav"')));
+    assert.match(nav, /<button type="button" class="nav-signin" id="nav-signin" hidden>Sign in<\/button>/, path);
+    assert.match(nav, /<a class="nav-account" id="nav-account" href="\/app" hidden>/, path);
+    assert.ok(page.indexOf('/assets/wallet.js') > 0 && page.indexOf('/assets/wallet.js') < page.indexOf('/assets/signin.js'), path);
+  }
+  assert.equal((await fetch(`${app.url}/assets/signin.js`)).status, 200);
+  // This server has no open sign-up, so the header is told to keep the button hidden.
+  assert.deepEqual(await (await fetch(`${app.url}/v1/wallet/session`)).json(), { available: false, signedIn: false });
+});
