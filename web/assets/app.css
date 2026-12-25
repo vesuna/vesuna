@@ -2394,7 +2394,21 @@ h4 {
 .site-nav .nav-account {
   font-variant-numeric: tabular-nums;
 }
-.site-nav .nav-signin:hover,
+/* Sign in wears the colors of the site's main buttons. The signed-in address stays an outline, as it is a state and not a call to act. */
+.site-nav .nav-signin {
+  border-color: #ffc292;
+  background: linear-gradient(#ffc294, #ffa56a);
+  color: #211106;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 #ffffff77,
+    0 3px 12px #ff8c3b18;
+}
+.site-nav .nav-signin:hover {
+  border-color: var(--heading);
+  background: var(--heading);
+  color: #211106;
+}
 .site-nav .nav-account:hover {
   border-color: var(--action);
   color: var(--action);
