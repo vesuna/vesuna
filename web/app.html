@@ -111,17 +111,55 @@
         </div>
 
         <div id="signed-in" hidden>
-          <section class="console-block" aria-labelledby="workspace-title">
+          <aside class="dash-side">
+            <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
+            <nav class="dash-nav" id="dash-nav" aria-label="Workspace">
+              <p class="dash-group">Workspace</p>
+              <button type="button" data-go="overview">Overview</button>
+              <button type="button" data-go="jobs">Jobs</button>
+              <button type="button" data-go="new">New job</button>
+              <button type="button" data-go="access" id="dash-access">Access</button>
+              <button type="button" data-go="code">Code</button>
+              <p class="dash-group">Vesuna</p>
+              <span class="dash-links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/status">Status</a></span>
+            </nav>
+            <div class="dash-account">
+              <p class="dash-where"><span id="dash-name"></span><span id="dash-who"></span></p>
+              <button type="button" class="secondary" id="sign-out">Sign out</button>
+            </div>
+          </aside>
+          <section class="console-block" data-pane="overview" aria-labelledby="overview-title">
+            <div class="block-head">
+              <div>
+                <p class="chapter" id="dash-role">Workspace</p>
+                <h2 id="overview-title" tabindex="-1">Overview</h2>
+              </div>
+              <button type="button" class="primary" data-go="new">New job</button>
+            </div>
+            <div class="dash-first" id="dash-first" hidden>
+              <div>
+                <h3>Create your first job</h3>
+                <p>Give one piece of client work a dollar limit. Your agent's code then asks that job before each paid request.</p>
+              </div>
+              <div class="actions"><button type="button" class="primary" data-go="new">Create a job</button><button type="button" class="secondary" data-go="code">See the code</button></div>
+            </div>
+            <dl class="dash-tiles" id="dash-tiles"></dl>
+            <p class="hint" id="dash-tiles-note"></p>
+            <div class="dash-latest" id="dash-latest" hidden>
+              <div class="block-head"><h3>Latest jobs</h3><button type="button" class="secondary" data-go="jobs">See all jobs</button></div>
+              <ul id="dash-latest-list"></ul>
+            </div>
+          </section>
+          <section class="console-block" data-pane="overview" aria-labelledby="workspace-title">
             <div class="block-head">
               <h2 id="workspace-title" tabindex="-1">Workspace</h2>
-              <button type="button" class="secondary" id="sign-out">Sign out</button>
             </div>
             <dl class="facts" id="workspace-facts"></dl>
             <p class="hint" id="keep-note">This tab keeps your token in session storage only. It is forgotten when the tab closes or when you sign out.</p>
           </section>
 
           <div id="jobs-view">
-            <section class="console-block" aria-labelledby="jobs-title">
+            <section class="console-block" data-pane="jobs" aria-labelledby="jobs-title">
               <div class="block-head">
                 <h2 id="jobs-title" tabindex="-1">Jobs</h2>
                 <button type="button" class="secondary" id="jobs-refresh">Refresh</button>
@@ -137,8 +175,8 @@
               </div>
             </section>
 
-            <section class="console-block" aria-labelledby="new-job-title">
-              <h2 id="new-job-title">New job</h2>
+            <section class="console-block" data-pane="new" aria-labelledby="new-job-title">
+              <h2 id="new-job-title" tabindex="-1">New job</h2>
               <p>A job is one piece of client work with a fixed dollar limit. Your agent's code asks this job before each paid request.</p>
               <form id="job-form" novalidate>
                 <label for="job-ref">Client reference</label>
@@ -155,17 +193,17 @@
               </form>
             </section>
 
-            <section class="console-block" id="wallet-link" aria-labelledby="wallet-link-title" hidden>
+            <section class="console-block" data-pane="access" id="wallet-link" aria-labelledby="wallet-link-title" hidden>
               <p class="chapter">Owner only</p>
-              <h2 id="wallet-link-title">Wallet access</h2>
+              <h2 id="wallet-link-title" tabindex="-1">Wallet access</h2>
               <p id="wallet-link-note"></p>
               <p class="form-error" role="alert" id="wallet-link-error"></p>
               <div class="actions"><button type="button" class="secondary" id="wallet-link-button"></button></div>
             </section>
 
-            <section class="console-block" id="token-admin" aria-labelledby="token-admin-title" hidden>
+            <section class="console-block" data-pane="access" id="token-admin" aria-labelledby="token-admin-title" hidden>
               <p class="chapter">Owner only</p>
-              <h2 id="token-admin-title">Replace a token</h2>
+              <h2 id="token-admin-title" tabindex="-1">Replace a token</h2>
               <p>Use this when a token is lost or has leaked. The old token of that role stops working at once, so update any code that uses it.</p>
               <form id="replace-form" novalidate>
                 <label for="replace-role">Token to replace</label>
@@ -182,7 +220,7 @@
             </section>
           </div>
 
-          <div id="job-view" hidden>
+          <div id="job-view" data-pane="jobs" hidden>
             <section class="console-block" aria-labelledby="job-title">
               <div class="block-head">
                 <h2 id="job-title" tabindex="-1">Job</h2>
@@ -270,8 +308,8 @@
           </div>
         </div>
 
-        <section class="console-block" id="from-code" aria-labelledby="code-title">
-          <h2 id="code-title">Use it from your code</h2>
+        <section class="console-block" data-pane="code" id="from-code" aria-labelledby="code-title">
+          <h2 id="code-title" tabindex="-1">Use it from your code</h2>
           <p>The limit only works if your code asks before every paid request and stops when the answer is blocked. Vesuna never calls the provider and never sees your provider key. Your code makes the call and reports what it cost.</p>
           <div class="block-head"><p id="code-note">Node 20 or newer. Set <code>VESUNA_TOKEN</code> to your operator token.</p><button type="button" class="copy" data-copy="agent-code" data-copy-name="example">Copy code</button></div>
           <pre><code id="agent-code"></code></pre>

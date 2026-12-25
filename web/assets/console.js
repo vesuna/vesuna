@@ -198,7 +198,33 @@
     $('signed-in').hidden = view === 'out' || view === 'none';
     $('jobs-view').hidden = view !== 'jobs';
     $('job-view').hidden = view !== 'job';
+    // An open workspace gets its own dashboard: the site header and footer step aside.
+    const inside = view === 'jobs' || view === 'job';
+    if (inside && !document.body.classList.contains('dash')) setPane('overview');
+    document.body.classList.toggle('dash', inside);
+    if (!inside) delete document.body.dataset.pane;
   }
+
+  // The dashboard shows one pane at a time. Each section says which pane it belongs to.
+  const PANE_TITLE = { overview: 'overview-title', jobs: 'jobs-title', new: 'new-job-title', access: 'wallet-link-title', code: 'code-title' };
+
+  function setPane(name) {
+    document.body.dataset.pane = name;
+    for (const button of document.querySelectorAll('#dash-nav [data-go]')) {
+      if (button.dataset.go === name) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  }
+
+  for (const button of document.querySelectorAll('[data-go]'))
+    button.addEventListener('click', () => {
+      const name = button.dataset.go;
+      if (openJobId !== null) closeJob();
+      setPane(name);
+      window.scrollTo(0, 0);
+      const title = $(PANE_TITLE[name]);
+      focusOn(title && !title.closest('[hidden]') ? title : $('token-admin-title'));
+    });
 
   function setState(text, retry = false) {
     $('console-state').textContent = text;
@@ -238,6 +264,7 @@
     for (const id of ['workspace-facts', 'job-facts', 'limit-history', 'limit-requests']) put($(id));
     for (const id of ['job-notice', 'check-verdict', 'check-detail']) $(id).textContent = '';
     $('workspace-title').textContent = 'Workspace';
+    $('overview-title').textContent = 'Overview';
     $('job-title').textContent = 'Job';
     for (const form of document.querySelectorAll('.console form')) form.reset();
     $('token-input').type = 'password';
@@ -258,9 +285,20 @@
   };
 
   function renderWorkspace() {
-    $('workspace-title').textContent = workspace.name;
+    $('workspace-title').textContent = 'Workspace';
+    $('dash-name').textContent = workspace.name;
+    $('overview-title').textContent = workspace.name;
+    $('dash-role').textContent = workspace.role === 'owner' ? 'Workspace · Owner' : 'Workspace · Operator';
+    $('dash-who').textContent = walletWorkspace
+      ? `${workspace.role === 'owner' ? 'Owner' : 'Operator'} · ${short(wallet.address)}`
+      : workspace.role === 'owner'
+        ? 'Owner'
+        : 'Operator';
+    $('dash-access').hidden = workspace.role !== 'owner';
     put(
       $('workspace-facts'),
+      el('dt', { text: 'Name' }),
+      el('dd', { text: workspace.name }),
       el('dt', { text: 'Workspace ID' }),
       el('dd', { text: workspace.workspaceId }),
       el('dt', { text: 'Your role' }),
@@ -408,13 +446,52 @@
   const STATUS = { open: 'Open', frozen: 'Frozen', canceled: 'Canceled' };
   const cell = (label, text, numeric) => el('td', { 'data-label': label, class: numeric ? 'num' : null, text });
 
+  // Totals for the overview, added up from the jobs this page has loaded.
+  function renderTiles() {
+    const sum = (pick) => jobs.reduce((total, job) => total + Number(pick(job)), 0);
+    const tile = (label, text, note) => el('div', null, el('dt', { text: label }), el('dd', { text }), note ? el('dd', { class: 'sub', text: note }) : null);
+    const open = jobs.filter((job) => job.status === 'open').length;
+    put(
+      $('dash-tiles'),
+      tile('Jobs', String(jobs.length), `${open} open`),
+      tile('Total limit', usd(sum((job) => job.budget.limitMicros))),
+      tile('Spent', usd(sum((job) => job.budget.confirmedMicros))),
+      tile('Held', usd(sum((job) => job.budget.heldMicros)), 'Reserved for requests in flight'),
+      tile('Left', usd(sum((job) => job.budget.availableMicros))),
+      tile('Blocked requests', String(sum((job) => job.blocked)), `of ${sum((job) => job.requests)} checked`),
+    );
+    $('dash-first').hidden = jobs.length > 0;
+    $('dash-latest').hidden = jobs.length === 0;
+    put(
+      $('dash-latest-list'),
+      jobs
+        .slice(0, 5)
+        .map((job) =>
+          el(
+            'li',
+            null,
+            el('button', { type: 'button', class: 'job-open', text: job.clientRef, onclick: () => openJob(job.jobId) }),
+            el('span', { text: STATUS[job.status] ?? job.status }),
+            el('span', { class: 'num', text: `${usd(job.budget.confirmedMicros)} of ${usd(job.budget.limitMicros)} spent` }),
+          ),
+        ),
+    );
+    $('dash-tiles-note').textContent =
+      jobs.length === 0
+        ? ''
+        : jobs.length === 100
+          ? 'Totals cover the newest 100 jobs, which is as many as this page loads.'
+          : 'Totals cover every job in this workspace.';
+  }
+
   function renderJobs() {
+    renderTiles();
     const wrap = $('jobs-wrap');
     const state = $('jobs-state');
     wrap.hidden = jobs.length === 0;
     if (jobs.length === 0) {
       state.textContent =
-        'No jobs yet. Create one below with a client reference and a dollar limit. Then your code asks that job before each paid request, as shown at the bottom of this page.';
+        'No jobs yet. Create one under New job with a client reference and a dollar limit. Then your code asks that job before each paid request, as shown under Code.';
       state.hidden = false;
       put($('jobs-body'));
       return;
@@ -673,6 +750,7 @@
     $('statement-wrap').hidden = true;
     $('statement-empty').hidden = true;
     show('job');
+    setPane('jobs');
     renderCode();
     focusOn($('job-title'));
     try {

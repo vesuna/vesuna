@@ -440,3 +440,310 @@
 #wallet-who {
   overflow-wrap: anywhere;
 }
+
+/* Dashboard: the look of an open workspace. The site header, footer and shoreline step aside for a side menu and a work area. */
+.dash-side {
+  display: none;
+}
+body.dash {
+  background: #0b0c0a;
+}
+body.dash::before,
+body.dash .site-header,
+body.dash .site-footer,
+body.dash .records-head {
+  display: none;
+}
+body.dash main {
+  padding: 0;
+}
+body.dash .console {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 62rem);
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-content: start;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 var(--gutter) 4rem 0;
+  background: none;
+  box-shadow: none;
+}
+body.dash #signed-in:not([hidden]) {
+  display: contents;
+}
+body.dash .console > *,
+body.dash #signed-in > * {
+  grid-column: 2;
+  min-width: 0;
+}
+body.dash .console > :first-child,
+body.dash #signed-in > .dash-side + * {
+  margin-top: 2.2rem;
+}
+/* The side menu runs the full height of the screen: brand on top, sections in the middle, the account at the foot. */
+body.dash #signed-in > .dash-side {
+  grid-column: 1;
+  grid-row: 1 / span 40;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 1.3rem 0.9rem 1rem;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: #0e0f0c;
+}
+.dash-side .home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.6rem;
+  color: var(--heading);
+  font: 420 1.45rem / 1 var(--serif);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.dash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 1.4rem;
+}
+.dash-group {
+  margin: 1rem 0 0.35rem;
+  padding: 0 0.85rem;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.dash-group:first-child {
+  margin-top: 0;
+}
+.dash-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.dash-nav button,
+.dash-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dash-nav button:hover,
+.dash-links a:hover {
+  color: var(--heading);
+  background: #ffffff0d;
+}
+.dash-nav button[aria-current="page"] {
+  color: var(--heading);
+  background: #ffad781f;
+}
+.dash-nav :is(button, a):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.dash-account {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #151613;
+}
+.dash-where {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  margin: 0 auto 0 0;
+}
+#dash-name {
+  color: var(--heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#dash-who {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.dash-account #sign-out {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  font-size: 0.82rem;
+}
+/* One pane at a time. A section with data-pane shows only while the body names that pane. */
+body.dash:not([data-pane="overview"]) [data-pane="overview"],
+body.dash:not([data-pane="jobs"]) [data-pane="jobs"],
+body.dash:not([data-pane="new"]) [data-pane="new"],
+body.dash:not([data-pane="access"]) [data-pane="access"],
+body.dash:not([data-pane="code"]) [data-pane="code"] {
+  display: none;
+}
+body.dash .console .console-block {
+  border-top: 0;
+  padding-top: 0;
+}
+body.dash .console .console-block + .console-block {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.1rem, 2.5vw, 1.9rem);
+}
+.console .block-head .chapter {
+  margin: 0 0 0.3rem;
+}
+.dash-first,
+.dash-latest {
+  margin-top: 1.1rem;
+  padding: 1.2rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #151613;
+}
+.dash-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.dash-first > div:first-child {
+  flex: 1 1 18rem;
+}
+.dash-first p {
+  margin: 0.35rem 0 0;
+}
+.dash-first .actions {
+  margin: 0;
+}
+.dash-latest ul {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-latest li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.dash-latest li .num {
+  font-variant-numeric: tabular-nums;
+}
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.1rem 0 0.8rem;
+}
+.dash-tiles > div {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #151613;
+}
+.dash-tiles dt {
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.dash-tiles dd {
+  margin: 0.35rem 0 0;
+  color: var(--heading);
+  font: 420 1.75rem / 1.1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.dash-tiles dd.sub {
+  margin-top: 0.3rem;
+  color: var(--text);
+  font: 400 0.8rem / 1.4 var(--sans);
+}
+@media (max-width: 860px) {
+  body.dash .console {
+    display: block;
+    padding: 0 var(--gutter) 3rem;
+  }
+  body.dash .console > :first-child,
+  body.dash #signed-in > .dash-side + * {
+    margin-top: 0;
+  }
+  /* On a narrow screen the side menu lies flat: brand and account on one line, then one row of sections that scrolls inside itself. */
+  body.dash #signed-in > .dash-side {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem 1rem;
+    height: auto;
+    margin: 0 calc(-1 * var(--gutter)) 1.4rem;
+    padding: 0.7rem var(--gutter) 0;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .dash-side .home {
+    padding: 0;
+  }
+  .dash-account {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    margin: 0;
+    padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+    max-width: 100%;
+  }
+  .dash-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 0.25rem;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter) 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dash-group {
+    display: none;
+  }
+  .dash-links {
+    flex-direction: row;
+    margin-left: 0.4rem;
+    padding-left: 0.4rem;
+    border-left: 1px solid var(--line);
+  }
+  .dash-nav button,
+  .dash-links a {
+    flex: none;
+    white-space: nowrap;
+  }
+  .dash-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-latest li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dash-latest li .num {
+    grid-column: 1 / -1;
+  }
+}

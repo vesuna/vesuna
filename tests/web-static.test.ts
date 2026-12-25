@@ -271,3 +271,16 @@ test('pages with a dropdown load the script that draws it in the site style', as
   assert.equal((await fetch(`${app.url}/assets/select.js`)).status, 200);
   assert.match(await (await fetch(`${app.url}/assets/app.css`)).text(), /\.vselect-button \{/);
 });
+
+test('the workspace page carries the dashboard a signed-in workspace sees', async () => {
+  const page = await (await fetch(`${app.url}/app`, { headers: { accept: 'text/html' } })).text();
+  assert.match(page, /<aside class="dash-side">/);
+  for (const pane of ['overview', 'jobs', 'new', 'access', 'code']) {
+    assert.match(page, new RegExp(`data-go="${pane}"`), pane);
+    assert.match(page, new RegExp(`data-pane="${pane}"`), pane);
+  }
+  const css = await (await fetch(`${app.url}/assets/console.css`)).text();
+  // The site header and footer step aside only while a workspace is open.
+  assert.match(css, /body\.dash \.site-header,\s*body\.dash \.site-footer/);
+  assert.match(css, /\.dash-side \{\s*display: none;/);
+});
