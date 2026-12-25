@@ -1,7 +1,8 @@
 // Check of wallet sign-in on a running server with open sign-up, local or hosted: node scripts/wallet-check.ts https://example.com
 // It makes a throwaway key, signs in with it as a wallet would, opens a workspace linked to it, acts as owner
 // through the session, replaces the lost owner token, removes the link and deletes the workspace. A passing run
-// leaves one deletion record behind. The key never leaves this process and holds nothing.
+// leaves two deletion records behind. Its workspace names start with "Automated check", so public usage totals count
+// them apart. The key never leaves this process and holds nothing.
 import { randomBytes } from 'node:crypto';
 import { addressOfKey, signPersonalMessage } from '../src/core/evm.ts';
 
@@ -72,7 +73,7 @@ const session = { cookie, 'x-csrf-token': String(signed.body?.csrfToken), origin
 expect('no CSRF header is refused', (await call('GET', '/v1/wallet/links', { cookie })).status, 403);
 expect('another origin is refused', (await call('GET', '/v1/wallet/links', { ...session, origin: 'https://elsewhere.example' })).status, 403);
 
-const created = await call('POST', '/v1/workspaces', session, { name: 'Automated wallet check' });
+const created = await call('POST', '/v1/workspaces', session, { name: 'Automated check, wallet' });
 expect('workspace opened', created.status, 201);
 expect('linked to the wallet', created.body?.walletLinked, true);
 const id: string = created.body?.workspaceId ?? '';
@@ -88,7 +89,7 @@ expect('lost owner token replaced through the wallet', replaced.status, 201);
 expect('old owner token stops', (await call('GET', '/v1/workspace', { authorization: `Bearer ${created.body?.tokens?.owner}` })).status, 401);
 expect('new owner token works', (await call('GET', '/v1/workspace', { authorization: `Bearer ${replaced.body?.token}` })).status, 200);
 
-const other = await call('POST', '/v1/workspaces', {}, { name: 'Automated wallet check, not linked' });
+const other = await call('POST', '/v1/workspaces', {}, { name: 'Automated check, wallet, not linked' });
 expect(
   'a workspace that is not linked is out of reach',
   (await call('GET', '/v1/workspace', { ...session, 'x-workspace-id': other.body?.workspaceId })).status,
