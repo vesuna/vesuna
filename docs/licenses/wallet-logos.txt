@@ -1,0 +1,9 @@
+Wallet logos in web/assets/wallet-*.svg
+
+MetaMask, Rabby, Coinbase Wallet, Trust Wallet, OKX Wallet, Phantom and Rainbow are names and marks of their
+respective owners. The icons are shown only in the sign-in dialog, to identify each wallet to the person choosing
+one. Vesuna is not affiliated with, sponsored by or endorsed by any of them.
+
+The files were taken from the wallet icons published in the RainbowKit repository
+(github.com/rainbow-me/rainbowkit, packages/rainbowkit/src/wallets/walletConnectors). A title element with the wallet name was added to each; the drawing is unchanged. They contain shapes only:
+no script, no embedded image and no outside reference. The MIT license of this repository does not cover them.
