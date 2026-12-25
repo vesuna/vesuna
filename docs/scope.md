@@ -23,7 +23,7 @@ The buyer is an agency owner who quotes a fixed fee. The operator is the person 
 
 ## Out of scope for the product
 
-Tokens, custody, swaps, bridges, wallets, yield and payment signing.
+Tokens, custody, swaps, bridges, wallets that hold or move funds, yield and payment signing. Wallet sign-in is inside the scope only as a way to prove who is at the console: it signs a text, never a transaction, and the product reads no balance and gates nothing on holdings.
 
 ## Boundary of the guarantee
 

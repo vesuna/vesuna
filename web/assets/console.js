@@ -14,6 +14,12 @@
   let openJobId = null;
   let statement = null;
   let signUpOpen = true;
+  // A wallet session, when there is one: the account, its CSRF token and the workspaces linked to it.
+  let wallet = null;
+  let walletEnabled = false;
+  // Set while a workspace is open through the wallet session, with no token in this tab.
+  let walletWorkspace = null;
+  const WALLET_STORE = 'vesuna.console.walletWorkspace';
   // Tokens from the one-time reveal. Cleared as soon as the reveal closes.
   let fresh = null;
 
@@ -54,6 +60,9 @@
   async function send(method, path, body, extra) {
     const headers = { accept: 'application/json', ...extra };
     if (token) headers.authorization = `Bearer ${token}`;
+    // The wallet session is a cookie, and the server takes it only together with this header.
+    if (wallet) headers['x-csrf-token'] = wallet.csrfToken;
+    if (!token && wallet && walletWorkspace) headers['x-workspace-id'] = walletWorkspace;
     if (body !== undefined) headers['content-type'] = 'application/json';
     let response;
     try {
@@ -127,6 +136,11 @@
     try {
       await task();
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && workspace && walletWorkspace) {
+        wallet = null;
+        signOut('Your wallet session has ended. Sign in with the wallet again to continue.');
+        return;
+      }
       if (error instanceof ApiError && error.status === 401 && workspace) {
         signOut('The server no longer accepts this token. It may have been replaced. Paste the current one to continue.');
         return;
@@ -198,6 +212,7 @@
     $('create-part').hidden = !signUpOpen || fresh !== null;
     $('signup-closed').hidden = signUpOpen;
     $('new-tokens').hidden = fresh === null;
+    renderWallet();
   }
 
   function clearReveal() {
@@ -210,6 +225,8 @@
   }
 
   function signOut(message) {
+    const viaWallet = walletWorkspace !== null;
+    setWalletWorkspace(null);
     remember(null);
     workspace = null;
     jobs = [];
@@ -229,8 +246,9 @@
     for (const alert of document.querySelectorAll('.console .form-error')) alert.textContent = '';
     $('check-answer').hidden = true;
     renderCode();
-    showSignedOut(message ?? 'You are signed out. This tab has forgotten the token.');
-    announce(message ?? 'Signed out. This tab has forgotten the token.');
+    const said = message ?? (viaWallet ? 'You left the workspace. Your wallet is still signed in.' : 'You are signed out. This tab has forgotten the token.');
+    showSignedOut(said);
+    announce(said);
     focusOn($('open-title'));
   }
 
@@ -249,8 +267,110 @@
       el('dd', { text: ROLE[workspace.role] ?? workspace.role }),
       el('dt', { text: 'Opened' }),
       el('dd', { text: utc(workspace.createdAt) }),
+      walletWorkspace ? [el('dt', { text: 'Signed in with' }), el('dd', { text: `Wallet ${short(wallet.address)}` })] : null,
     );
     $('token-admin').hidden = workspace.role !== 'owner';
+    $('keep-note').textContent = walletWorkspace
+      ? 'This tab holds no token. It uses your wallet session, which ends after 24 hours or when you sign out of the wallet.'
+      : 'This tab keeps your token in session storage only. It is forgotten when the tab closes or when you sign out.';
+    $('sign-out').textContent = walletWorkspace ? 'Leave workspace' : 'Sign out';
+    renderWalletLink();
+  }
+
+  // Wallet
+
+  const short = (address) => `${address.slice(0, 6)}...${address.slice(-4)}`;
+  const linked = (id) => wallet?.workspaces?.some((item) => item.workspaceId === id) === true;
+
+  function setWalletWorkspace(id) {
+    walletWorkspace = id;
+    try {
+      if (id) sessionStorage.setItem(WALLET_STORE, id);
+      else sessionStorage.removeItem(WALLET_STORE);
+    } catch {
+      // Storage can be switched off. The choice then lasts until the page reloads.
+    }
+  }
+
+  async function loadWallet() {
+    const state = await api('GET', '/v1/wallet/session');
+    if (!state.signedIn) {
+      wallet = null;
+      return;
+    }
+    wallet = { address: state.address, csrfToken: state.csrfToken, workspaces: [] };
+    wallet.workspaces = (await api('GET', '/v1/wallet/links')).workspaces;
+  }
+
+  function renderWallet() {
+    $('wallet-part').hidden = !walletEnabled;
+    $('wallet-out').hidden = wallet !== null;
+    $('wallet-in').hidden = wallet === null;
+    if (!wallet) return;
+    $('wallet-who').textContent = `Signed in as ${wallet.address}.`;
+    $('wallet-empty').hidden = wallet.workspaces.length > 0;
+    put(
+      $('wallet-workspaces'),
+      wallet.workspaces.map((item) => {
+        const open = el('button', { type: 'button', class: 'primary', text: 'Open' });
+        open.addEventListener('click', () => act(open, $('wallet-in-error'), () => openLinked(item.workspaceId)));
+        return el(
+          'li',
+          null,
+          el('div', null, el('strong', { text: item.name }), el('span', { text: `${item.workspaceId} · ${item.jobs} ${item.jobs === 1 ? 'job' : 'jobs'}` })),
+          open,
+        );
+      }),
+    );
+  }
+
+  function renderWalletLink() {
+    const owner = workspace?.role === 'owner';
+    $('wallet-link').hidden = !walletEnabled || !owner;
+    if (!walletEnabled || !owner) return;
+    const isLinked = linked(workspace.workspaceId);
+    $('wallet-link-note').textContent = isLinked
+      ? `Wallet ${wallet.address} can open this workspace as owner and replace its tokens. Removing the link does not change any token.`
+      : wallet
+        ? `Link wallet ${wallet.address} and it can open this workspace as owner, even if both tokens are lost.`
+        : 'Link a wallet and it can open this workspace as owner, even if both tokens are lost. Your wallet signs one message. No transaction is sent.';
+    $('wallet-link-button').textContent = isLinked ? 'Remove the wallet link' : wallet ? 'Link this wallet' : 'Sign in with a wallet to link it';
+  }
+
+  /** Opens a workspace through the wallet session. No token is kept in this tab. */
+  async function openLinked(workspaceId) {
+    remember(null);
+    setWalletWorkspace(workspaceId);
+    try {
+      workspace = await api('GET', '/v1/workspace');
+    } catch (error) {
+      setWalletWorkspace(null);
+      throw error;
+    }
+    clearReveal();
+    renderWorkspace();
+    show('jobs');
+    setState('');
+    announce(`Opened ${workspace.name} as owner with your wallet.`);
+    focusOn($('workspace-title'));
+    try {
+      await loadJobs();
+    } catch (error) {
+      $('jobs-state').hidden = true;
+      $('jobs-error').textContent = `${error.message} Use Refresh to try again.`;
+    }
+  }
+
+  async function connectWallet() {
+    let session;
+    try {
+      session = await window.VesunaWallet.connect();
+    } catch {
+      // The dialog was closed without signing in.
+      return false;
+    }
+    wallet = { address: session.address, csrfToken: session.csrfToken, workspaces: session.workspaces };
+    return true;
   }
 
   /** Signs in with a candidate token. The token is kept only once the server has accepted it. */
@@ -657,6 +777,7 @@ console.log('Left on this job:', settled.balance.availableMicros);
       throw error;
     }
     fresh = made.tokens;
+    if (made.walletLinked && wallet) wallet.workspaces = (await api('GET', '/v1/wallet/links')).workspaces;
     form.reset();
     $('owner-token').textContent = fresh.owner;
     $('operator-token').textContent = fresh.operator;
@@ -688,6 +809,47 @@ console.log('Left on this job:', settled.balance.availableMicros);
   });
 
   $('sign-out').addEventListener('click', () => signOut());
+
+  $('wallet-connect').addEventListener('click', () =>
+    act($('wallet-connect'), $('wallet-error'), async () => {
+      if (!(await connectWallet())) return;
+      renderWallet();
+      announce(`Signed in with wallet ${short(wallet.address)}.`);
+      focusOn($('wallet-title'));
+    }),
+  );
+  $('wallet-sign-out').addEventListener('click', () =>
+    act($('wallet-sign-out'), $('wallet-in-error'), async () => {
+      await api('POST', '/v1/wallet/sign-out', {});
+      wallet = null;
+      renderWallet();
+      announce('Signed out of the wallet.');
+      focusOn($('wallet-title'));
+    }),
+  );
+  $('wallet-link-button').addEventListener('click', () =>
+    act($('wallet-link-button'), $('wallet-link-error'), async () => {
+      if (!wallet) {
+        if (await connectWallet()) renderWalletLink();
+        return;
+      }
+      if (linked(workspace.workspaceId)) {
+        await api('POST', `/v1/wallet/links/${workspace.workspaceId}/removal`, {});
+        wallet.workspaces = wallet.workspaces.filter((item) => item.workspaceId !== workspace.workspaceId);
+        if (walletWorkspace) {
+          signOut('The wallet link was removed, so the wallet can no longer open this workspace. Its tokens still work.');
+          return;
+        }
+        announce('The wallet link was removed.');
+      } else {
+        // Sent with the owner token of this tab and the wallet session together: the server asks for both.
+        await api('POST', '/v1/wallet/links', {});
+        wallet.workspaces = (await api('GET', '/v1/wallet/links')).workspaces;
+        announce(`Wallet ${short(wallet.address)} is linked to this workspace.`);
+      }
+      renderWalletLink();
+    }),
+  );
   $('job-back').addEventListener('click', closeJob);
   $('jobs-refresh').addEventListener('click', () =>
     act($('jobs-refresh'), $('jobs-error'), async () => {
@@ -793,18 +955,23 @@ console.log('Left on this job:', settled.balance.availableMicros);
   onSubmit('replace-form', 'replace-error', async (form) => {
     const role = form.elements.role.value;
     const warning =
-      role === 'owner'
-        ? 'Replace the owner token? The one this tab is using stops working at once. This tab switches to the new one.'
-        : 'Replace the operator token? The current one stops working at once, so code that uses it fails until you update it.';
+      role === 'owner' && walletWorkspace
+        ? 'Replace the owner token? The current one stops working at once. This tab stays signed in with your wallet.'
+        : role === 'owner'
+          ? 'Replace the owner token? The one this tab is using stops working at once. This tab switches to the new one.'
+          : 'Replace the operator token? The current one stops working at once, so code that uses it fails until you update it.';
     if (!confirm(warning)) return;
     const made = await api('POST', '/v1/tokens', { role });
-    if (made.role === 'owner') remember(made.token);
+    // A tab opened with the wallet keeps using the wallet session and never stores the token.
+    if (made.role === 'owner' && !walletWorkspace) remember(made.token);
     $('replaced-token').textContent = made.token;
     $('replaced-title').textContent = `New ${made.role} token`;
     $('replaced-note').textContent =
-      made.role === 'owner'
-        ? 'Save it now. This page cannot show it again. The old owner token no longer works and this tab now uses the new one.'
-        : 'Save it now and put it in your code. This page cannot show it again. The old operator token no longer works.';
+      made.role === 'owner' && walletWorkspace
+        ? 'Save it now. This page cannot show it again. The old owner token no longer works. This tab stays signed in with your wallet.'
+        : made.role === 'owner'
+          ? 'Save it now. This page cannot show it again. The old owner token no longer works and this tab now uses the new one.'
+          : 'Save it now and put it in your code. This page cannot show it again. The old operator token no longer works.';
     $('replaced').hidden = false;
     announce(`New ${made.role} token created. Save it now. It cannot be shown again.`);
     focusOn($('replaced-title'));
@@ -827,11 +994,35 @@ console.log('Left on this job:', settled.balance.availableMicros);
       const status = await api('GET', '/status');
       setBuild(status.build);
       signUpOpen = status.workspaces?.signUp === 'open';
+      walletEnabled = status.workspaces?.walletSignIn === true && typeof window.VesunaWallet?.connect === 'function';
     } catch {
       // The forms below still report a server that does not answer.
     }
+    if (walletEnabled) {
+      try {
+        await loadWallet();
+      } catch {
+        // Without an answer the page shows the wallet as signed out. Signing in again repairs it.
+        wallet = null;
+      }
+    }
     const saved = remembered();
     if (!saved) {
+      let reopen = null;
+      try {
+        reopen = sessionStorage.getItem(WALLET_STORE);
+      } catch {
+        // Storage can be switched off.
+      }
+      if (wallet && reopen && linked(reopen)) {
+        setState('Loading your workspace.');
+        try {
+          await openLinked(reopen);
+          return;
+        } catch {
+          // Falls through to the signed-out view, where the workspace is listed again.
+        }
+      }
       showSignedOut('');
       return;
     }

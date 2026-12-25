@@ -120,7 +120,7 @@ On a server started with `SELF_SERVE=on`, anyone can open a workspace over HTTP.
 
 ### POST /v1/workspaces
 
-No token. Body: `name` (2 to 80 characters). Returns 201 with `workspaceId`, `name`, `createdAt` and `tokens.owner` and `tokens.operator`. Each token is shown in this one response and never again. There is no email, no password and no recovery: the owner token can replace either token, and if both are lost the workspace cannot be reached.
+No token. Body: `name` (2 to 80 characters). Returns 201 with `workspaceId`, `name`, `createdAt` and `tokens.owner` and `tokens.operator`. Each token is shown in this one response and never again. There is no email and no password. The owner token can replace either token. If both are lost, the workspace can be reached only through a wallet its owner linked beforehand, see [Wallet sign-in](#wallet-sign-in). When the request carries a wallet session and its `X-CSRF-Token`, the new workspace is linked to that wallet and `walletLinked` is `true`.
 
 One address may open 5 workspaces an hour (429 `rate_limited`, with `Retry-After`). The server accepts 500 new workspaces in any 24 hours (429 `signups_paused`); a workspace deleted in that time still counts. Both caps are stored in the database, so a restart does not reset them. An IPv6 address is counted by its /64. The address is stored only as a keyed hash, for 24 hours. There is no bot check. The caps can be changed, see [configuration.md](configuration.md).
 
@@ -139,6 +139,26 @@ Returns `workspaceId`, `name`, `role` (`owner` or `operator`), `createdAt` and t
 ### POST /v1/tokens
 
 Owner only. Body: `role` (`owner` or `operator`). Revokes every token of that role and returns a new one, once. Use it to replace a lost token or cut off a leaked one. Replacing the owner token ends the token that made the call.
+
+### Wallet sign-in
+
+Only on a server where workspace sign-up is open; elsewhere these routes answer 404. It is a second way for a person in a browser to act as the owner of a workspace. Code and agents keep using tokens.
+
+An account proves itself by signing a text. The server never asks a wallet for a transaction, holds no funds and reads nothing from any chain. Only plain account signatures are accepted (EIP-191 `personal_sign`); a contract account cannot sign in.
+
+| Route | Access | What it does |
+| ----- | ------ | ------------ |
+| `POST /v1/wallet/challenges` | Open, 20 a minute per address | Body: `address`. Returns `nonce`, `message` and `expiresAt`. The message follows the Sign-In with Ethereum layout, names this site and the account, and expires after ten minutes |
+| `POST /v1/wallet/sessions` | Open, 20 a minute per address | Body: `nonce`, `signature` (65 bytes as hex). Removes the challenge whatever the outcome, so one works once. Sets the `vs_wallet` cookie (`HttpOnly`, `SameSite=Strict`, path `/v1`, 24 hours) and returns `address`, `csrfToken`, `expiresAt` and the linked `workspaces`. 401 `signature_invalid` otherwise |
+| `GET /v1/wallet/session` | Open | `signedIn`, and with a session the `address`, `csrfToken` and `expiresAt` |
+| `GET /v1/wallet/links` | Wallet session | The workspaces linked to the account |
+| `POST /v1/wallet/links` | Wallet session and the owner token of the workspace, together | Links that workspace to the account. A wallet holds 50 links at most (409 `wallet_links_full`) |
+| `POST /v1/wallet/links/{workspaceId}/removal` | Wallet session | Removes one link. No token changes |
+| `POST /v1/wallet/sign-out` | Wallet session | Ends the session |
+
+"Wallet session" means the cookie together with the `X-CSRF-Token` header, on reads as well as writes. A request with an `Origin` other than this site is refused (403 `origin_not_allowed`).
+
+With a wallet session, any `/v1` route that takes an owner token also accepts, in place of the `Authorization` header, the header `X-Workspace-Id` naming a linked workspace. The request then acts as that workspace's owner. A workspace the wallet is not linked to answers 404 `workspace_not_linked`. A request that carries an `Authorization` header is judged by its token alone. To recover a workspace whose tokens are lost, sign in with the linked wallet and call `POST /v1/tokens`.
 
 ### GET /v1/jobs
 
@@ -272,6 +292,7 @@ The request log records the route template, status, duration and identifiers. It
 - Example sessions and the index of their runs are deleted after the session expires. Once that happens the statements cannot be fetched.
 - The ledger rows of an example run stay. They hold random identifiers and the fixed scenario, and no visitor input other than the chosen limit.
 - Ledger events cannot be edited, and cannot be deleted one by one. They go only when their whole workspace is deleted.
+- A wallet that signs in leaves its account address in the session record for 24 hours, and in a link record for as long as the link and its workspace exist. The session cookie is stored as a hash. No signature and no key is stored.
 - A workspace keeps its name, its jobs' client references, and each request's label, provider name, tool name, amounts and the provider request id you send. Do not put client names or secrets in those fields. The owner can delete the workspace with `POST /v1/workspace/deletion`. What that removes and what stays is in [retention.md](retention.md).
 
 ## Limits of this stage

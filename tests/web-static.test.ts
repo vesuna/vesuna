@@ -226,3 +226,23 @@ test('the official record is served as JSON and the links page names it', async 
     assert.ok(page.includes('<a href="/links">Official links</a>'), path);
   }
 });
+
+test('the wallet picker and its logos are served from this site, and the logos are plain drawings', async () => {
+  const page = await (await fetch(`${app.url}/app`)).text();
+  assert.ok(page.indexOf('/assets/wallet.js') < page.indexOf('/assets/console.js'), 'the picker loads before the console');
+  const script = await fetch(`${app.url}/assets/wallet.js`);
+  assert.equal(script.status, 200);
+  const source = await script.text();
+  // The picker asks a wallet for an account and a message signature, and for nothing that moves funds.
+  assert.deepEqual([...source.matchAll(/request\(\{ method: '([a-zA-Z_]+)'/g)].map((found) => found[1]).sort(), ['eth_requestAccounts', 'personal_sign']);
+  assert.doesNotMatch(source, /eth_sendTransaction|eth_signTypedData|wallet_switchEthereumChain|eth_sign'/);
+  for (const id of ['metamask', 'rabby', 'coinbase', 'trust', 'okx', 'phantom', 'rainbow']) {
+    assert.ok(source.includes(`id: '${id}'`), id);
+    const logo = await fetch(`${app.url}/assets/wallet-${id}.svg`);
+    assert.equal(logo.status, 200, id);
+    assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
+    const drawing = await logo.text();
+    assert.match(drawing, /<title>[^<]+<\/title>/);
+    assert.doesNotMatch(drawing, /<script|<image|foreignObject|href=|\son[a-z]+=|<style|url\(\s*['"]?https?:/i, id);
+  }
+});

@@ -9,6 +9,7 @@ What the service stores for a workspace, what deleting a workspace removes, and 
 - Each job: client reference, policy, limit, deadline, status.
 - Each request: label, provider name, tool name, quoted maximum, charge, provider request id, state.
 - Each limit request and its decision.
+- The account address of every wallet its owner linked, and when. A link is removed by the wallet's owner or with the workspace.
 - The journal: one row for every decision, with the member who made it.
 
 Prompts, model outputs, provider keys and client documents are never sent to the service, so none are stored.
@@ -54,6 +55,7 @@ The 30 days is a constant in `src/ledger/retention.ts`, not a setting.
 
 - Sign-up records. Each accepted sign-up stores a keyed hash of the address it came from and the time. The address itself is not stored. IPv6 addresses are cut to their /64 first. Rows are removed 24 hours after they are written.
 - Example sessions and the index of their runs are removed when the session expires, after two hours. From then on nobody can open the run's statement, though its ledger rows stay until the 30 days are over.
+- Wallet sign-in. A sign-in text is removed when it is used, or within a day of its ten minutes running out. A session holds the account address and a hash of its cookie and is removed within a day of its 24 hours running out. No signature is stored.
 - Deletion records are kept without limit. They hold no content.
 
 ## Decided

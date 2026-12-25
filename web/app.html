@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/assets/console.css" />
     <script src="/assets/shared.js" defer></script>
     <script src="/assets/motion.js" defer></script>
+    <script src="/assets/wallet.js" defer></script>
     <script src="/assets/console.js" defer></script>
   </head>
   <body class="inner-coast">
@@ -50,6 +51,21 @@
         <noscript><p>This page needs JavaScript. The same actions are available over HTTP, described in <a href="/docs">the docs</a>.</p></noscript>
 
         <div class="entry" id="signed-out" hidden>
+          <section class="console-block wallet-block" id="wallet-part" aria-labelledby="wallet-title" hidden>
+            <h2 id="wallet-title" tabindex="-1">Sign in with a wallet</h2>
+            <div id="wallet-out">
+              <p>A wallet linked to your workspace opens it without a token and can replace a token you lost. Your wallet signs one message. No transaction is sent.</p>
+              <p class="form-error" role="alert" id="wallet-error"></p>
+              <div class="actions"><button type="button" class="primary" id="wallet-connect">Sign in</button></div>
+            </div>
+            <div id="wallet-in" hidden>
+              <p id="wallet-who"></p>
+              <ul class="wallet-workspaces" id="wallet-workspaces"></ul>
+              <p id="wallet-empty" hidden>No workspace is linked to this wallet yet. Open one below and it is linked to this wallet. To link one you already have, open it with its owner token first.</p>
+              <p class="form-error" role="alert" id="wallet-in-error"></p>
+              <div class="actions"><button type="button" class="secondary" id="wallet-sign-out">Sign out of the wallet</button></div>
+            </div>
+          </section>
           <section class="console-block" aria-labelledby="open-title">
             <h2 id="open-title" tabindex="-1">Open a workspace</h2>
             <div id="create-part">
@@ -97,7 +113,7 @@
               <button type="button" class="secondary" id="sign-out">Sign out</button>
             </div>
             <dl class="facts" id="workspace-facts"></dl>
-            <p class="hint">This tab keeps your token in session storage only. It is forgotten when the tab closes or when you sign out.</p>
+            <p class="hint" id="keep-note">This tab keeps your token in session storage only. It is forgotten when the tab closes or when you sign out.</p>
           </section>
 
           <div id="jobs-view">
@@ -133,6 +149,14 @@
                 <p class="form-error" role="alert" id="job-form-error"></p>
                 <div class="actions"><button type="submit" class="primary">Create job</button></div>
               </form>
+            </section>
+
+            <section class="console-block" id="wallet-link" aria-labelledby="wallet-link-title" hidden>
+              <p class="chapter">Owner only</p>
+              <h2 id="wallet-link-title">Wallet access</h2>
+              <p id="wallet-link-note"></p>
+              <p class="form-error" role="alert" id="wallet-link-error"></p>
+              <div class="actions"><button type="button" class="secondary" id="wallet-link-button"></button></div>
             </section>
 
             <section class="console-block" id="token-admin" aria-labelledby="token-admin-title" hidden>
