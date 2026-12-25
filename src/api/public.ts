@@ -273,7 +273,7 @@ function index(app: AppState, routes: () => Route[]): Reply {
       mode: app.selfServe ? 'workspaces-and-examples' : 'simulated',
       notice: app.selfServe ? WORKSPACE_NOTICE : SIMULATED_NOTICE,
       build: app.build,
-      console: '/app',
+      console: '/dashboard',
       usage: '/api/usage',
       statements: '/api/statements',
       docs: '/docs',

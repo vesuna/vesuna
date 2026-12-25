@@ -103,7 +103,9 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     route('GET', '/assets/report\\.mp4', ({ req }) => video(files, 'report', req.headers.range)),
     route('GET', '/docs', () => page(files, 'docs.html', origin)),
     route('GET', '/developers', () => page(files, 'developers.html', origin)),
-    route('GET', '/app', () => page(files, 'app.html', origin)),
+    route('GET', '/dashboard', () => page(files, 'app.html', origin)),
+    // The dashboard lived at /app before. Links to the old address still arrive.
+    route('GET', '/app', async () => ({ status: 308, json: { moved: '/dashboard' }, headers: { location: '/dashboard' } })),
     route('GET', '/links', () => page(files, 'links.html', origin)),
     // The one place a contract address is published. The links page and outside checkers read the same file.
     route('GET', '/\\.well-known/vesuna\\.json', () => file(files, 'official.json', 'application/json; charset=utf-8')),

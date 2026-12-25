@@ -12,7 +12,7 @@ Open `/review` to keep the same job and test the owner's decision. Approval chan
 
 ## Use it
 
-Open a workspace at `/app` on a server with sign-up switched on, or with one request:
+Open a workspace at `/dashboard` on a server with sign-up switched on, or with one request:
 
 ```bash
 curl -s -X POST https://vesuna.app/v1/workspaces -H 'content-type: application/json' -d '{"name":"My agency"}'
