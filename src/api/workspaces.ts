@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { publicReason } from '../core/export.ts';
 import { CURRENCY, parseMicros } from '../core/money.ts';
 import type { Operation } from '../core/types.ts';
@@ -7,10 +7,12 @@ import {
   cancelJob,
   confirmNoCharge,
   createWorkspace,
+  deleteWorkspace,
   fromStoredMode,
   getJob,
   getOperation,
   requestOperation,
+  resumeJob,
   settle,
 } from '../ledger/ledger.ts';
 import { CALLER_REPORTED, currentPolicyId } from '../policies.ts';
@@ -24,22 +26,83 @@ const OPERATOR = 'operator';
 const TOKEN_NOTICE = 'Each token is shown once. Only its hash is stored, so a lost token cannot be shown again. The owner token can issue a replacement.';
 const CALLER_DESTINATION = { kind: 'caller-reported', description: 'Called by your own code with your own key. Vesuna does not contact this provider.' };
 
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+const RETENTION_NOTICE =
+  'The workspace, its jobs, journal rows and tokens were removed from the database. A deletion record remains: workspace id, time, and row counts. Request log lines and platform storage recovery points expire on the platform schedule. See docs/retention.md.';
+
+/**
+ * What sign-up caps count as one address. An IPv6 customer usually holds a whole /64, so the first four groups
+ * stand for the address; counting full addresses would give one machine an endless supply.
+ */
+export function signupAddress(ip: string): string {
+  const address = ip.trim().toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(address);
+  if (mapped) return mapped[1]!;
+  if (!address.includes(':')) return address;
+  const [head = '', tail] = address.split('%')[0]!.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+}
+
+/**
+ * The durable half of the sign-up caps. The in-memory limiter forgets on every restart or eviction; these rows do not.
+ * Only a keyed hash of the address is stored, and rows are removed after 24 hours.
+ */
+async function admitSignup(app: AppState, address: string, now: Date): Promise<void> {
+  const hourAgo = new Date(now.getTime() - HOUR_MS);
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+  await app.db.tx(async (client) => {
+    await client.query('INSERT INTO settings (name, value) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING', [
+      'signup_address_secret',
+      randomBytes(32).toString('hex'),
+    ]);
+    const secret = (await client.query('SELECT value FROM settings WHERE name = $1', ['signup_address_secret'])).rows[0].value;
+    const addressKey = createHmac('sha256', secret).update(address).digest('hex');
+
+    const fromAddress = await client.query('SELECT COUNT(*) AS n, MIN(created_at) AS first FROM signups WHERE address_key = $1 AND created_at > $2', [
+      addressKey,
+      hourAgo,
+    ]);
+    if (fromAddress.rows[0].n >= app.limits.workspacesPerHourPerAddress) {
+      const seconds = Math.max(1, Math.ceil((new Date(fromAddress.rows[0].first).getTime() + HOUR_MS - now.getTime()) / 1000));
+      throw new HttpError(429, 'rate_limited', 'Too many requests. Try again shortly.', { 'retry-after': String(seconds) });
+    }
+    // A workspace deleted in the window still counts, so opening and deleting cannot be used to get past the cap.
+    const recent = await client.query(
+      'SELECT (SELECT COUNT(*) FROM workspaces WHERE created_at > $1) + (SELECT COUNT(*) FROM workspace_deletions WHERE deleted_at > $1) AS n',
+      [dayAgo],
+    );
+    if (recent.rows[0].n >= app.limits.workspacesPerDay) {
+      throw new HttpError(429, 'signups_paused', 'New workspaces are paused for today. Try again tomorrow.', { 'retry-after': '3600' });
+    }
+    await client.query('INSERT INTO signups (address_key, created_at) VALUES ($1, $2)', [addressKey, now]);
+  });
+}
+
+/** Removes sign-up records older than the 24 hours the caps look back. Returns how many went. */
+export async function purgeSignupRecords(app: Pick<AppState, 'db'>, now = new Date()): Promise<number> {
+  const result = await app.db.query('DELETE FROM signups WHERE created_at <= $1', [new Date(now.getTime() - DAY_MS)]);
+  return result.rowCount ?? 0;
+}
+
 /**
  * Opens a workspace for anyone who asks, when the deployment allows it. No email and no password: the two tokens
  * are the account. The caps keep one address, or everyone together, from filling the database.
  */
 async function postWorkspace(app: AppState, ctx: Context): Promise<Reply> {
   if (!app.selfServe) throw new HttpError(404, 'not_found', 'No such route.');
-  app.limiter.take(`signup:${ctx.ip}`, app.limits.workspacesPerHourPerAddress, 3_600_000, ctx.now);
+  const address = signupAddress(ctx.ip);
+  app.limiter.take(`signup:${address}`, app.limits.workspacesPerHourPerAddress, HOUR_MS, ctx.now);
   const body = shape(await readJson(ctx.req), { name: 'string' });
   const name = body.name.trim();
   if (name.length < 2 || name.length > 80) throw new HttpError(400, 'field_invalid', 'name must be 2 to 80 characters.');
-
-  const dayAgo = new Date(ctx.now.getTime() - 86_400_000);
-  const recent = await app.db.query('SELECT COUNT(*) AS n FROM workspaces WHERE created_at > $1', [dayAgo]);
-  if (recent.rows[0].n >= app.limits.workspacesPerDay) {
-    throw new HttpError(429, 'signups_paused', 'New workspaces are paused for today. Try again tomorrow.', { 'retry-after': '3600' });
-  }
+  await admitSignup(app, address, ctx.now);
 
   const workspaceId = `ws-${randomBytes(8).toString('hex')}`;
   await createWorkspace(
@@ -72,6 +135,8 @@ async function getWorkspace(app: AppState, ctx: Context): Promise<Reply> {
     [who.workspaceId],
   );
   const row = found.rows[0];
+  // Deleted between the token check and this read.
+  if (!row) throw new HttpError(401, 'unauthorized', 'A valid bearer token is required.', { 'www-authenticate': 'Bearer' });
   return {
     status: 200,
     json: { workspaceId: who.workspaceId, name: row.name, role: who.role, createdAt: row.created_at.toISOString(), jobs: row.jobs },
@@ -231,6 +296,46 @@ async function postCancel(app: AppState, ctx: Context): Promise<Reply> {
   return { status: 200, json: { jobId: job.id, status: job.status }, headers: PRIVATE };
 }
 
+/**
+ * Owner-only. Reopens a job that froze on a charge above its hold. The charge stays recorded in full; the owner
+ * states how many overcharges they have read on the statement, and the job reopens only if that is all of them.
+ */
+async function postResume(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), { acknowledgedIncidents: 'integer' });
+  const result = await resumeJob(app.db, who, ctx.params.jobId!, body, ctx.now);
+  ctx.note({ jobId: result.job.id, applied: result.applied, acknowledgedIncidents: result.acknowledgedIncidents });
+  return {
+    status: 200,
+    json: {
+      jobId: result.job.id,
+      status: result.job.status,
+      applied: result.applied,
+      acknowledgedIncidents: result.acknowledgedIncidents,
+      budget: {
+        limitMicros: result.job.limitMicros,
+        confirmedMicros: result.balance.confirmed,
+        heldMicros: result.balance.held,
+        availableMicros: result.balance.available,
+      },
+    },
+    headers: PRIVATE,
+  };
+}
+
+/** Owner-only and final. The token that asked stops working with the same call, so a repeat is answered 401. */
+async function postWorkspaceDeletion(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  const body = shape(await readJson(ctx.req), { confirmWorkspaceId: 'string' });
+  const result = await deleteWorkspace(app.db, who, body, ctx.now);
+  ctx.note({ deleted: true, jobs: result.removed.jobs, events: result.removed.events });
+  return {
+    status: 200,
+    json: { workspaceId: result.workspaceId, deletedAt: result.deletedAt.toISOString(), removed: result.removed, retention: RETENTION_NOTICE },
+    headers: PRIVATE,
+  };
+}
+
 export function workspaceRoutes(app: AppState): Route[] {
   return [
     route('POST', '/v1/workspaces', (ctx) => postWorkspace(app, ctx)),
@@ -241,5 +346,7 @@ export function workspaceRoutes(app: AppState): Route[] {
     route('POST', '/v1/jobs/:jobId/operations/:operationId/settlement', (ctx) => postSettlement(app, ctx)),
     route('POST', '/v1/jobs/:jobId/operations/:operationId/release', (ctx) => postRelease(app, ctx)),
     route('POST', '/v1/jobs/:jobId/cancel', (ctx) => postCancel(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/resume', (ctx) => postResume(app, ctx)),
+    route('POST', '/v1/workspace/deletion', (ctx) => postWorkspaceDeletion(app, ctx)),
   ];
 }

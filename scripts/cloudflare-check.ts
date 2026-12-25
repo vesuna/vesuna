@@ -41,8 +41,8 @@ try {
     console.log(`${check.ok ? 'ok  ' : 'FAIL'} ${check.name}${check.detail ? ` (${check.detail})` : ''}`);
     if (!check.ok) failed = true;
   }
-  if (checks.length !== 6) {
-    console.error(`Expected 6 engine checks, got ${checks.length}.`);
+  if (checks.length !== 8) {
+    console.error(`Expected 8 engine checks, got ${checks.length}.`);
     failed = true;
   }
   engine.kill();

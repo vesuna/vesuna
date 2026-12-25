@@ -12,5 +12,5 @@ test('the SQLite database in Node gives the ledger what it needs: rollback, one 
     checks.filter((check) => !check.ok),
     [],
   );
-  assert.equal(checks.length, 6);
+  assert.equal(checks.length, 8);
 });

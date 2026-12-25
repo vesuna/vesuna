@@ -187,6 +187,9 @@ export async function createWorkspace(
 ): Promise<void> {
   if (input.members.some((member) => member.actorId.startsWith(SYSTEM_PREFIX))) throw invalid('field_invalid', 'Reserved actor id.');
   await tx(db, async (client) => {
+    // A deleted workspace's id is never handed out again, so nothing new can sit under its deletion record.
+    const retired = await client.query('SELECT 1 FROM workspace_deletions WHERE workspace_id = $1', [input.id]);
+    if (retired.rowCount) throw conflict('workspace_id_retired', 'This workspace id belonged to a deleted workspace.');
     await client.query('INSERT INTO workspaces (id, name, created_at) VALUES ($1, $2, $3)', [input.id, input.name, now]);
     for (const member of input.members) {
       await client.query('INSERT INTO members (workspace_id, actor_id, role) VALUES ($1, $2, $3)', [input.id, member.actorId, member.role]);
@@ -589,6 +592,117 @@ export async function cancelJob(db: Db, actor: Actor, jobId: string, reason: str
     await client.query("UPDATE jobs SET status = 'canceled', status_reason = $2 WHERE id = $1", [job.id, reason]);
     await append(client, job, null, 'job.canceled', actor.actorId, { reason }, now);
     return { ...job, status: 'canceled', statusReason: reason };
+  });
+}
+
+export interface Resumption {
+  job: Job;
+  /** False when this review had already reopened the job, so the call changed nothing. */
+  applied: boolean;
+  acknowledgedIncidents: number;
+  balance: { confirmed: bigint; held: bigint; available: bigint };
+}
+
+/**
+ * Owner-only. Reopens a job frozen by a charge above its reservation. Every recorded charge stays as it is.
+ * The owner states how many overcharges they have read, so one that lands in between is never accepted unseen.
+ */
+export async function resumeJob(db: Db, actor: Actor, jobId: string, input: { acknowledgedIncidents: number }, now = new Date()): Promise<Resumption> {
+  const stated = input.acknowledgedIncidents;
+  if (!Number.isSafeInteger(stated) || stated < 1) throw invalid('field_invalid', 'acknowledgedIncidents must be a whole number of 1 or more.');
+
+  return tx(db, async (client) => {
+    const job = await lockJob(client, actor, jobId);
+    if ((await roleOf(client, actor)) !== 'owner') throw forbidden('owner_required');
+    if (job.status === 'canceled') throw conflict('job_canceled', 'A canceled job cannot be resumed.');
+
+    const incidents = await client.query("SELECT payload FROM events WHERE job_id = $1 AND type = 'incident.overcharge' ORDER BY seq", [job.id]);
+    const last = await client.query("SELECT payload FROM events WHERE job_id = $1 AND type = 'job.resumed' ORDER BY seq DESC LIMIT 1", [job.id]);
+    const reviewed = last.rows[0] ? Number(last.rows[0].payload.acknowledgedIncidents) : 0;
+    const totals = await balance(client, job);
+
+    if (job.status === 'open') {
+      // A job is open after a review only while no later overcharge exists, so the same number means the same review.
+      if (reviewed > 0 && reviewed === stated) return { job, applied: false, acknowledgedIncidents: reviewed, balance: totals };
+      throw conflict('not_frozen', 'The job is not frozen.');
+    }
+    if (job.statusReason !== 'overcharge') throw conflict('freeze_not_reviewable', 'This freeze has no review path.');
+    if (stated !== incidents.rows.length) {
+      throw conflict('incidents_changed', `The job has ${incidents.rows.length} recorded overcharge(s). Read the statement again and send that number.`);
+    }
+
+    await client.query("UPDATE jobs SET status = 'open', status_reason = NULL WHERE id = $1", [job.id]);
+    const excess = incidents.rows.slice(reviewed).reduce((sum: bigint, row) => sum + BigInt(row.payload.excessMicros), 0n);
+    await append(
+      client,
+      job,
+      null,
+      'job.resumed',
+      actor.actorId,
+      {
+        reason: 'overcharge_reviewed',
+        acknowledgedIncidents: stated,
+        acceptedExcessMicros: excess.toString(),
+        confirmedMicros: totals.confirmed.toString(),
+        heldMicros: totals.held.toString(),
+        limitMicros: job.limitMicros.toString(),
+        availableMicros: totals.available.toString(),
+      },
+      now,
+    );
+    return { job: { ...job, status: 'open', statusReason: null }, applied: true, acknowledgedIncidents: stated, balance: totals };
+  });
+}
+
+export interface WorkspaceDeletion {
+  workspaceId: string;
+  deletedAt: Date;
+  removed: { jobs: number; operations: number; limitRequests: number; events: number; tokens: number };
+}
+
+/**
+ * Owner-only and not reversible. Removes the workspace with every job, journal row and token in one transaction,
+ * and leaves a record with counts only. Refused while any request still holds money, so no outcome is left open.
+ */
+export async function deleteWorkspace(db: Db, actor: Actor, input: { confirmWorkspaceId: string }, now = new Date()): Promise<WorkspaceDeletion> {
+  return tx(db, async (client) => {
+    const role = await roleOf(client, actor);
+    if (!role) throw notFound('workspace_not_found');
+    if (role !== 'owner') throw forbidden('owner_required');
+    if (input.confirmWorkspaceId !== actor.workspaceId) {
+      throw invalid('confirmation_mismatch', 'confirmWorkspaceId must be the id of the workspace this token belongs to.');
+    }
+    const id = actor.workspaceId;
+    const held = await client.query("SELECT COUNT(*) AS n FROM operations WHERE workspace_id = $1 AND state IN ('reserved', 'dispatching', 'unknown')", [id]);
+    if (held.rows[0].n > 0) {
+      throw conflict('holds_open', `${held.rows[0].n} request(s) still hold money. Settle or release each one, then delete the workspace.`);
+    }
+
+    const size = await client.query(
+      `SELECT (SELECT COUNT(*) FROM jobs WHERE workspace_id = $1) AS jobs,
+              (SELECT COUNT(*) FROM operations WHERE workspace_id = $1) AS operations,
+              (SELECT COUNT(*) FROM events WHERE workspace_id = $1) AS events`,
+      [id],
+    );
+    const { jobs, operations, events } = size.rows[0];
+    // The record goes in first: the journal's delete rule lets rows go only for a workspace that has one.
+    await client.query('INSERT INTO workspace_deletions (workspace_id, deleted_at, deleted_by, jobs, operations, events) VALUES ($1, $2, $3, $4, $5, $6)', [
+      id,
+      now,
+      actor.actorId,
+      jobs,
+      operations,
+      events,
+    ]);
+    await client.query('DELETE FROM events WHERE workspace_id = $1', [id]);
+    const limitRequests = await client.query('DELETE FROM amendments WHERE workspace_id = $1', [id]);
+    await client.query('DELETE FROM operations WHERE workspace_id = $1', [id]);
+    await client.query('DELETE FROM sandbox_runs WHERE workspace_id = $1', [id]);
+    await client.query('DELETE FROM jobs WHERE workspace_id = $1', [id]);
+    const tokens = await client.query('DELETE FROM api_tokens WHERE workspace_id = $1', [id]);
+    await client.query('DELETE FROM members WHERE workspace_id = $1', [id]);
+    await client.query('DELETE FROM workspaces WHERE id = $1', [id]);
+    return { workspaceId: id, deletedAt: now, removed: { jobs, operations, limitRequests: limitRequests.rowCount, events, tokens: tokens.rowCount } };
   });
 }
 

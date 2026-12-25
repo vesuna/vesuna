@@ -92,6 +92,8 @@ export interface StatementExport {
   marginAfterApiChargesMicros: bigint | null;
   marginUnavailableReason: string | null;
   incidents: Statement['incidents'];
+  incidentReviews: Statement['incidentReviews'];
+  incidentsAwaitingReview: number;
   operations: ExportLine[];
   omissions: string[];
 }
@@ -134,6 +136,8 @@ export function buildExport(
     marginAfterApiChargesMicros: statement.marginAfterApiChargesMicros,
     marginUnavailableReason: statement.marginUnavailableReason,
     incidents: statement.incidents,
+    incidentReviews: statement.incidentReviews,
+    incidentsAwaitingReview: statement.incidentsAwaitingReview,
     operations: statement.lines.map((line) => ({
       operationId: line.operationId,
       label: line.label,

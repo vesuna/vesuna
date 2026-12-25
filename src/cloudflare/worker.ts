@@ -3,7 +3,8 @@ import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
 import { createApp } from '../api/app.ts';
 import { purgeExpiredExamples } from '../api/example.ts';
 import type { Files } from '../api/static.ts';
-import { readLiveConfig } from '../config.ts';
+import { purgeSignupRecords } from '../api/workspaces.ts';
+import { readLimits, readLiveConfig } from '../config.ts';
 import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { respond } from './bridge.ts';
@@ -73,6 +74,7 @@ export class Ledger extends DurableObject<Env> {
       schemaVersion,
       secureCookies: true,
       selfServe: env.SELF_SERVE === 'on',
+      limits: readLimits(strings(env)),
       publicOrigin: env.PUBLIC_ORIGIN,
       allowedOrigins: env.PUBLIC_ORIGIN ? [env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
       readEvidence: async () => {
@@ -85,14 +87,14 @@ export class Ledger extends DurableObject<Env> {
 
   private async housekeeping(): Promise<void> {
     this.lastHousekeeping = Date.now();
-    await Promise.all([reconcileOnce(this.db, this.registry), purgeExpiredExamples({ db: this.db })]).catch((error) =>
+    await Promise.all([reconcileOnce(this.db, this.registry), purgeExpiredExamples({ db: this.db }), purgeSignupRecords({ db: this.db })]).catch((error) =>
       console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
     );
   }
 
   async fetch(request: Request): Promise<Response> {
     if (Date.now() - this.lastHousekeeping > HOUSEKEEPING_MS) this.ctx.waitUntil(this.housekeeping());
-    // Expired sessions must go even when nobody visits, so one later wake-up is always booked.
+    // Expired sessions and sign-up records must go even when nobody visits, so one later wake-up is always booked.
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + ALARM_MS);
     // The platform sets this header itself and overwrites any value a client sends.
     return respond(this.handler, request, request.headers.get('cf-connecting-ip') ?? 'unknown');
@@ -100,7 +102,7 @@ export class Ledger extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     await this.housekeeping();
-    const left = await this.db.query('SELECT 1 FROM sandbox_sessions LIMIT 1');
+    const left = await this.db.query('SELECT 1 FROM sandbox_sessions UNION ALL SELECT 1 FROM signups LIMIT 1');
     if (left.rowCount) await this.ctx.storage.setAlarm(Date.now() + ALARM_MS);
   }
 }

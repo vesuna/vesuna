@@ -83,7 +83,7 @@ const CASES = CASE_LIST as CaseDefinition[];
 const COMMON_LIMITATIONS = [
   'The limit covers requests routed through this service. Calls made with a separate provider key are outside it.',
   'Local-only processing is not available. Jobs under a local-only policy are blocked.',
-  'Rate limits are kept in memory and reset when the service restarts.',
+  'Request rate limits are kept in memory and reset when the service restarts. The sign-up caps are stored and outlast a restart.',
 ];
 
 /** What the status route says about providers. It follows the registry, so it cannot claim more than is switched on. */
@@ -93,6 +93,7 @@ function statusLimitations(live: boolean, selfServe: boolean): string[] {
         'Workspaces are open to anyone. A workspace is its two tokens: there is no email, no password and no recovery if both tokens are lost.',
         'On a caller-reported job your own code calls the provider and reports the charge. This server does not contact the provider and does not check the charge against an invoice.',
         'A hold that is never reported stays held until it is settled or released.',
+        'Deleting a workspace is final and removes its jobs, journal and tokens. A record of the deletion with row counts is kept.',
       ]
     : [];
   const providers = live

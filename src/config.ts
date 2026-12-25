@@ -78,3 +78,28 @@ export function readLiveConfig(env: Env): LiveConfig | null {
     timeoutMs,
   };
 }
+
+const LIMIT_VARIABLES = {
+  SIGNUPS_PER_HOUR_PER_ADDRESS: 'workspacesPerHourPerAddress',
+  SIGNUPS_PER_DAY: 'workspacesPerDay',
+  V1_REQUESTS_PER_MINUTE: 'v1RequestsPerMinute',
+} as const;
+
+export type LimitOverrides = Partial<Record<(typeof LIMIT_VARIABLES)[keyof typeof LIMIT_VARIABLES], number>>;
+
+/**
+ * Optional caps an operator can change without a code change, for example to tighten sign-up during abuse.
+ * Zero is allowed for the two sign-up caps and closes sign-up. A value that is not a whole number stops the start.
+ */
+export function readLimits(env: Env): LimitOverrides {
+  const out: LimitOverrides = {};
+  for (const [name, field] of Object.entries(LIMIT_VARIABLES)) {
+    const raw = env[name]?.trim();
+    if (!raw) continue;
+    const value = Number(raw);
+    const least = field === 'v1RequestsPerMinute' ? 1 : 0;
+    if (!/^\d{1,7}$/.test(raw) || value < least) throw new ConfigError(`${name} must be a whole number from ${least} to 9999999.`);
+    out[field as keyof LimitOverrides] = value;
+  }
+  return out;
+}
