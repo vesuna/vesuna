@@ -252,7 +252,7 @@ test('every page has the Sign in button in its header, hidden until the server s
     const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     const nav = page.slice(page.indexOf('id="site-nav"'), page.indexOf('</nav>', page.indexOf('id="site-nav"')));
     assert.match(nav, /<button type="button" class="nav-signin" id="nav-signin" hidden>Sign in<\/button>/, path);
-    assert.match(nav, /<a class="nav-account" id="nav-account" href="\/dashboard" hidden>/, path);
+    assert.match(nav, /<a class="nav-account" id="nav-account" href="\/dashboard" hidden>Your account<\/a>/, path);
     assert.ok(page.indexOf('/assets/wallet.js') > 0 && page.indexOf('/assets/wallet.js') < page.indexOf('/assets/signin.js'), path);
   }
   assert.equal((await fetch(`${app.url}/assets/signin.js`)).status, 200);
@@ -285,6 +285,8 @@ test('the workspace page carries the dashboard a signed-in workspace sees', asyn
     assert.match(page, new RegExp(`data-pane="${pane}"`), pane);
   }
   const css = await (await fetch(`${app.url}/assets/console.css`)).text();
+  // The shoreline stays behind the dashboard instead of being hidden with the header.
+  assert.match(css, /body\.dash::before \{\s*position: fixed;[^}]*var\(--shore-art\)/);
   // The site header and footer step aside only while a workspace is open.
   assert.match(css, /body\.dash \.site-header,\s*body\.dash \.site-footer/);
   assert.match(css, /\.dash-side \{\s*display: none;/);

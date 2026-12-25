@@ -17,10 +17,8 @@
     const signedIn = state?.signedIn === true && typeof state.address === 'string';
     button.hidden = signedIn || state?.available !== true;
     account.hidden = !signedIn;
-    if (signedIn) {
-      account.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
-      account.setAttribute('aria-label', `Workspace, signed in as ${state.address}`);
-    }
+    // The button names where it leads. The address is in its tooltip and on the dashboard.
+    if (signedIn) account.title = `Signed in as ${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
   }
 
   button.addEventListener('click', async () => {

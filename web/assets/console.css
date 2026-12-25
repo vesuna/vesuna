@@ -448,7 +448,19 @@
 body.dash {
   background: #0b0c0a;
 }
-body.dash::before,
+/* The shoreline stays behind the dashboard, fixed to the screen and dimmed enough that text set straight on it keeps its contrast. */
+@media screen {
+  body.dash::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    height: auto;
+    background:
+      linear-gradient(90deg, #0b0c0aeb, #0b0c0ac7 45%, #0b0c0a9e),
+      var(--shore-art) 70% center / cover;
+    mask-image: none;
+  }
+}
 body.dash .site-header,
 body.dash .site-footer,
 body.dash .records-head {
@@ -508,7 +520,7 @@ body.dash .console > .dash-side {
   padding: 1.3rem 0.9rem 1rem;
   overflow-y: auto;
   border-right: 1px solid var(--line);
-  background: #0e0f0c;
+  background: #0e0f0ce6;
 }
 .dash-side .home {
   display: inline-flex;
