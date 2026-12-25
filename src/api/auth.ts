@@ -32,7 +32,9 @@ export interface Caller extends Actor {
   tokenId: string;
 }
 
-const UNAUTHORIZED = new HttpError(401, 'unauthorized', 'A valid bearer token is required.', { 'www-authenticate': 'Bearer' });
+const UNAUTHORIZED = new HttpError(401, 'unauthorized', 'A workspace token is required, sent as Authorization: Bearer. GET /api says how to get one.', {
+  'www-authenticate': 'Bearer',
+});
 
 export async function authenticate(db: Db, req: IncomingMessage): Promise<Caller> {
   const header = req.headers.authorization;

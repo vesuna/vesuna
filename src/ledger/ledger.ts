@@ -595,6 +595,72 @@ export async function cancelJob(db: Db, actor: Actor, jobId: string, reason: str
   });
 }
 
+export interface Publication {
+  publicId: string;
+  jobId: string;
+  workspaceId: string;
+  publishedAt: string;
+}
+
+const PUBLISHED = 'statement.published';
+const WITHDRAWN = 'statement.withdrawn';
+const iso = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value));
+
+async function publicationOf(client: Queryable, job: { id: string; workspaceId: string }): Promise<Publication | null> {
+  const result = await client.query(
+    `SELECT type, payload, created_at FROM events WHERE job_id = $1 AND type IN ('${PUBLISHED}', '${WITHDRAWN}') ORDER BY seq DESC LIMIT 1`,
+    [job.id],
+  );
+  const row = result.rows[0];
+  if (!row || row.type !== PUBLISHED) return null;
+  return { publicId: row.payload.publicId, jobId: job.id, workspaceId: job.workspaceId, publishedAt: iso(row.created_at) };
+}
+
+/**
+ * Makes one job's statement readable by anyone who has its public id. The id is random and is not the job id,
+ * so publishing one statement reveals nothing about the workspace's other jobs. Publishing twice returns the same id.
+ */
+export async function publishStatement(db: Db, actor: Actor, jobId: string, now = new Date()): Promise<Publication & { replayed: boolean }> {
+  return tx(db, async (client) => {
+    const job = await lockJob(client, actor, jobId);
+    const existing = await publicationOf(client, job);
+    if (existing) return { ...existing, replayed: true };
+    const publicId = randomUUID().replaceAll('-', '');
+    await append(client, job, null, PUBLISHED, actor.actorId, { publicId }, now);
+    return { publicId, jobId: job.id, workspaceId: job.workspaceId, publishedAt: now.toISOString(), replayed: false };
+  });
+}
+
+/** Takes the statement back out of public view. The old public id stops working and is never reused. */
+export async function withdrawStatement(db: Db, actor: Actor, jobId: string, now = new Date()): Promise<{ withdrawn: boolean }> {
+  return tx(db, async (client) => {
+    const job = await lockJob(client, actor, jobId);
+    const existing = await publicationOf(client, job);
+    if (!existing) return { withdrawn: false };
+    await append(client, job, null, WITHDRAWN, actor.actorId, { publicId: existing.publicId }, now);
+    return { withdrawn: true };
+  });
+}
+
+const STILL_PUBLIC = `e.type = '${PUBLISHED}' AND NOT EXISTS (SELECT 1 FROM events w WHERE w.job_id = e.job_id AND w.type = '${WITHDRAWN}' AND w.seq > e.seq)`;
+
+/** Looks a statement up by its public id. No token is involved: the owner's publication is the permission. */
+export async function findPublication(db: Db, publicId: string): Promise<Publication | null> {
+  const result = await db.query(
+    `SELECT e.job_id, e.workspace_id, e.created_at FROM events e WHERE json_extract(e.payload, '$.publicId') = $1 AND ${STILL_PUBLIC}`,
+    [publicId],
+  );
+  const row = result.rows[0];
+  return row ? { publicId, jobId: row.job_id, workspaceId: row.workspace_id, publishedAt: iso(row.created_at) } : null;
+}
+
+export async function listPublications(db: Db, limit = 50): Promise<Publication[]> {
+  const result = await db.query(`SELECT e.job_id, e.workspace_id, e.created_at, e.payload FROM events e WHERE ${STILL_PUBLIC} ORDER BY e.seq DESC LIMIT $1`, [
+    limit,
+  ]);
+  return result.rows.map((row) => ({ publicId: row.payload.publicId, jobId: row.job_id, workspaceId: row.workspace_id, publishedAt: iso(row.created_at) }));
+}
+
 export interface Resumption {
   job: Job;
   /** False when this review had already reopened the job, so the call changed nothing. */

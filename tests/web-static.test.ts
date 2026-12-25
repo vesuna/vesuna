@@ -122,7 +122,7 @@ test('the two example pages describe the budget and shortfall their fixtures pro
   assert.ok(compare.includes('<h1>Give AI autonomy. <em>Keep the authority.</em></h1>'));
   assert.ok(
     compare.includes(
-      '<p class="lede">Give an AI task a spending limit. Vesuna checks each paid step and stops it if it costs more than the task has left.</p>',
+      '<p class="lede">Give an AI task a spending limit. Your agent asks Vesuna before each paid step. A step that costs more than the task has left is blocked.</p>',
     ),
   );
   assert.ok(compare.includes(`Two calls use ${usd(used)} of a ${usd(start)} budget. The next call needs ${usd(preferred.maxMicros)}.`));

@@ -6,6 +6,9 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- Public statements. The owner of a workspace can publish the statement of one job with `POST /v1/jobs/{id}/publication` and take it back with `POST /v1/jobs/{id}/publication/withdrawal`. `GET /api/statements/{publicId}` serves it without a token and `GET /api/statements` lists them. The publication is two journal record types, so there is no schema change.
+- `GET /api/usage`: totals for caller-reported jobs in workspaces on the server, with the project's own automated check counted apart. `GET /v1` returns the route list. `GET /api/proof` links the commit and its checks page.
+- `scripts/paid-run.ts`: one paid Replicate request budgeted by a running server and published as a public statement. It spends real money and runs once.
 - Scheduled removal after 30 days for two kinds of data: each example run, and a signed-up workspace that never got a job. A workspace with a job is never removed this way. Each removal leaves a deletion record with `system:retention` as the member that asked, and does not count toward the daily sign-up cap. The Durable Object now always keeps one wake-up booked, a day ahead when nothing short-lived is waiting. `docs/retention.md` has the details.
 - A recovery path for the operator of a Cloudflare deployment: `GET /_recovery/bookmark` and `POST /_recovery/restore`, which restore the Durable Object's database to an earlier point. It exists only while the `RECOVERY_KEY` secret is set, and answers 404 otherwise. `scripts/recovery-rehearsal.ts` runs a restore against an isolated deployment.
 - An official links page at `/links` and the same record as JSON at `/.well-known/vesuna.json`: the website, the X account, the repository and, when one is listed, a single token contract address. No token is listed. `scripts/fill-after-launch.ts` writes the address after checking the contract's symbol on Robinhood Chain; that check has not been run against a real contract. The product does not use a token.
@@ -22,6 +25,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Changed
 
+- A request to `/v1` without a token now says where to get one. The home page says that the agent asks before each paid step, in place of saying that the service stops the step.
 - Schema version 2, additive: tables `signups`, `settings` and `workspace_deletions`, and the rule against deleting journal rows now lets them go together with a workspace whose deletion is recorded. Release `7a3b9292db15` runs against a version 2 database; `docs/rollback.md` lists what it shows differently.
 - `scripts/workspace-check.ts` also freezes and reopens a job, and deletes the two workspaces it opens.
 - `marginAfterApiChargesMicros` is available again once the owner has reviewed every overcharge. Before, one overcharge left it null for good.

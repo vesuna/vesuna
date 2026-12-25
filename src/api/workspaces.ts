@@ -11,9 +11,11 @@ import {
   fromStoredMode,
   getJob,
   getOperation,
+  publishStatement,
   requestOperation,
   resumeJob,
   settle,
+  withdrawStatement,
 } from '../ledger/ledger.ts';
 import { RETENTION_ACTOR } from '../ledger/retention.ts';
 import { CALLER_REPORTED, currentPolicyId } from '../policies.ts';
@@ -288,6 +290,31 @@ async function postRelease(app: AppState, ctx: Context): Promise<Reply> {
   return { status: 200, json: await view(app, who, job.id, operation), headers: PRIVATE };
 }
 
+/** Owner-only. From here on anyone holding the public id can read this one statement, with the workspace name. */
+async function postPublication(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  shape(await readJson(ctx.req), {});
+  await getJob(app.db, who, ctx.params.jobId!);
+  if (who.role !== 'owner') throw new HttpError(403, 'owner_required', 'Only the owner token can publish a statement.');
+  const made = await publishStatement(app.db, who, ctx.params.jobId!, ctx.now);
+  ctx.note({ jobId: made.jobId, replayed: made.replayed });
+  return {
+    status: made.replayed ? 200 : 201,
+    json: { jobId: made.jobId, publicId: made.publicId, url: `/api/statements/${made.publicId}`, publishedAt: made.publishedAt },
+    headers: PRIVATE,
+  };
+}
+
+async function postWithdrawal(app: AppState, ctx: Context): Promise<Reply> {
+  const who = await caller(app, ctx);
+  shape(await readJson(ctx.req), {});
+  await getJob(app.db, who, ctx.params.jobId!);
+  if (who.role !== 'owner') throw new HttpError(403, 'owner_required', 'Only the owner token can withdraw a statement.');
+  const result = await withdrawStatement(app.db, who, ctx.params.jobId!, ctx.now);
+  ctx.note({ jobId: ctx.params.jobId, withdrawn: result.withdrawn });
+  return { status: 200, json: { jobId: ctx.params.jobId, public: false, withdrawn: result.withdrawn }, headers: PRIVATE };
+}
+
 /** Owner-only. A canceled job refuses every new reservation. Holds already granted stay until they are reported. */
 async function postCancel(app: AppState, ctx: Context): Promise<Reply> {
   const who = await caller(app, ctx);
@@ -349,6 +376,8 @@ export function workspaceRoutes(app: AppState): Route[] {
     route('POST', '/v1/jobs/:jobId/operations/:operationId/settlement', (ctx) => postSettlement(app, ctx)),
     route('POST', '/v1/jobs/:jobId/operations/:operationId/release', (ctx) => postRelease(app, ctx)),
     route('POST', '/v1/jobs/:jobId/cancel', (ctx) => postCancel(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/publication', (ctx) => postPublication(app, ctx)),
+    route('POST', '/v1/jobs/:jobId/publication/withdrawal', (ctx) => postWithdrawal(app, ctx)),
     route('POST', '/v1/jobs/:jobId/resume', (ctx) => postResume(app, ctx)),
     route('POST', '/v1/workspace/deletion', (ctx) => postWorkspaceDeletion(app, ctx)),
   ];
