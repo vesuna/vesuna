@@ -3047,3 +3047,16 @@ body.inner-coast main + .site-footer .engraving {
     margin-bottom: 0.7rem;
   }
 }
+/* Footer columns start on one line. Centering each column made the headings sit at different heights. */
+@media (min-width: 721px) {
+  .site-footer .rules .footer-links {
+    justify-content: flex-start;
+  }
+  .site-footer .rules > * {
+    padding-top: 1.9rem;
+  }
+  .site-footer .footer-brand .footer-social {
+    margin: 0.5rem 0 0 -0.75rem;
+    justify-self: start;
+  }
+}
