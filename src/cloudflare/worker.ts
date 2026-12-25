@@ -9,6 +9,7 @@ import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
 import { retentionSchedule } from '../ledger/retention.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { respond } from './bridge.ts';
+import { forward } from './overload.ts';
 import { recovery } from './recovery.ts';
 import { storageDriver } from './storage.ts';
 
@@ -129,6 +130,6 @@ export default {
     if (env.PUBLIC_ORIGIN && url.hostname === `www.${new URL(env.PUBLIC_ORIGIN).hostname}`) {
       return Promise.resolve(Response.redirect(`${env.PUBLIC_ORIGIN.replace(/\/$/, '')}${url.pathname}${url.search}`, 301));
     }
-    return env.LEDGER.getByName('main').fetch(request);
+    return forward(() => env.LEDGER.getByName('main').fetch(request));
   },
 };

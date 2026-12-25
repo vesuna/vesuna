@@ -113,7 +113,7 @@ With 1,000 agents the one Durable Object could not keep up. Cloudflare refused b
 - All 200 jobs ended with holds still open, because their settle or release was refused. A hold stays until someone settles or releases it, so the 50 workspaces could not be deleted (409) and went away with the Worker.
 - 57 statements had one to three more lines than the agents counted, 63 lines in all. The script sends one ask in ten twice under one key and counts only the first answer. When the first copy is refused and the second is accepted, the hold exists and the script has not counted it. That fits these lines, but the run does not prove it is the only cause.
 
-What this means for a caller: under overload an error answer to a reservation does not tell you whether a hold was made by a retry of the same key. Send the same idempotency key again, or read the statement. The Worker does not yet turn the overload error into a plain 503 with a retry time.
+What this means for a caller: under overload an error answer to a reservation does not tell you whether a hold was made by a retry of the same key. Send the same idempotency key again, or read the statement. When these runs were made the Worker passed the overload on as a bare 500. Since then it answers 503 `overloaded` with `retry-after`. That answer is covered by unit tests only: the local Workers runtime does not produce the overload, and no load run has been repeated on Cloudflare since the change.
 
 The limit sits somewhere between 500 and 1,000 agents of this kind from one machine. Nothing between those two sizes was run.
 
