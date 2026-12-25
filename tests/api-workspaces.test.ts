@@ -270,7 +270,7 @@ test('the console page is served, and the route list and status say workspaces a
   const signUpRoute = index.routes.find((r: { method: string; path: string }) => r.method === 'POST' && r.path === '/v1/workspaces');
   assert.equal(signUpRoute.access, 'Open.');
   const status = (await (await fetch(`${app.url}/status`)).json()) as Answer['json'];
-  assert.deepEqual(status.workspaces, { signUp: 'open', callerReportedJobs: true });
+  assert.deepEqual(status.workspaces, { signUp: 'open', callerReportedJobs: true, walletSignIn: true });
   assert.equal(status.mode, 'workspaces-and-examples');
 
   const { operator } = await workspace();

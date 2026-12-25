@@ -23,6 +23,8 @@ import type { AppState } from './app.ts';
 import { type Caller, issueToken, sha256 } from './auth.ts';
 import { type Context, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
 import { caller, operationView, PRIVATE, PROVIDER_NAME } from './v1.ts';
+import { linkWallet } from './wallet.ts';
+import { walletCookie, walletSession } from './wallet-session.ts';
 
 const OWNER = 'owner';
 const OPERATOR = 'operator';
@@ -102,6 +104,8 @@ export async function purgeSignupRecords(app: Pick<AppState, 'db'>, now = new Da
  */
 async function postWorkspace(app: AppState, ctx: Context): Promise<Reply> {
   if (!app.selfServe) throw new HttpError(404, 'not_found', 'No such route.');
+  // A browser signed in with a wallet gets the new workspace linked to it. The session is checked before anything is made.
+  const wallet = walletCookie(ctx.req) ? await walletSession(app, ctx) : null;
   const address = signupAddress(ctx.ip);
   app.limiter.take(`signup:${address}`, app.limits.workspacesPerHourPerAddress, HOUR_MS, ctx.now);
   const body = shape(await readJson(ctx.req), { name: 'string' });
@@ -124,10 +128,18 @@ async function postWorkspace(app: AppState, ctx: Context): Promise<Reply> {
   );
   const ownerToken = await issueToken(app.db, { workspaceId, actorId: OWNER }, ctx.now);
   const operatorToken = await issueToken(app.db, { workspaceId, actorId: OPERATOR }, ctx.now);
-  ctx.note({ workspaceId });
+  if (wallet) await linkWallet(app.db, wallet.address, workspaceId, ctx.now);
+  ctx.note({ workspaceId, walletLinked: wallet !== null });
   return {
     status: 201,
-    json: { workspaceId, name, createdAt: ctx.now.toISOString(), tokens: { owner: ownerToken, operator: operatorToken }, notice: TOKEN_NOTICE },
+    json: {
+      workspaceId,
+      name,
+      createdAt: ctx.now.toISOString(),
+      tokens: { owner: ownerToken, operator: operatorToken },
+      walletLinked: wallet !== null,
+      notice: TOKEN_NOTICE,
+    },
     headers: PRIVATE,
   };
 }

@@ -13,6 +13,7 @@ import { LIVE_RUN_SUMMARY, publicRoutes } from './public.ts';
 import { reviewRoutes } from './review.ts';
 import { type Files, staticRoutes, wantsHtml } from './static.ts';
 import { v1Routes } from './v1.ts';
+import { walletRoutes } from './wallet.ts';
 import { workspaceRoutes } from './workspaces.ts';
 
 export interface Limits {
@@ -90,7 +91,8 @@ const COMMON_LIMITATIONS = [
 function statusLimitations(live: boolean, selfServe: boolean): string[] {
   const workspaces = selfServe
     ? [
-        'Workspaces are open to anyone. A workspace is its two tokens: there is no email, no password and no recovery if both tokens are lost.',
+        'Workspaces are open to anyone. A workspace is its two tokens: there is no email and no password. If both tokens are lost, it can be reopened only by a wallet its owner linked beforehand.',
+        'Wallet sign-in accepts plain account signatures only. Contract accounts (smart wallets) cannot sign in, and the server never asks a wallet for a transaction.',
         'On a caller-reported job your own code calls the provider and reports the charge. This server does not contact the provider and does not check the charge against an invoice.',
         'A hold that is never reported stays held until it is settled or released.',
         'Deleting a workspace is final and removes its jobs, journal and tokens. A record of the deletion with row counts is kept.',
@@ -159,7 +161,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
         testedLiveIntegrations: [],
         recordedLiveRuns: [LIVE_RUN_SUMMARY],
         providers: [...app.registry].filter(([, p]) => !p.unlisted).map(([name, p]) => ({ name, kind: p.kind })),
-        workspaces: { signUp: app.selfServe ? 'open' : 'admin-command', callerReportedJobs: true },
+        workspaces: { signUp: app.selfServe ? 'open' : 'admin-command', callerReportedJobs: true, walletSignIn: app.selfServe === true },
         limitations: statusLimitations(live, app.selfServe === true),
       },
       headers: { 'cache-control': 'no-store', vary: 'accept' },
@@ -186,6 +188,7 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     ...reviewRoutes(app),
     ...v1Routes(app),
     ...workspaceRoutes(app),
+    ...walletRoutes(app),
     ...publicRoutes(app, () => routes),
     route('GET', '/status', status),
     route('GET', '/api/proof', proof),

@@ -7,11 +7,13 @@ import { reconcile, runOperation } from '../runner.ts';
 import type { AppState } from './app.ts';
 import { authenticate, type Caller, sha256 } from './auth.ts';
 import { type Context, format, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
+import { walletCaller } from './wallet-session.ts';
 
 export const PRIVATE = { 'cache-control': 'private, no-store' };
 
 export async function caller(app: AppState, ctx: Context): Promise<Caller> {
-  const who = await authenticate(app.db, ctx.req);
+  // A browser signed in with a wallet sends no token: its session acts as owner of the workspace it names.
+  const who = (await walletCaller(app, ctx)) ?? (await authenticate(app.db, ctx.req));
   app.limiter.take(`v1:${who.tokenId}`, app.limits.v1RequestsPerMinute, 60_000, ctx.now);
   ctx.note({ workspaceId: who.workspaceId });
   return who;

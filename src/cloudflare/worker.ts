@@ -3,6 +3,7 @@ import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
 import { createApp } from '../api/app.ts';
 import { purgeExpiredExamples } from '../api/example.ts';
 import type { Files } from '../api/static.ts';
+import { purgeWalletRecords } from '../api/wallet.ts';
 import { purgeSignupRecords } from '../api/workspaces.ts';
 import { readLimits, readLiveConfig } from '../config.ts';
 import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
@@ -100,6 +101,7 @@ export class Ledger extends DurableObject<Env> {
       reconcileOnce(this.db, this.registry),
       purgeExpiredExamples({ db: this.db }),
       purgeSignupRecords({ db: this.db }),
+      purgeWalletRecords({ db: this.db }),
       this.retention(),
     ]).catch((error) => console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })));
   }
