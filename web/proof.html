@@ -50,6 +50,11 @@
           <p>A local Vesuna job reserved $0.003 for one image. Replicate returned the image. Vesuna recorded one dispatch and blocked a second request when the budget ran out. The recorded cost uses the published unit price. Invoice reconciliation is pending.</p>
           <p><a href="https://github.com/vesuna/vesuna/tree/ec69e8ddd8a7c70f20df6251539cd77b0142c887/docs/live-run" rel="noreferrer">Inspect the statement, provider record and image on GitHub</a></p>
         </section>
+        <section id="workspace-records" class="provider-record">
+          <h2>Workspace use on this server</h2>
+          <p>Totals for jobs that workspaces run with their own provider calls are counted from the ledger on each request. A workspace owner can also make one job's statement public. Charges are the amounts callers reported, and Vesuna does not check them against a provider.</p>
+          <p><a href="/api/usage">Read the totals</a> · <a href="/api/statements">Read the public statements</a></p>
+        </section>
         <div id="proof-details"></div>
         <noscript><p>This page needs JavaScript. The same data is served as JSON from /api/proof.</p></noscript>
       </div>

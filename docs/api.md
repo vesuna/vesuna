@@ -187,6 +187,14 @@ A hold that is neither settled nor released stays held. It never expires on its 
 
 Owner only. Body: `{}`. A canceled job blocks every new reservation with `job_canceled`. Holds already granted stay until they are reported.
 
+### POST /v1/jobs/{id}/publication
+
+Owner only. Makes the statement of one job public and answers `201` with `publicId`, `url` (`/api/statements/{publicId}`) and `publishedAt`. The public id is random and is not the job id. Calling it again answers `200` with the same id. The public copy shows the workspace name, the job id, every line with its label, provider, amounts and provider request id, and nothing that opens the workspace. Publish only a job whose labels you are willing to show.
+
+### POST /v1/jobs/{id}/publication/withdrawal
+
+Owner only. Takes the statement back. The old address answers `404` from then on, and a later publication gets a new id. Deleting the workspace also removes its public statements.
+
 ### POST /v1/jobs/{id}/resume
 
 Owner only. Reopens a job frozen by a charge above its hold. Body: `acknowledgedIncidents`, the number of entries in `incidents` on the job's statement. An operator gets 403 `owner_required`.
@@ -241,6 +249,10 @@ Owner only. Closes an operation in `unknown` state when the provider cannot repo
 - `GET /api/example/scenario` lists the steps the example scenario will try and the highest limit the example job accepts.
 - `GET /api` lists every API route the server answers, with a short description and who may call it. Its `mode` is `simulated`, or `workspaces-and-examples` when workspace sign-up is open. The `/v1` routes need a workspace token, and the example pages issue none.
 - `GET /api/example/ledger` returns totals read from the ledger tables at request time: jobs by mode, operations by state with quoted, confirmed and released amounts and dispatch counts, and the size of the event journal. `checks` counts denied operations that were dispatched and jobs committed above their limit. Both should be zero, and both are counted from the rows. The answer names no job, session or actor.
+- `GET /v1` returns the same list as `GET /api`.
+- `GET /api/usage` returns totals for caller-reported jobs in workspaces opened on the server, counted from the tables at request time: workspaces, jobs, the sum of job limits, requests allowed and blocked, the quoted amount of blocked requests, and the number and sum of reported charges. Workspaces whose names start with "Automated check" come from `scripts/workspace-check.ts` and are counted apart in `automatedCheck`. `other` is everything else, which includes the project team's own use. A workspace needs no identity, so these are not counts of people, and charges are whatever callers reported. The answer names no workspace or job.
+- `GET /api/statements` lists the statements their owners made public, newest first, up to 50. `GET /api/statements/{publicId}` returns one, read from the ledger at request time, in the shape of `GET /v1/jobs/{id}/statement` plus a `publication` object. Neither needs a token.
+- `GET /api/proof` also carries `source`, with the repository, the commit page and the commit's checks page on GitHub, when the evidence names a full commit id.
 - `GET /api/live-run` returns the record of one paid request to Replicate, made once on a local ledger on 2026-12-23: the provider's prediction ID, the statement with one settled line and one denied line, and what the record does not show. It was not made by the hosted example pages, and the amount has not been checked against an invoice. `/status` and `/api/proof` each carry a short pointer to it (`recordedLiveRuns`, `recordedLiveRun`), kept apart from the tested integrations and the recorded checks.
 
 ## Pages

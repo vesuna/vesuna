@@ -93,7 +93,7 @@ for (const size of WIDTHS) {
     assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'Give AI autonomy. Keep the authority.');
     assert.equal(
       await page.locator('.intro .lede').innerText(),
-      'Give an AI task a spending limit. Vesuna checks each paid step and stops it if it costs more than the task has left.',
+      'Give an AI task a spending limit. Your agent asks Vesuna before each paid step. A step that costs more than the task has left is blocked.',
     );
     assert.deepEqual(await page.locator('#result .request-state').allInnerTexts(), ['Planned', 'Planned', 'Planned']);
     assert.deepEqual(await page.locator('#result meter').evaluateAll((meters: HTMLMeterElement[]) => meters.map(({ value, max }) => [value, max])), [

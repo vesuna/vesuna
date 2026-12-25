@@ -121,6 +121,8 @@ const SECURITY_HEADERS: Record<string, string> = {
 /** Where the example routes lived before they were renamed. Answered with a redirect and listed nowhere. */
 const FORMER_EXAMPLE_PATH = /^\/api\/sandbox(\/.*)$/;
 
+const REPOSITORY = 'https://github.com/vesuna/vesuna';
+
 const LEDGER_STATUS = { validation: 400, conflict: 409, not_found: 404, forbidden: 403 } as const;
 
 function failure(error: unknown): { reply: Reply; unexpected: boolean } {
@@ -168,7 +170,13 @@ export function createApp(options: AppOptions): (req: IncomingMessage, res: Serv
     const raw = (await app.readEvidence?.()) ?? null;
     const checks = evaluateProof(raw, app.currentBuild?.() ?? app.build, CASES);
     // Kept apart from the checks: the live run was made once on another machine and says nothing about this build.
-    return { status: 200, json: { ...checks, recordedLiveRun: LIVE_RUN_SUMMARY }, headers: { 'cache-control': 'no-store' } };
+    // Addresses a reader can open to compare this answer with the commit and its CI run. Present only for a full commit id.
+    const commit = checks.evidence?.commit;
+    const source =
+      commit && /^[0-9a-f]{40}$/.test(commit)
+        ? { repository: REPOSITORY, commit: `${REPOSITORY}/commit/${commit}`, checks: `${REPOSITORY}/commit/${commit}/checks` }
+        : null;
+    return { status: 200, json: { ...checks, source, recordedLiveRun: LIVE_RUN_SUMMARY }, headers: { 'cache-control': 'no-store' } };
   };
 
   const pages = staticRoutes(app.files, app.publicOrigin);
