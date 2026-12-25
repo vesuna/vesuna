@@ -236,6 +236,9 @@ test('a session ends after a day, and expired records are removed', async () => 
   assert.ok((await purgeWalletRecords({ db }, at(25 * 60))) >= 2);
   assert.equal((await db.query('SELECT COUNT(*) AS n FROM wallet_sessions WHERE address = $1', [A])).rows[0].n, 0);
   assert.equal((await db.query('SELECT COUNT(*) AS n FROM wallet_challenges WHERE address = $1', [B])).rows[0].n, 0);
+  // A link left behind by older code that deleted its workspace goes with the same sweep.
+  await db.query('INSERT INTO wallet_links (address, workspace_id, linked_at) VALUES ($1, $2, $3)', [A, 'ws-deleted-by-older-code', at(0)]);
+  assert.equal(await purgeWalletRecords({ db }, at(0)), 1);
 });
 
 test('a server without open workspaces has no wallet routes', async () => {
