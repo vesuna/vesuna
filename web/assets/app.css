@@ -203,26 +203,26 @@ button:disabled {
 .site-nav [aria-current] {
   box-shadow: inset 0 0 0 1px #ffffff15;
 }
-.site-nav a:last-child,
+.site-nav a[href="/status"],
 .menu-button {
   border: 1px solid #ffffff35;
   background: linear-gradient(175deg, #ffffff11, #ffffff05);
   box-shadow: inset 0 1px 1px #ffffff12;
   color: var(--heading);
 }
-.site-nav a:last-child {
+.site-nav a[href="/status"] {
   margin-left: 0.85rem;
   gap: 0.55rem;
 }
-.site-nav a:last-child::before {
+.site-nav a[href="/status"]::before {
   content: "";
   width: 14px;
   height: 15px;
   background: currentColor;
   clip-path: polygon(0 46%, 22% 46%, 38% 6%, 61% 77%, 71% 46%, 100% 46%, 100% 56%, 80% 56%, 60% 100%, 37% 32%, 30% 56%, 0 56%);
 }
-.site-nav a:last-child:hover,
-.site-nav a:last-child[aria-current],
+.site-nav a[href="/status"]:hover,
+.site-nav a[href="/status"][aria-current],
 .menu-button:hover {
   border-color: var(--action);
   color: var(--action);
@@ -270,13 +270,13 @@ button:disabled {
     background: linear-gradient(160deg, #ffefe918, #ffebb907 55%, #ffead611);
     backdrop-filter: blur(26px);
   }
-  .site-nav a:last-child:not([aria-current]) {
+  .site-nav a[href="/status"]:not([aria-current]) {
     border: 1px solid transparent;
     margin-left: 0;
     box-shadow: none;
     background: none;
   }
-  .site-nav a:last-child[aria-current] {
+  .site-nav a[href="/status"][aria-current] {
     margin-left: 0;
   }
   .site-nav [aria-current] {
@@ -1737,7 +1737,7 @@ h4 {
     padding: 0 0.75rem;
     font-size: 0.82rem;
   }
-  .site-nav a:last-child {
+  .site-nav a[href="/status"] {
     margin-left: 0;
   }
   .intro h1 {
@@ -2372,4 +2372,68 @@ h4 {
 }
 .site-header .site-nav a {
   white-space: nowrap;
+}
+
+/* Sign in sits at the end of the bar. A wallet that is signed in shows as its short address and leads to the workspace. */
+.site-nav .nav-signin,
+.site-nav .nav-account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-left: 0.3rem;
+  padding: 0 1.1rem;
+  border: 1px solid #ffffff35;
+  border-radius: 3rem;
+  background: none;
+  color: var(--heading);
+  font: 500 0.875rem / 1.3 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.site-nav .nav-account {
+  font-variant-numeric: tabular-nums;
+}
+.site-nav .nav-signin:hover,
+.site-nav .nav-account:hover {
+  border-color: var(--action);
+  color: var(--action);
+  background: none;
+}
+.site-nav .nav-signin:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+@media (max-width: 899px) {
+  .site-nav .nav-signin,
+  .site-nav .nav-account {
+    padding: 0 0.75rem;
+    font-size: 0.82rem;
+  }
+}
+@media (max-width: 720px) {
+  .site-nav .nav-signin,
+  .site-nav .nav-account {
+    margin: 0.3rem 0 0;
+  }
+}
+.site-nav .nav-signin[hidden],
+.site-nav .nav-account[hidden] {
+  display: none;
+}
+/* With the extra item the bar is tightened where it would otherwise run past the page edge. */
+@media (min-width: 940px) and (max-width: 1139px) {
+  .site-nav:has(.nav-signin:not([hidden]), .nav-account:not([hidden])) a,
+  .site-nav .nav-signin,
+  .site-nav .nav-account {
+    padding: 0 0.75rem;
+    font-size: 0.82rem;
+  }
+}
+/* Between the phone menu and 940px the bar has no room for a ninth item. Sign in stays on the Workspace page there. */
+@media (min-width: 721px) and (max-width: 939px) {
+  .site-nav .nav-signin,
+  .site-nav .nav-account {
+    display: none;
+  }
 }

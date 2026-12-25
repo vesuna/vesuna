@@ -2543,7 +2543,7 @@ body:has(.home-intro) .landscape::after {
 .site-header .menu-button,
 .site-header .site-nav,
 .site-header .site-nav a,
-.site-header .site-nav a:last-child,
+.site-header .site-nav a[href="/status"],
 .site-header .site-nav a[aria-current] {
   border: 0;
   border-radius: 0;
@@ -2564,7 +2564,7 @@ body:has(.home-intro) .landscape::after {
 .site-header .menu-button:hover {
   color: #ffe3c4;
 }
-.site-header .site-nav a:last-child {
+.site-header .site-nav a[href="/status"] {
   margin-left: 0;
 }
 .site-header::after {

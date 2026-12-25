@@ -108,7 +108,7 @@ test('signing in sets a cookie that scripts cannot read and lists no workspace u
   });
   const cookie = response.headers.get('set-cookie') ?? '';
   for (const attribute of ['Path=/v1', 'HttpOnly', 'SameSite=Strict', 'Max-Age=86400']) assert.ok(cookie.includes(attribute), attribute);
-  assert.deepEqual((await call('GET', '/v1/wallet/session')).json, { signedIn: false });
+  assert.deepEqual((await call('GET', '/v1/wallet/session')).json, { available: true, signedIn: false });
 });
 
 test('a challenge works once, only for its account, and only until it expires', async () => {
@@ -225,7 +225,7 @@ test('signing out ends the session, and a deleted workspace leaves no link behin
   assert.equal(out.status, 200);
   assert.match(out.cookie ?? '', /^vs_wallet=$/);
   assert.equal((await call('GET', '/v1/wallet/links', undefined, wallet.headers)).status, 401);
-  assert.deepEqual((await call('GET', '/v1/wallet/session', undefined, { cookie: wallet.headers.cookie! })).json, { signedIn: false });
+  assert.deepEqual((await call('GET', '/v1/wallet/session', undefined, { cookie: wallet.headers.cookie! })).json, { available: true, signedIn: false });
 });
 
 test('a session ends after a day, and expired records are removed', async () => {
@@ -241,8 +241,9 @@ test('a session ends after a day, and expired records are removed', async () => 
   assert.equal(await purgeWalletRecords({ db }, at(0)), 1);
 });
 
-test('a server without open workspaces has no wallet routes', async () => {
+test('a server without open workspaces has no wallet sign-in and says so', async () => {
   const closed = await open({ selfServe: false });
   assert.equal((await call('POST', '/v1/wallet/challenges', { address: A }, {}, closed)).status, 404);
-  assert.equal((await call('GET', '/v1/wallet/session', undefined, {}, closed)).status, 404);
+  assert.equal((await call('POST', '/v1/wallet/sessions', { nonce: '0'.repeat(32), signature: '0x' }, {}, closed)).status, 404);
+  assert.deepEqual((await call('GET', '/v1/wallet/session', undefined, {}, closed)).json, { available: false, signedIn: false });
 });

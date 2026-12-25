@@ -102,15 +102,23 @@ async function postSession(app: AppState, ctx: Context): Promise<Reply> {
 
 /** Answers 200 with `signedIn: false` when there is no session, so a page can ask on load without an error in the console. */
 async function getSession(app: AppState, ctx: Context): Promise<Reply> {
+  // Every page asks this for its header, so a server without wallet sign-in answers too, with `available: false`.
+  if (!app.selfServe) return { status: 200, json: { available: false, signedIn: false }, headers: PRIVATE };
   const cookie = walletCookie(ctx.req);
-  if (!cookie) return { status: 200, json: { signedIn: false }, headers: PRIVATE };
+  if (!cookie) return { status: 200, json: { available: true, signedIn: false }, headers: PRIVATE };
   const found = await app.db.query('SELECT session_hash, address, expires_at FROM wallet_sessions WHERE session_hash = $1', [sha256(cookie)]);
   const row = found.rows[0];
-  if (!row || new Date(row.expires_at).getTime() <= ctx.now.getTime()) return { status: 200, json: { signedIn: false }, headers: PRIVATE };
+  if (!row || new Date(row.expires_at).getTime() <= ctx.now.getTime()) return { status: 200, json: { available: true, signedIn: false }, headers: PRIVATE };
   // Only the address and the CSRF token are given without the header. The workspace list needs it, like everything else.
   return {
     status: 200,
-    json: { signedIn: true, address: checksumAddress(row.address), csrfToken: walletCsrf(cookie), expiresAt: new Date(row.expires_at).toISOString() },
+    json: {
+      available: true,
+      signedIn: true,
+      address: checksumAddress(row.address),
+      csrfToken: walletCsrf(cookie),
+      expiresAt: new Date(row.expires_at).toISOString(),
+    },
     headers: PRIVATE,
   };
 }
@@ -172,13 +180,14 @@ export async function purgeWalletRecords(app: { db: Db }, now = new Date()): Pro
   return (challenges.rowCount ?? 0) + (sessions.rowCount ?? 0) + (links.rowCount ?? 0);
 }
 
-/** Wallet sign-in exists only where workspaces are open to the public. A self-hosted server keeps to its tokens. */
+/** Wallet sign-in exists only where workspaces are open to the public. A self-hosted server keeps to its tokens and answers only the question whether sign-in is offered. */
 export function walletRoutes(app: AppState): Route[] {
-  if (!app.selfServe) return [];
+  const session = route('GET', '/v1/wallet/session', (ctx) => getSession(app, ctx));
+  if (!app.selfServe) return [session];
   return [
     route('POST', '/v1/wallet/challenges', (ctx) => postChallenge(app, ctx)),
     route('POST', '/v1/wallet/sessions', (ctx) => postSession(app, ctx)),
-    route('GET', '/v1/wallet/session', (ctx) => getSession(app, ctx)),
+    session,
     route('POST', '/v1/wallet/sign-out', (ctx) => postSignOut(app, ctx)),
     route('GET', '/v1/wallet/links', (ctx) => getLinks(app, ctx)),
     route('POST', '/v1/wallet/links', (ctx) => postLink(app, ctx)),

@@ -303,6 +303,7 @@
   }
 
   function renderWallet() {
+    document.dispatchEvent(new Event('vesuna:wallet'));
     $('wallet-part').hidden = !walletEnabled;
     $('wallet-out').hidden = wallet !== null;
     $('wallet-in').hidden = wallet === null;
