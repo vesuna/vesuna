@@ -7,13 +7,18 @@ import { type Answer, Client, key, startApp, type TestApp, team } from './http-h
 const db = openDb();
 let app: TestApp;
 beforeEach(async () => {
-  app = await startApp(db, { selfServe: true });
+  // Every test here signs up from loopback against one database, so the stored per-address cap is lifted.
+  app = await startApp(db, { selfServe: true, limits: { workspacesPerHourPerAddress: 1000 } });
 });
 after(() => db.end());
 const done = async () => app.close();
 
-const signUp = (name: unknown, target = app): Promise<Answer> =>
-  fetch(`${target.url}/v1/workspaces`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).then(async (r) => {
+const signUp = (name: unknown, target = app, from?: string): Promise<Answer> =>
+  fetch(`${target.url}/v1/workspaces`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(from ? { 'x-forwarded-for': from } : {}) },
+    body: JSON.stringify({ name }),
+  }).then(async (r) => {
     const text = await r.text();
     return { status: r.status, headers: r.headers, text, json: JSON.parse(text) };
   });
@@ -66,11 +71,12 @@ test('sign-up is off unless the deployment allows it, and is capped per address 
   t.after(() => closed.close());
   assert.equal((await signUp('Closed server', closed)).status, 404);
 
-  const perAddress = await startApp(db, { selfServe: true, limits: { workspacesPerHourPerAddress: 2 } });
+  // Its own address, because the cap is stored and other tests in this file sign up from loopback.
+  const perAddress = await startApp(db, { selfServe: true, trustedProxyHops: 1, limits: { workspacesPerHourPerAddress: 2 } });
   t.after(() => perAddress.close());
-  assert.equal((await signUp('First', perAddress)).status, 201);
-  assert.equal((await signUp('Second', perAddress)).status, 201);
-  const third = await signUp('Third', perAddress);
+  assert.equal((await signUp('First', perAddress, '198.51.100.7')).status, 201);
+  assert.equal((await signUp('Second', perAddress, '198.51.100.7')).status, 201);
+  const third = await signUp('Third', perAddress, '198.51.100.7');
   assert.deepEqual([third.status, third.json.error.code], [429, 'rate_limited']);
 
   const existing = (await db.query('SELECT COUNT(*) AS n FROM workspaces WHERE created_at > $1', [at(-24 * 60)])).rows[0].n as number;

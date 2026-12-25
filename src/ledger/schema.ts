@@ -136,4 +136,39 @@ CREATE TABLE sandbox_runs (
   PRIMARY KEY (session_hash, idempotency_key)
 );
 `,
+  // Version 2 is additive, and it can be run again if a start is interrupted halfway.
+  `
+-- One row per accepted sign-up, kept for 24 hours. address_key is a keyed hash of the address, never the address.
+CREATE TABLE IF NOT EXISTS signups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  address_key TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS signups_address ON signups (address_key, created_at);
+
+CREATE TABLE IF NOT EXISTS settings (
+  name TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+-- What stays after a workspace is deleted: its id, the time, who asked and how many rows went. No name, no content.
+CREATE TABLE IF NOT EXISTS workspace_deletions (
+  workspace_id TEXT PRIMARY KEY,
+  deleted_at TEXT NOT NULL,
+  deleted_by TEXT NOT NULL,
+  jobs INTEGER NOT NULL,
+  operations INTEGER NOT NULL,
+  events INTEGER NOT NULL
+);
+
+-- Journal rows still cannot be deleted one by one. They go only with their whole workspace, after its deletion is recorded.
+DROP TRIGGER IF EXISTS events_no_delete;
+
+CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+WHEN NOT EXISTS (SELECT 1 FROM workspace_deletions d WHERE d.workspace_id = OLD.workspace_id)
+BEGIN
+  SELECT RAISE(ABORT, 'events are append-only');
+END;
+`,
 ];

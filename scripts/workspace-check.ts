@@ -1,6 +1,7 @@
 // Check of a running server with open sign-up, local or hosted: node scripts/workspace-check.ts https://example.com
 // It opens a real workspace, runs one caller-reported job through allow, settle, block, release and limit approval,
-// and compares each balance with the arithmetic. The workspace it creates stays in the database, named as a check.
+// and compares each balance with the arithmetic. It then freezes a second job with a charge above its hold, has the
+// owner reopen it, and deletes both workspaces it opened, so a passing run leaves only two deletion records behind.
 const given = process.argv[2] ?? '';
 const base = given.endsWith('/') ? given.slice(0, -1) : given;
 if (!base.startsWith('http://') && !base.startsWith('https://')) {
@@ -97,6 +98,39 @@ const replaced = await call('POST', '/v1/tokens', owner, { role: 'operator' });
 expect('replacement token code', replaced.status, 201);
 expect('old operator token stops working', (await call('GET', '/v1/workspace', operator)).status, 401);
 expect('new operator token works', (await call('GET', '/v1/workspace', replaced.body?.token)).status, 200);
+
+const newOperator: string = replaced.body?.token ?? '';
+const second = await call('POST', '/v1/jobs', newOperator, { policyId: 'caller-reported', clientRef: 'check-overcharge', limitMicros: '300000' });
+const frozenId: string = second.body?.jobId;
+const ask = (maxMicros: string) =>
+  call('POST', `/v1/jobs/${frozenId}/reservations`, newOperator, { label: 'Check request', provider: 'example-model', maxMicros }, key());
+const hold = await ask('100000');
+const over = await call('POST', `/v1/jobs/${frozenId}/operations/${hold.body?.operationId}/settlement`, newOperator, { chargedMicros: '130000' });
+expect('charge above the hold freezes the job', over.body?.jobStatus, 'frozen');
+expect('frozen job blocks the next request', (await ask('10000')).body?.reason, 'job_frozen');
+const resume = (token: string, acknowledgedIncidents: number) => call('POST', `/v1/jobs/${frozenId}/resume`, token, { acknowledgedIncidents });
+expect('operator cannot reopen', (await resume(newOperator, 1)).status, 403);
+expect('a wrong overcharge count is refused', (await resume(owner, 2)).status, 409);
+const reopened = await resume(owner, 1);
+expect('owner reopens', reopened.body?.applied, true);
+expect('the full charge stays, left', reopened.body?.budget?.availableMicros, '170000');
+expect('a repeated reopen changes nothing', (await resume(owner, 1)).body?.applied, false);
+const afterReview = await ask('100000');
+expect('request after the review', afterReview.body?.decision, 'allowed');
+const reviewed = await call('GET', `/v1/jobs/${frozenId}/statement`, newOperator);
+expect('statement keeps the overcharge', reviewed.body?.incidents?.length, 1);
+expect('statement shows it was reviewed', reviewed.body?.incidentsAwaitingReview, 0);
+
+const remove = (token: string, confirmWorkspaceId: unknown) => call('POST', '/v1/workspace/deletion', token, { confirmWorkspaceId });
+expect('operator cannot delete the workspace', (await remove(newOperator, created.body?.workspaceId)).status, 403);
+expect('deletion needs the workspace id', (await remove(owner, stranger.body?.workspaceId)).status, 400);
+expect('deletion waits for open holds', (await remove(owner, created.body?.workspaceId)).status, 409);
+await call('POST', `/v1/jobs/${frozenId}/operations/${afterReview.body?.operationId}/release`, newOperator, {});
+const removed = await remove(owner, created.body?.workspaceId);
+expect('workspace deleted', removed.status, 200);
+expect('jobs removed', removed.body?.removed?.jobs, 2);
+expect('owner token stops working', (await call('GET', '/v1/workspace', owner)).status, 401);
+expect('second workspace deleted', (await remove(stranger.body?.tokens?.owner, stranger.body?.workspaceId)).status, 200);
 
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed:\n- ${failures.join('\n- ')}`);

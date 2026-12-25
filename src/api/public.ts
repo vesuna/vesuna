@@ -104,6 +104,8 @@ const DESCRIPTIONS: Record<string, string> = {
   'POST /v1/jobs/:jobId/operations/:operationId/settlement': 'Report what the request cost. The unused part of the hold is freed.',
   'POST /v1/jobs/:jobId/operations/:operationId/release': 'Report that the request cost nothing. The whole hold is freed.',
   'POST /v1/jobs/:jobId/cancel': 'Owner only. The job refuses every new reservation.',
+  'POST /v1/jobs/:jobId/resume': 'Owner only. Reopens a job frozen by a charge above its hold. The charge stays recorded.',
+  'POST /v1/workspace/deletion': 'Owner only and final. Removes the workspace with its jobs, journal and tokens.',
   'GET /v1/jobs/:jobId/statement': 'The ledger statement of one job, as JSON or CSV.',
   'GET /api/example/scenario': 'The steps and quoted prices the example job will try.',
   'GET /api/example/session': 'Opens an anonymous session for the example job. Sets a cookie and returns a CSRF token.',

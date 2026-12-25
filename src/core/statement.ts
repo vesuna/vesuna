@@ -42,6 +42,10 @@ export interface Statement {
   availableMicros: bigint;
   rejectedCount: number;
   incidents: { operationId: string; reservedMicros: bigint; chargedMicros: bigint; excessMicros: bigint }[];
+  /** Each time the owner read the overcharges and reopened the job. incidents is how many they had read by then. */
+  incidentReviews: { decision: 'resumed'; incidents: number; at: string }[];
+  /** Overcharges recorded after the last review, or all of them when there was none. */
+  incidentsAwaitingReview: number;
   /** Agreed fee minus reconciled model and tool costs. Null while the fee or any charge is unknown. */
   marginAfterApiChargesMicros: bigint | null;
   marginUnavailableReason: string | null;
@@ -73,6 +77,8 @@ export function foldEvents(events: LedgerEvent[]): Statement {
     availableMicros: 0n,
     rejectedCount: 0,
     incidents: [],
+    incidentReviews: [],
+    incidentsAwaitingReview: 0,
     marginAfterApiChargesMicros: null,
     marginUnavailableReason: null,
     lines: [],
@@ -148,6 +154,14 @@ export function foldEvents(events: LedgerEvent[]): Statement {
         statement.status = 'frozen';
         statement.statusReason = String(p.reason);
         break;
+      case 'job.resumed':
+        // A canceled job stays canceled. Only a freeze is lifted.
+        if (statement.status === 'frozen') {
+          statement.status = 'open';
+          statement.statusReason = null;
+        }
+        statement.incidentReviews.push({ decision: 'resumed', incidents: Number(p.acknowledgedIncidents), at: event.createdAt.toISOString() });
+        break;
       case 'job.canceled':
         statement.status = 'canceled';
         statement.statusReason = String(p.reason);
@@ -194,9 +208,11 @@ export function foldEvents(events: LedgerEvent[]): Statement {
   }
   statement.availableMicros = statement.limitMicros - statement.confirmedMicros - statement.heldMicros;
 
+  statement.incidentsAwaitingReview = statement.incidents.length - (statement.incidentReviews.at(-1)?.incidents ?? 0);
+
   if (fee === null) statement.marginUnavailableReason = 'client_fee_unknown';
   else if (statement.heldMicros > 0n) statement.marginUnavailableReason = 'charges_pending';
-  else if (statement.incidents.length > 0) statement.marginUnavailableReason = 'incident_under_review';
+  else if (statement.incidentsAwaitingReview > 0) statement.marginUnavailableReason = 'incident_under_review';
   else statement.marginAfterApiChargesMicros = fee - statement.confirmedMicros;
 
   return statement;

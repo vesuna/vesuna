@@ -2,7 +2,17 @@ import { ProviderDouble } from '../../src/adapters/double.ts';
 import { CURRENCY, MAX_MICROS } from '../../src/core/money.ts';
 import type { Actor } from '../../src/core/types.ts';
 import { type Db, UniqueViolation } from '../../src/ledger/db.ts';
-import { createJob, createWorkspace, getJob, getStatement } from '../../src/ledger/ledger.ts';
+import {
+  beginDispatch,
+  createJob,
+  createWorkspace,
+  deleteWorkspace,
+  getJob,
+  getStatement,
+  requestOperation,
+  resumeJob,
+  settle,
+} from '../../src/ledger/ledger.ts';
 import { runOperation } from '../../src/runner.ts';
 
 export interface Check {
@@ -135,6 +145,39 @@ export async function conformance(db: Db, trials = 100): Promise<Check[]> {
     read.deadline.getTime() === LATER.getTime() &&
     JSON.stringify(read.approvedProviders) === '["model","data"]';
   check('the largest amount, a date and a list are stored exactly', same, `limit ${read.limitMicros}, deadline ${String(read.deadline)}`);
+
+  // A frozen job is reopened once however many owner calls arrive together, and its charge stays.
+  const team = id('engine');
+  await createWorkspace(db, { id: team, name: 'Engine check', members: [{ actorId: 'owner-1', role: 'owner' }] }, NOW);
+  const owner = { workspaceId: team, actorId: 'owner-1' };
+  const frozen = await job(db, owner, 500_000n);
+  const ask = { clientKey: 'pricey', label: 'Pricey', provider: 'model', tool: 'call', currency: CURRENCY, maxMicros: 100_000n, quoteExpiresAt: LATER };
+  const held = await requestOperation(db, owner, frozen.id, ask, NOW);
+  await beginDispatch(db, owner, held.operation.id, NOW);
+  await settle(db, owner, held.operation.id, { providerRequestId: 'bill-1', chargedMicros: 130_000n }, NOW);
+  const wasFrozen = (await getJob(db, owner, frozen.id)).status === 'frozen';
+  const resumes = await Promise.all(Array.from({ length: 10 }, () => resumeJob(db, owner, frozen.id, { acknowledgedIncidents: 1 }, NOW)));
+  const reopened = await getStatement(db, owner, frozen.id);
+  const once = resumes.filter((result) => result.applied).length;
+  check(
+    'a job frozen by an overcharge is reopened once and keeps the charge',
+    wasFrozen && once === 1 && reopened.status === 'open' && reopened.confirmedMicros === 130_000n && reopened.incidents.length === 1,
+    `frozen first: ${wasFrozen}, reopened ${once} time(s), confirmed ${reopened.confirmedMicros}`,
+  );
+
+  // Deleting a workspace takes its journal with it and leaves every other journal protected.
+  const removed = await deleteWorkspace(db, owner, { confirmWorkspaceId: team }, NOW);
+  const leftover = await db.query(
+    `SELECT (SELECT COUNT(*) FROM events WHERE workspace_id = $1) + (SELECT COUNT(*) FROM operations WHERE workspace_id = $1)
+          + (SELECT COUNT(*) FROM jobs WHERE workspace_id = $1) + (SELECT COUNT(*) FROM workspaces WHERE id = $1) AS n`,
+    [team],
+  );
+  const stillProtected = await rejects(() => db.query('DELETE FROM events WHERE job_id = $1', [journal.id]), /append-only/);
+  check(
+    'a deleted workspace leaves no rows, and other journals still cannot be deleted',
+    leftover.rows[0].n === 0 && removed.removed.events > 0 && stillProtected,
+    `rows left: ${leftover.rows[0].n}, journal rows removed: ${removed.removed.events}, other journal protected: ${stillProtected}`,
+  );
 
   return checks;
 }

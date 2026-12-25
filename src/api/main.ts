@@ -2,12 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
-import { ConfigError, readLiveConfig } from '../config.ts';
+import { ConfigError, type LimitOverrides, readLimits, readLiveConfig } from '../config.ts';
 import { connect } from '../ledger/node-db.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
 import { purgeExpiredExamples } from './example.ts';
 import { evidenceFile, webFiles } from './node-files.ts';
+import { purgeSignupRecords } from './workspaces.ts';
 
 /** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
 function buildId(): string {
@@ -33,7 +34,9 @@ if (!databasePath) {
 
 const { db, schemaVersion } = connect(databasePath);
 const registry = exampleRegistry();
+let limits: LimitOverrides = {};
 try {
+  limits = readLimits(process.env);
   const live = readLiveConfig(process.env);
   if (live) {
     registerLiveProvider(registry, db, live);
@@ -74,6 +77,7 @@ const server = createServer(
     // With a public address configured, state-changing calls are accepted from that origin only.
     allowedOrigins: process.env.PUBLIC_ORIGIN ? [process.env.PUBLIC_ORIGIN.replace(/\/$/, '')] : undefined,
     trustedProxyHops,
+    limits,
     files: webFiles,
     readEvidence: evidenceFile(process.env.EVIDENCE_PATH ?? fileURLToPath(new URL('../../artifacts/evidence/latest.json', import.meta.url))),
     log: (entry) => console.log(JSON.stringify(entry)),
@@ -83,7 +87,7 @@ server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
 
 const housekeeping = setInterval(() => {
-  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db })]).catch((error) =>
+  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db }), purgeSignupRecords({ db })]).catch((error) =>
     console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
   );
 }, 30_000);
