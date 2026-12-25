@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { exampleRegistry, registerLiveProvider } from '../adapters/registry.ts';
 import { ConfigError, type LimitOverrides, readLimits, readLiveConfig } from '../config.ts';
 import { connect } from '../ledger/node-db.ts';
+import { retentionSchedule } from '../ledger/retention.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
 import { purgeExpiredExamples } from './example.ts';
@@ -86,8 +87,9 @@ const server = createServer(
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
 
+const retention = retentionSchedule(db, (entry) => console.log(JSON.stringify(entry)));
 const housekeeping = setInterval(() => {
-  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db }), purgeSignupRecords({ db })]).catch((error) =>
+  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db }), purgeSignupRecords({ db }), retention()]).catch((error) =>
     console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
   );
 }, 30_000);

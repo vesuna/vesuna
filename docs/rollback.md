@@ -1,6 +1,6 @@
 # Rollback
 
-How to return the hosted service to an earlier release, what that does to stored data, and what has been rehearsed. The rehearsals so far ran in the local Workers runtime. The platform's rollback command has not been run for this project.
+How to return the hosted service to an earlier release, what that does to stored data, and what has been rehearsed. It has been rehearsed in the local Workers runtime and, once, on a separate Worker on Cloudflare. The platform's rollback command has never been run on the public Worker.
 
 ## Code
 
@@ -65,20 +65,70 @@ What this does not show: the platform's `wrangler rollback` command, a real Dura
 
 ## Rehearsal on an isolated Worker
 
-`wrangler.staging.jsonc` describes a separate Worker, `vesuna-staging`, with its own Durable Object database and no custom domain. It has passed a dry run and has never been deployed. Deploying it needs the owner's approval, because it creates a public Worker on the account.
+`wrangler.staging.jsonc` describes a separate Worker, `vesuna-staging`, with its own Durable Object database and no custom domain. Deploying it creates a public Worker on the account, so it needs the owner's approval each time, and it is deleted when the rehearsal ends.
 
-With approval, the rehearsal is:
+The steps:
 
-1. Deploy the released commit: `npx wrangler deploy -c wrangler.staging.jsonc --var BUILD_ID:<id> --var PUBLIC_ORIGIN:https://<staging address>`, built from a checkout of that commit.
-2. Run `node scripts/workspace-check.ts https://<staging address>` and keep one frozen job and one open hold.
-3. Deploy the candidate commit the same way. Check `/status`, reopen the frozen job, settle the hold.
-4. `npx wrangler rollback -c wrangler.staging.jsonc`. Check `/status` names the released build, then repeat the reads.
-5. Deploy the candidate again and run both check scripts.
-6. For load, deploy with the caps raised (see [configuration.md](configuration.md)) and run `node scripts/load-check.ts https://<staging address> --isolated-host <staging host>`. The script refuses the public address.
-7. Delete the staging Worker when done.
+1. Deploy the released commit from a checkout of it: `npx wrangler deploy -c wrangler.staging.jsonc --var BUILD_ID:<id> --var PUBLIC_ORIGIN:https://<staging address>`. The first deploy prints the address. Note the version id it prints.
+2. From that checkout: `node scripts/hosted-rehearsal.ts https://<staging address> seed --state <file outside the repository> --isolated-host <staging host>`. It leaves one open hold and one frozen job.
+3. Deploy the candidate commit the same way, then run the same script with `upgraded` from the candidate checkout.
+4. `npx wrangler rollback <version id from step 1> -c wrangler.staging.jsonc --name vesuna-staging -m "rehearsal" -y`, then run the script with `rolled-back` from the released checkout.
+5. Deploy the candidate again with the caps raised (see [configuration.md](configuration.md)), then run the script with `forward` and `node scripts/example-check.ts`.
+6. `node scripts/load-check.ts https://<staging address> --isolated-host <staging host>`. The script refuses the public address.
+7. `npx wrangler delete -c wrangler.staging.jsonc --name vesuna-staging`, and delete the state file, which holds workspace tokens.
+
+### Observed on 2026-12-25
+
+Released build `7a3b9292db15` (schema version 1), candidate `5c67e086e250` (schema version 2). Every check of all four phases passed.
+
+- Upgrade: schema version 1 became 2 on the first request after the deploy. Statements read the same, the old hold settled, the frozen job was reopened, a workspace was deleted.
+- `wrangler rollback` took 4 seconds. `/status` was polled about every 1.5 seconds: it named the candidate until the command returned and the released build from the next answer on. No error answer came back during the switch.
+- After the rollback the released code served the version 2 database with the results listed under "What older code does with newer data". Its own workspace check passed.
+- Roll forward: the reopened job read `open` again and deletion was refused while holds were open.
+- Load: 8,210 requests from 200 agents in 64.6 seconds, 127 a second. Reserve took 0.9 s at the median and 5.4 s at the 95th percentile, 13.4 s at worst. No job went above its limit, all 40 statements matched the agents' own totals, no request failed, and the ten workspaces were deleted afterwards (15,700 rows).
+
+What differed from the local rehearsal:
+
+- Throughput was lower: 127 requests a second against about 300 locally for the same run, from one client machine a long way from the object. The latency includes that distance.
+- A hold left open for two minutes on a provider name the server knows was relabelled from `held` to `unknown` by housekeeping. The amount on hold did not change and the hold could still be settled. The local rehearsal finishes in seconds, so it never showed this. It happens under both versions and is not caused by a rollback.
+- One `/status` poll out of 120 got no answer within 5 seconds, about 70 seconds after the rollback. The cause is not known.
+- The object went to sleep between phases and woke on the next request. Each wake-up started on the stored database with no visible effect on the checks. Request rate limits are in memory and started empty each time.
+
+What this still does not show: a rollback on the public Worker, traffic from many clients arriving during the switch, the 1,000-agent run, or a long soak. The larger run was left out because the account's plan was not confirmed, and on the free plan a day's writes are capped for every Durable Object on the account together, the public one included.
+
+## Database recovery
+
+Cloudflare keeps 30 days of history for a Durable Object's SQLite storage and can restore the same object in place to an earlier point. There is no dashboard button or `wrangler` command for it. The call has to come from inside the object, so the Worker has a recovery path for the operator:
+
+- It exists only while the secret `RECOVERY_KEY` is set to at least 32 characters. Without it, `/_recovery/...` answers 404. The public Worker has no such secret.
+- `GET /_recovery/bookmark` returns a bookmark for now. `GET /_recovery/bookmark?at=<time>` returns one for a past time.
+- `POST /_recovery/restore` with `{"bookmark": "..."}` restores to that bookmark, restarts the object and returns `undoBookmark`, which leads back to the moment before the restore.
+- All three need `Authorization: Bearer <RECOVERY_KEY>`.
+
+A restore is a rewind of the whole ledger. Every job, charge, sign-up and deletion after the chosen point is gone from the running database: money that was reported as spent is no longer recorded, and a deleted workspace is back with working tokens. It is for a damaged database, not for undoing one customer's action.
+
+### Steps
+
+1. Before a risky change such as a release with a schema entry: set the secret (`npx wrangler secret put RECOVERY_KEY`), take a bookmark and store it with the release notes.
+2. To restore: stop sending traffic if possible, `POST /_recovery/restore` with the bookmark, keep the `undoBookmark` from the answer, wait for `/status` to report `database: ok`.
+3. Check known rows: a statement whose total you recorded, the journal count on `/api/example/ledger`.
+4. Remove the secret (`npx wrangler secret delete RECOVERY_KEY`) so the path is closed again.
+
+`node scripts/recovery-rehearsal.ts <address> --isolated-host <host>` runs these steps against an isolated deployment. Local development keeps no history, so this cannot be rehearsed locally.
+
+### Observed on 2026-12-25, on the isolated Worker
+
+- Restore to a bookmark taken by hand: worked. A charge made after the bookmark was gone, a workspace deleted after it was back with a working token, a workspace opened after it was gone, and new work was accepted. From the call to three healthy answers took 2.6 to 6.1 seconds, and no error answer was seen in between.
+- Undo: restoring to the returned `undoBookmark` brought back the state from just before the restore.
+- Restore by clock time: **landed earlier than asked, twice out of two tries.** Asked for a time 20 seconds after known writes, it returned the state from about 25 seconds earlier than that. Asked for a time 60 seconds after a workspace was opened, it returned a state without that workspace. The platform's documentation says a time is resolved "approximately". Bookmarks for nearby times repeated in steps, which suggests coarse points, but the rule was not worked out.
+- A time before the object existed, or a made-up bookmark, is refused with 422 and nothing changes.
+
+So the dependable procedure is a bookmark taken by hand before the change. A restore by time is a last resort, and what it returned has to be checked row by row before traffic comes back.
 
 ## Not yet done
 
-- `wrangler rollback` has never been run for this project, on the public Worker or any other.
-- No backup or restore has been set up or rehearsed, for the Durable Object's database or for a SQLite file on a volume. The platform's point-in-time recovery has not been tried.
-- No load, eviction or rollback has been observed on Cloudflare's network.
+- `wrangler rollback` has never been run on the public Worker.
+- No restore has been run on the public Worker, and no bookmark of it has been taken.
+- There is no copy of the database outside Cloudflare. The platform's history is the only backup, and it ends 30 days back.
+- The restore-by-time behavior above is not understood. It was seen on an object minutes old that had just been restored and restarted several times.
+- No backup has been set up for a SQLite file on a self-hosted volume.
