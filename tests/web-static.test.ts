@@ -138,7 +138,7 @@ test('the two example pages describe the budget and shortfall their fixtures pro
 });
 
 test('every page carries the one brand name, its mark and its tab icon, and the images are plain SVG', async () => {
-  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status']) {
+  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status', '/links']) {
     const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     assert.match(html, /<a class="home" href="\/"><img src="\/assets\/mark\.svg" alt="" width="28" height="28" \/>Vesuna<\/a>/, path);
     assert.match(html, /<link rel="icon" href="\/assets\/favicon\.svg" type="image\/svg\+xml" \/>/, path);
@@ -162,6 +162,7 @@ test('every page carries link-preview tags, and the preview image is a 1200 by 6
     '/review': 'Vesuna example: one job, one owner decision',
     '/proof': 'Proof: Vesuna',
     '/status': 'Status: Vesuna',
+    '/links': 'Official links: Vesuna',
   };
   for (const [path, title] of Object.entries(pages)) {
     const html = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
@@ -207,4 +208,21 @@ test('the ink mark for the statement is served as a plain one-color SVG', async 
   const svg = await image.text();
   assert.doesNotMatch(svg, /<script|href=|<image|<foreignObject|\son[a-z]+=|gradient/i);
   assert.deepEqual([...new Set(svg.match(/fill="[^"]+"/g))], ['fill="#100F0E"']);
+});
+
+test('the official record is served as JSON and the links page names it', async () => {
+  const record = await fetch(`${app.url}/.well-known/vesuna.json`);
+  assert.equal(record.status, 200);
+  assert.match(record.headers.get('content-type') ?? '', /^application\/json/);
+  const body = await record.json();
+  assert.equal(body.website, 'https://vesuna.app');
+  assert.ok('token' in body);
+  const html = await (await fetch(`${app.url}/links`, { headers: { accept: 'text/html' } })).text();
+  assert.ok(html.includes('href="/.well-known/vesuna.json"'));
+  assert.ok(html.includes('The product does not use a token.'));
+  // Every page links to it from the footer.
+  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status', '/app']) {
+    const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
+    assert.ok(page.includes('<a href="/links">Official links</a>'), path);
+  }
 });
