@@ -259,7 +259,7 @@ test('the owner replaces a lost or leaked token, and the old one stops working',
 
 test('the console page is served, and the route list and status say workspaces are open', async (t) => {
   t.after(done);
-  const page = await fetch(`${app.url}/app`);
+  const page = await fetch(`${app.url}/dashboard`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy') ?? '', /script-src 'self'/);
   assert.match(await page.text(), /<title>[^<]*Vesuna/);

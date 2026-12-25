@@ -477,12 +477,26 @@ body.dash #signed-in > * {
   grid-column: 2;
   min-width: 0;
 }
-body.dash .console > :first-child,
-body.dash #signed-in > .dash-side + * {
-  margin-top: 2.2rem;
+body.dash .console {
+  padding-top: 2.2rem;
+}
+body.dash .console > .dash-side {
+  margin-top: -2.2rem;
+}
+/* A wallet with no workspace open sees only the list of workspaces in the menu. */
+body.dash[data-pane="workspaces"] .dash-nav [data-go]:not([data-go="workspaces"]) {
+  display: none;
+}
+body.dash[data-pane="workspaces"] #signed-out > .console-block:nth-child(-n + 2) {
+  border-top: 0;
+  padding-top: 0;
+}
+/* The account box in the menu already signs the wallet out. */
+body.dash #wallet-in .actions {
+  display: none;
 }
 /* The side menu runs the full height of the screen: brand on top, sections in the middle, the account at the foot. */
-body.dash #signed-in > .dash-side {
+body.dash .console > .dash-side {
   grid-column: 1;
   grid-row: 1 / span 40;
   align-self: start;
@@ -684,12 +698,11 @@ body.dash .console .console-block + .console-block {
     display: block;
     padding: 0 var(--gutter) 3rem;
   }
-  body.dash .console > :first-child,
-  body.dash #signed-in > .dash-side + * {
+  body.dash .console > .dash-side {
     margin-top: 0;
   }
   /* On a narrow screen the side menu lies flat: brand and account on one line, then one row of sections that scrolls inside itself. */
-  body.dash #signed-in > .dash-side {
+  body.dash .console > .dash-side {
     position: static;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

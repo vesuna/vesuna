@@ -198,15 +198,29 @@
     $('signed-in').hidden = view === 'out' || view === 'none';
     $('jobs-view').hidden = view !== 'jobs';
     $('job-view').hidden = view !== 'job';
-    // An open workspace gets its own dashboard: the site header and footer step aside.
-    const inside = view === 'jobs' || view === 'job';
-    if (inside && !document.body.classList.contains('dash')) setPane('overview');
-    document.body.classList.toggle('dash', inside);
-    if (!inside) delete document.body.dataset.pane;
+    // A signed-in wallet or an open workspace gets the dashboard: the site header and footer step aside.
+    const open = view === 'jobs' || view === 'job';
+    const home = view === 'out' && wallet !== null;
+    if (home) {
+      setPane('workspaces');
+      $('dash-name').textContent = short(wallet.address);
+      $('dash-who').textContent = 'Wallet';
+      $('sign-out').textContent = 'Sign out';
+    } else if (open && (!document.body.classList.contains('dash') || document.body.dataset.pane === 'workspaces')) setPane('overview');
+    document.body.classList.toggle('dash', open || home);
+    if (!open && !home) delete document.body.dataset.pane;
+    $('dash-home').hidden = wallet === null;
   }
 
   // The dashboard shows one pane at a time. Each section says which pane it belongs to.
-  const PANE_TITLE = { overview: 'overview-title', jobs: 'jobs-title', new: 'new-job-title', access: 'wallet-link-title', code: 'code-title' };
+  const PANE_TITLE = {
+    workspaces: 'wallet-title',
+    overview: 'overview-title',
+    jobs: 'jobs-title',
+    new: 'new-job-title',
+    access: 'wallet-link-title',
+    code: 'code-title',
+  };
 
   function setPane(name) {
     document.body.dataset.pane = name;
@@ -219,6 +233,11 @@
   for (const button of document.querySelectorAll('[data-go]'))
     button.addEventListener('click', () => {
       const name = button.dataset.go;
+      if (name === 'workspaces') {
+        // The list of workspaces is where a wallet lands after leaving one.
+        if (workspace) signOut();
+        return;
+      }
       if (openJobId !== null) closeJob();
       setPane(name);
       window.scrollTo(0, 0);
@@ -273,7 +292,13 @@
     for (const alert of document.querySelectorAll('.console .form-error')) alert.textContent = '';
     $('check-answer').hidden = true;
     renderCode();
-    const said = message ?? (viaWallet ? 'You left the workspace. Your wallet is still signed in.' : 'You are signed out. This tab has forgotten the token.');
+    const said =
+      message ??
+      (viaWallet
+        ? 'You left the workspace. Your wallet is still signed in.'
+        : wallet
+          ? 'You left the workspace. This tab has forgotten its token. Your wallet is still signed in.'
+          : 'You are signed out. This tab has forgotten the token.');
     showSignedOut(said);
     announce(said);
     focusOn($('open-title'));
@@ -345,6 +370,9 @@
     $('wallet-part').hidden = !walletEnabled;
     $('wallet-out').hidden = wallet !== null;
     $('wallet-in').hidden = wallet === null;
+    $('wallet-title').textContent = wallet ? 'Your workspaces' : 'Sign in with a wallet';
+    // The wallet may have just signed in or out while this view was open, so the shell around it is chosen again.
+    if (!$('signed-out').hidden) show('out');
     if (!wallet) return;
     $('wallet-who').textContent = `Signed in as ${wallet.address}.`;
     $('wallet-empty').hidden = wallet.workspaces.length > 0;
@@ -887,7 +915,7 @@ console.log('Left on this job:', settled.balance.availableMicros);
     $('token-toggle').setAttribute('aria-pressed', String(reveal));
   });
 
-  $('sign-out').addEventListener('click', () => signOut());
+  $('sign-out').addEventListener('click', () => (workspace ? signOut() : $('wallet-sign-out').click()));
 
   $('wallet-connect').addEventListener('click', () =>
     act($('wallet-connect'), $('wallet-error'), async () => {
@@ -1100,6 +1128,16 @@ console.log('Left on this job:', settled.balance.availableMicros);
           return;
         } catch {
           // Falls through to the signed-out view, where the workspace is listed again.
+        }
+      }
+      // A wallet with exactly one workspace goes straight into it.
+      if (wallet && !reopen && wallet.workspaces.length === 1) {
+        setState('Loading your workspace.');
+        try {
+          await openLinked(wallet.workspaces[0].workspaceId);
+          return;
+        } catch {
+          // Falls through to the list.
         }
       }
       showSignedOut('');

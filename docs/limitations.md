@@ -41,7 +41,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - Wallet sign-in has been run with a stand-in wallet that signs with a published development key, in one desktop browser. On the public site the owner reports one sign-in with the MetaMask extension in Chrome on a desktop. No other wallet extension and no phone wallet has been tried, and the links that open a phone wallet's own browser are written from each wallet's documentation and are untested. Contract accounts (smart wallets) cannot sign in. Wallets that connect only through a relay service are not offered, because the pages load nothing from other sites.
 - `POST /v1/jobs` is not idempotent. A retried call creates a second job.
 - A workspace with no linked wallet has no recovery when both tokens are lost.
-- A job frozen by an overcharge is reopened by its owner through the API only. The console page at `/app` has no button for it, and none for deleting the workspace.
+- A job frozen by an overcharge is reopened by its owner through the API only. The dashboard at `/dashboard` has no button for it, and none for deleting the workspace.
 - A reservation that was never dispatched is released automatically after two minutes. A dispatched request with no provider record stays on hold until a workspace owner closes it by hand.
 - Live charges are this service's arithmetic: reported token usage times a price table someone typed in. They are not read from an invoice, and they do not include tax.
 - The live adapter discards the model's answer. It shows the cost control around a real call and nothing else.

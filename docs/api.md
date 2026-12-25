@@ -277,7 +277,7 @@ Owner only. Closes an operation in `unknown` state when the provider cannot repo
 
 ## Pages
 
-`GET /`, `GET /app` (the workspace console), `GET /developers`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of files, including the captioned walkthrough, the link-preview image and the ink mark used on the statement. Each page carries Open Graph and card tags; set `PUBLIC_ORIGIN` to a bare origin such as `https://example.com` to make their addresses absolute, otherwise they are paths. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
+`GET /`, `GET /dashboard` (the workspace dashboard; `GET /app` redirects to it), `GET /developers`, `GET /review`, `GET /proof` and `GET /status` (for browsers) return HTML. `GET /assets/{file}` serves a fixed list of files, including the captioned walkthrough, the link-preview image and the ink mark used on the statement. Each page carries Open Graph and card tags; set `PUBLIC_ORIGIN` to a bare origin such as `https://example.com` to make their addresses absolute, otherwise they are paths. Pages carry a Content-Security-Policy that allows only same-origin scripts, styles and requests.
 
 ## What leaves the service
 

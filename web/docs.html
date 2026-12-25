@@ -35,13 +35,13 @@
       <nav class="site-nav" id="site-nav" aria-label="Site">
         <a href="/">Budget</a>
         <a href="/review">Review</a>
-        <a href="/app">Workspace</a>
+        <a href="/dashboard">Workspace</a>
         <a href="/developers">Developers</a>
         <a href="/docs" aria-current="page">Docs</a>
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
         <button type="button" class="nav-signin" id="nav-signin" hidden>Sign in</button>
-        <a class="nav-account" id="nav-account" href="/app" hidden>Workspace</a>
+        <a class="nav-account" id="nav-account" href="/dashboard" hidden>Workspace</a>
       </nav>
       <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
     </header>
@@ -112,7 +112,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
 
-            <p>The example on this site uses a session cookie and CSRF token. For your own integration, <a href="/app">open a workspace</a> and keep its token on your backend. The command below runs against your own copy of the server instead: <a href="/developers#workspace">set up the local server and its token</a> first.</p>
+            <p>The example on this site uses a session cookie and CSRF token. For your own integration, <a href="/dashboard">open a workspace</a> and keep its token on your backend. The command below runs against your own copy of the server instead: <a href="/developers#workspace">set up the local server and its token</a> first.</p>
             <p>With the local server running on port 8787 and <code>VESUNA_TOKEN</code> set in your shell, create a $0.50 job:</p>
             <pre><code>curl --fail-with-body -sS localhost:8787/v1/jobs \
   -H "Authorization: Bearer $VESUNA_TOKEN" \
@@ -164,7 +164,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           <h2>Developers</h2>
           <a href="/developers#runner">Try the API</a>
           <a href="/developers#workspace">Local setup</a>
-          <a href="/app">Open a workspace</a>
+          <a href="/dashboard">Open a workspace</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>

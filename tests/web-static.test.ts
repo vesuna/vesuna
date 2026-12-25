@@ -221,14 +221,14 @@ test('the official record is served as JSON and the links page names it', async 
   assert.ok(html.includes('href="/.well-known/vesuna.json"'));
   assert.ok(html.includes('The product does not use a token.'));
   // Every page links to it from the footer.
-  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status', '/app']) {
+  for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status', '/dashboard']) {
     const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     assert.ok(page.includes('<a href="/links">Official links</a>'), path);
   }
 });
 
 test('the wallet picker and its logos are served from this site, and the logos are plain drawings', async () => {
-  const page = await (await fetch(`${app.url}/app`)).text();
+  const page = await (await fetch(`${app.url}/dashboard`)).text();
   assert.ok(page.indexOf('/assets/wallet.js') < page.indexOf('/assets/console.js'), 'the picker loads before the console');
   const script = await fetch(`${app.url}/assets/wallet.js`);
   assert.equal(script.status, 200);
@@ -248,11 +248,11 @@ test('the wallet picker and its logos are served from this site, and the logos a
 });
 
 test('every page has the Sign in button in its header, hidden until the server says sign-in is offered', async () => {
-  for (const path of ['/', '/app', '/docs', '/developers', '/review', '/proof', '/status', '/links']) {
+  for (const path of ['/', '/dashboard', '/docs', '/developers', '/review', '/proof', '/status', '/links']) {
     const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     const nav = page.slice(page.indexOf('id="site-nav"'), page.indexOf('</nav>', page.indexOf('id="site-nav"')));
     assert.match(nav, /<button type="button" class="nav-signin" id="nav-signin" hidden>Sign in<\/button>/, path);
-    assert.match(nav, /<a class="nav-account" id="nav-account" href="\/app" hidden>/, path);
+    assert.match(nav, /<a class="nav-account" id="nav-account" href="\/dashboard" hidden>/, path);
     assert.ok(page.indexOf('/assets/wallet.js') > 0 && page.indexOf('/assets/wallet.js') < page.indexOf('/assets/signin.js'), path);
   }
   assert.equal((await fetch(`${app.url}/assets/signin.js`)).status, 200);
@@ -263,7 +263,7 @@ test('every page has the Sign in button in its header, hidden until the server s
 });
 
 test('pages with a dropdown load the script that draws it in the site style', async () => {
-  for (const path of ['/review', '/app']) {
+  for (const path of ['/review', '/dashboard']) {
     const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
     assert.match(page, /<select /, path);
     assert.match(page, /<script src="\/assets\/select\.js" defer><\/script>/, path);
@@ -273,8 +273,11 @@ test('pages with a dropdown load the script that draws it in the site style', as
 });
 
 test('the workspace page carries the dashboard a signed-in workspace sees', async () => {
-  const page = await (await fetch(`${app.url}/app`, { headers: { accept: 'text/html' } })).text();
+  const page = await (await fetch(`${app.url}/dashboard`, { headers: { accept: 'text/html' } })).text();
   assert.match(page, /<aside class="dash-side">/);
+  // The menu sits outside the signed-in block, so a wallet with no workspace open gets the dashboard too.
+  assert.ok(page.indexOf('<aside class="dash-side">') < page.indexOf('id="signed-out"'));
+  assert.match(page, /data-go="workspaces"/);
   for (const pane of ['overview', 'jobs', 'new', 'access', 'code']) {
     assert.match(page, new RegExp(`data-go="${pane}"`), pane);
     assert.match(page, new RegExp(`data-pane="${pane}"`), pane);
@@ -283,4 +286,10 @@ test('the workspace page carries the dashboard a signed-in workspace sees', asyn
   // The site header and footer step aside only while a workspace is open.
   assert.match(css, /body\.dash \.site-header,\s*body\.dash \.site-footer/);
   assert.match(css, /\.dash-side \{\s*display: none;/);
+});
+
+test('the old /app address redirects to the dashboard', async () => {
+  const old = await fetch(`${app.url}/app`, { redirect: 'manual' });
+  assert.equal(old.status, 308);
+  assert.equal(old.headers.get('location'), '/dashboard');
 });

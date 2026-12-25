@@ -31,7 +31,7 @@
       return;
     }
     // The console lists the wallet's workspaces. On the console itself this reloads it with the session in place.
-    location.assign('/app');
+    location.assign('/dashboard');
   });
 
   // The console announces a sign-in or sign-out made with its own buttons.

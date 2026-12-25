@@ -35,13 +35,13 @@
       <nav class="site-nav" id="site-nav" aria-label="Site">
         <a href="/">Budget</a>
         <a href="/review">Review</a>
-        <a href="/app">Workspace</a>
+        <a href="/dashboard">Workspace</a>
         <a href="/developers" aria-current="page">Developers</a>
         <a href="/docs">Docs</a>
         <a href="/proof">Proof</a>
         <a href="/status">Status</a>
         <button type="button" class="nav-signin" id="nav-signin" hidden>Sign in</button>
-        <a class="nav-account" id="nav-account" href="/app" hidden>Workspace</a>
+        <a class="nav-account" id="nav-account" href="/dashboard" hidden>Workspace</a>
       </nav>
       <nav class="social-links" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
     </header>
@@ -90,7 +90,7 @@
       <section id="workspace">
         <p class="chapter">02 · Workspace API</p>
         <h2>Connect your backend.</h2>
-        <p>To use Vesuna with your own provider calls, <a href="/app">open a workspace</a> and give its operator token to your code. The local example below runs your own copy of the server instead. It uses the simulated-price policy and requires a checkout of Vesuna, Node.js 24+ and a fresh SQLite file.</p>
+        <p>To use Vesuna with your own provider calls, <a href="/dashboard">open a workspace</a> and give its operator token to your code. The local example below runs your own copy of the server instead. It uses the simulated-price policy and requires a checkout of Vesuna, Node.js 24+ and a fresh SQLite file.</p>
         <p>Clone the repository, install dependencies and start a local server. Keep this terminal open.</p>
         <pre><code id="local-server">git clone https://github.com/vesuna/vesuna.git
 cd vesuna
@@ -175,7 +175,7 @@ for (const [provider, tool] of [
           <h2>Developers</h2>
           <a href="/developers#runner">Try the API</a>
           <a href="/developers#workspace">Local setup</a>
-          <a href="/app">Open a workspace</a>
+          <a href="/dashboard">Open a workspace</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
           <h2>Resources</h2>
