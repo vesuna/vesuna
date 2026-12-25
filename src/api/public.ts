@@ -212,6 +212,13 @@ const DESCRIPTIONS: Record<string, string> = {
   'POST /v1/jobs/:jobId/publication/withdrawal': 'Owner only. Takes a public statement back.',
   'POST /v1/workspaces': 'Opens a workspace and returns an owner token and an operator token, each shown once.',
   'GET /v1/workspace': 'The workspace and role behind the token.',
+  'POST /v1/wallet/challenges': 'Returns a sign-in text for one account address. It expires after ten minutes and works once.',
+  'POST /v1/wallet/sessions': 'Trades the signed text for a wallet session. Sets a cookie and returns a CSRF token.',
+  'GET /v1/wallet/session': 'Whether this browser has a wallet session.',
+  'POST /v1/wallet/sign-out': 'Ends the wallet session.',
+  'GET /v1/wallet/links': 'The workspaces linked to the signed-in wallet.',
+  'POST /v1/wallet/links': "Links a workspace to the signed-in wallet. Needs that workspace's owner token as well.",
+  'POST /v1/wallet/links/:workspaceId/removal': 'Removes the link between the signed-in wallet and one workspace.',
   'POST /v1/tokens': 'Owner only. Replaces every token of one role with a new one.',
   'GET /v1/jobs': 'The newest jobs of the workspace with their budgets.',
   'POST /v1/jobs': 'Creates a job with a limit. The caller-reported policy is the one for your own provider calls.',
@@ -233,10 +240,12 @@ const access = (selfServe: boolean): [RegExp, string][] => [
   [/^\/v1$/, 'Open.'],
   [/^\/api\/statements\/:/, 'Open, with a public id from GET /api/statements.'],
   [/^\/v1\/workspaces$/, selfServe ? 'Open.' : 'Switched off on this server. Workspaces are created with the admin command.'],
+  [/^\/v1\/wallet\/(challenges|sessions|session)$/, 'Open.'],
+  [/^\/v1\/wallet\//, 'The wallet session cookie and X-CSRF-Token.'],
   [
     /^\/v1\//,
     selfServe
-      ? 'A workspace token, sent as a bearer token. Open a workspace with POST /v1/workspaces.'
+      ? 'A workspace token, sent as a bearer token. Open a workspace with POST /v1/workspaces. A browser signed in with a linked wallet can send X-Workspace-Id and X-CSRF-Token in place of the token.'
       : 'A workspace token. This deployment issues none, so these answer 401 here. They are for a self-hosted install.',
   ],
   [/^\/api\/example\/(jobs|reviews)/, 'The session cookie.'],

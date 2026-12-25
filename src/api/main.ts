@@ -9,6 +9,7 @@ import { reconcileOnce } from '../worker/reconciler.ts';
 import { createApp } from './app.ts';
 import { purgeExpiredExamples } from './example.ts';
 import { evidenceFile, webFiles } from './node-files.ts';
+import { purgeWalletRecords } from './wallet.ts';
 import { purgeSignupRecords } from './workspaces.ts';
 
 /** A tree with uncommitted changes is not the commit it sits on, so it gets a name no evidence file can match. */
@@ -89,7 +90,7 @@ server.headersTimeout = 10_000;
 
 const retention = retentionSchedule(db, (entry) => console.log(JSON.stringify(entry)));
 const housekeeping = setInterval(() => {
-  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db }), purgeSignupRecords({ db }), retention()]).catch((error) =>
+  Promise.all([reconcileOnce(db, registry), purgeExpiredExamples({ db }), purgeSignupRecords({ db }), purgeWalletRecords({ db }), retention()]).catch((error) =>
     console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
   );
 }, 30_000);
