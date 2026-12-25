@@ -2259,9 +2259,14 @@ fieldset.plot-stages {
 }
 
 @media (max-width: 720px) {
+  /* On a phone the picture is shown as a band at about its own size. Stretched over the whole section it was enlarged five times and broke into blocks. */
   .build-story::before {
-    background-image: linear-gradient(90deg, #10170fde, #10170f80 65%, #10170f48), url("/assets/headland-small.webp");
+    top: auto;
+    bottom: 4rem;
+    height: 27rem;
+    background-image: linear-gradient(90deg, #10170fde, #10170f80 65%, #10170f48), url("/assets/headland.webp");
     background-position: 78% 50%;
+    mask-image: linear-gradient(transparent, #000 30%, #000 68%, transparent);
   }
 }
 @media screen {
@@ -2352,9 +2357,11 @@ body:has(.home-intro) .landscape::after {
 }
 @media (max-width: 720px) {
   #how::before {
-    bottom: -48rem;
-    background-image: linear-gradient(90deg, #10150fbc, #0b0e0b99 48%, #090c0988), url("/assets/headland-small.webp");
+    bottom: auto;
+    height: 27rem;
+    background-image: linear-gradient(90deg, #10150fbc, #0b0e0b99 48%, #090c0988), url("/assets/headland.webp");
     background-position: 78% center;
+    mask-image: linear-gradient(transparent, #000 30%, #000 68%, transparent);
   }
   .home-intro #composer {
     padding-inline: 0;
@@ -2509,12 +2516,11 @@ body:has(.home-intro) .landscape::after {
   }
   @media (max-width: 720px) {
     .inner-coast {
-      --shore-art: url("/assets/headland-small.webp");
       --shore-align: 79%;
       --shore-scrim: linear-gradient(90deg, #0b100dd9, #0c110ba6 70%, #12171177);
     }
     .inner-coast::before {
-      height: 48rem;
+      height: 27rem;
     }
     .inner-coast:has(.review-intro)::before {
       top: 31rem;
@@ -2579,8 +2585,9 @@ body:has(.home-intro) .landscape::after {
   outline: 2px solid #f4c693;
   outline-offset: 2px;
 }
+/* The glow starts below the footer's upper edge. The first layer fades it into the page color above, so no line shows where the footer begins. */
 .site-footer {
-  background: radial-gradient(ellipse 72% 65% at 74% 7%, #25251c, transparent), #080907;
+  background: linear-gradient(#080807, #08080700 clamp(3.5rem, 11vw, 9rem)), radial-gradient(ellipse 72% 65% at 74% 7%, #25251c, transparent), #080907;
 }
 body main + .site-footer .engraving,
 body.inner-coast main + .site-footer .engraving {
