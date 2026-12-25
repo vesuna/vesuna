@@ -52,8 +52,17 @@ async function start(page: Page, output = 'Short answer, one paragraph'): Promis
   return (await shown(page)).job;
 }
 
-const shown = (page: Page) =>
-  page.evaluate(() => ({
+const shown = async (page: Page) => {
+  // Sizes are read once the page has stopped moving. Mid-animation a 44px control has measured 43.9999px on the Linux runner.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  );
+  return page.evaluate(() => ({
     title: document.querySelector('#result h3')?.textContent ?? '',
     figures: [...document.querySelectorAll('#result .figures dd')].map((node) => node.textContent),
     job: (document.querySelector('#result .run-meta span')?.textContent ?? '').replace('Job ', ''),
@@ -88,6 +97,7 @@ const shown = (page: Page) =>
       }),
     text: document.querySelector('main')?.textContent ?? '',
   }));
+};
 
 // biome-ignore lint/suspicious/noExplicitAny: server responses are read field by field.
 const server = (page: Page, path: string): Promise<any> => page.evaluate(async (p) => (await fetch(p)).json(), path);
