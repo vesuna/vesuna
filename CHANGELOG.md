@@ -8,6 +8,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 - The dashboard menu has an icon beside each entry.
 - A signed-in wallet or an open workspace now has its own dashboard at `/dashboard` (the old `/app` redirects there): a side menu, an overview with totals and the latest jobs, and one pane each for jobs, a new job, access and code. The site header and footer show only while signed out. The footer columns line up.
+- On the other pages a signed-in wallet now gets a Your account button in the header, in place of its short address. It leads to the dashboard. The dashboard has the shoreline picture behind it.
 - Dropdowns on the review page and in the workspace console are drawn in the site's own style, with keyboard support. The shoreline picture is larger, so it stays sharp on phones.
 - Public statements. The owner of a workspace can publish the statement of one job with `POST /v1/jobs/{id}/publication` and take it back with `POST /v1/jobs/{id}/publication/withdrawal`. `GET /api/statements/{publicId}` serves it without a token and `GET /api/statements` lists them. The publication is two journal record types, so there is no schema change.
 - `GET /api/usage`: totals for caller-reported jobs in workspaces on the server, with the project's own automated check counted apart. `GET /v1` returns the route list. `GET /api/proof` links the commit and its checks page.
