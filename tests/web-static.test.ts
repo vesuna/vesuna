@@ -256,6 +256,8 @@ test('every page has the Sign in button in its header, hidden until the server s
     assert.ok(page.indexOf('/assets/wallet.js') > 0 && page.indexOf('/assets/wallet.js') < page.indexOf('/assets/signin.js'), path);
   }
   assert.equal((await fetch(`${app.url}/assets/signin.js`)).status, 200);
+  // The picker opens on every page, so its styles live in the stylesheet every page loads.
+  assert.match(await (await fetch(`${app.url}/assets/app.css`)).text(), /\.wallet-dialog \{/);
   // This server has no open sign-up, so the header is told to keep the button hidden.
   assert.deepEqual(await (await fetch(`${app.url}/v1/wallet/session`)).json(), { available: false, signedIn: false });
 });
