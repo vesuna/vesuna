@@ -24,6 +24,12 @@ Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and keeps its
 | 429 | Rate limit (`rate_limited`) or example quota (`example_quota_reached`) reached. Rate limits include `retry-after` |
 | 503 | `overloaded`: on the Cloudflare deployment the platform could not hand the request to the ledger in time, so it was not processed. Includes `retry-after`. Wait and send the same request again, with the same `Idempotency-Key` where the route takes one. Under heavy load the body of this answer has been seen to arrive cut short, so recognise it by the status and the header |
 
+## Official record
+
+### GET /.well-known/vesuna.json
+
+No sign-in. Returns the website, the X account, the repository and `token`, which is `null` or one object with `ticker`, `ca` (a lowercase contract address on Robinhood Chain, chain ID 4663), `chart` and `added`. `contracts` lists the same address or is empty. The page at `/links` shows this record. The file is part of the deployment, so it changes only with a release: `node scripts/fill-after-launch.ts <address> --ticker <TICKER>` writes it after reading the contract's symbol on chain, and `--clear` empties it. The API does not use a token.
+
 ## Anonymous example routes
 
 No sign-in. A visitor gets a short-lived session and can replay one fixed scenario with a limit of their choice. Prices are simulated and the two providers, `example-model` and `example-data`, are in-process test doubles.

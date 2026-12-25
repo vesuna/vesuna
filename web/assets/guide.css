@@ -2984,3 +2984,59 @@ body.inner-coast main + .site-footer .engraving {
 .result-next a[hidden] {
   display: none;
 }
+
+.links-page > section {
+  margin-top: 1.2rem;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid #a1876554;
+  background: linear-gradient(125deg, #201f19, #121411);
+  border-radius: 0.6rem;
+}
+.links-page > section > h2 {
+  margin-bottom: 0.8rem;
+}
+.links-page section p {
+  max-width: 65ch;
+  line-height: 1.65;
+}
+.links-page a {
+  color: #f1c799;
+}
+.links-page .facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.links-page .facts {
+  align-items: center;
+  margin-top: 0.8rem;
+}
+.links-page .contract {
+  font:
+    0.95rem / 1.6 ui-monospace,
+    monospace;
+  color: #f2d1a9;
+  overflow-wrap: anywhere;
+}
+.links-page .copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+.links-page .token-note {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #ac926142;
+  color: #dbd4c9;
+}
+@media (max-width: 720px) {
+  .links-page .facts {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .links-page .facts dd {
+    margin-bottom: 0.7rem;
+  }
+}

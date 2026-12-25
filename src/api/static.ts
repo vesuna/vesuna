@@ -33,6 +33,7 @@ const ASSETS: Record<string, string> = {
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
+  'links.js': 'text/javascript; charset=utf-8',
   'x.svg': 'image/svg+xml',
   'github.svg': 'image/svg+xml',
   'mark.svg': 'image/svg+xml',
@@ -94,6 +95,9 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     route('GET', '/docs', () => page(files, 'docs.html', origin)),
     route('GET', '/developers', () => page(files, 'developers.html', origin)),
     route('GET', '/app', () => page(files, 'app.html', origin)),
+    route('GET', '/links', () => page(files, 'links.html', origin)),
+    // The one place a contract address is published. The links page and outside checkers read the same file.
+    route('GET', '/\\.well-known/vesuna\\.json', () => file(files, 'official.json', 'application/json; charset=utf-8')),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
   return { routes, status: () => page(files, 'status.html', origin) };
