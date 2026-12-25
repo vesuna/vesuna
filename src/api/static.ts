@@ -12,7 +12,6 @@ const PAGE_CSP =
 
 const ASSETS: Record<string, string> = {
   'headland.webp': 'image/webp',
-  'headland-small.webp': 'image/webp',
   'summit.webp': 'image/webp',
   'beacon.webp': 'image/webp',
   'newsreader.woff2': 'font/woff2',
@@ -36,6 +35,7 @@ const ASSETS: Record<string, string> = {
   'links.js': 'text/javascript; charset=utf-8',
   'wallet.js': 'text/javascript; charset=utf-8',
   'signin.js': 'text/javascript; charset=utf-8',
+  'select.js': 'text/javascript; charset=utf-8',
   'wallet-metamask.svg': 'image/svg+xml',
   'wallet-rabby.svg': 'image/svg+xml',
   'wallet-coinbase.svg': 'image/svg+xml',

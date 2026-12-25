@@ -45,8 +45,12 @@ async function open(width = 1024, height = 768) {
 const heading = (page: Page, name: string) => page.locator('#result').getByRole('heading', { name, exact: true });
 
 async function start(page: Page, output = 'Short answer, one paragraph'): Promise<string> {
-  await page.getByLabel('Acceptable output').selectOption({ label: output });
-  assert.equal(await page.locator('.choice:has(#output) span').innerText(), output);
+  // The dropdown is the site's own list, so it is opened and picked from like a person would.
+  const choice = page.getByRole('combobox', { name: 'Acceptable output' });
+  await choice.click();
+  await page.getByRole('option', { name: output, exact: true }).click();
+  assert.equal(await choice.innerText(), output);
+  assert.equal(await page.locator('#output option:checked').innerText(), output);
   await page.getByRole('button', { name: 'Try the $0.03 decision' }).click();
   await heading(page, 'Third call blocked').waitFor();
   return (await shown(page)).job;

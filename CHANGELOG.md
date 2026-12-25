@@ -6,6 +6,7 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ### Added
 
+- Dropdowns on the review page and in the workspace console are drawn in the site's own style, with keyboard support. The shoreline picture is larger, so it stays sharp on phones.
 - Public statements. The owner of a workspace can publish the statement of one job with `POST /v1/jobs/{id}/publication` and take it back with `POST /v1/jobs/{id}/publication/withdrawal`. `GET /api/statements/{publicId}` serves it without a token and `GET /api/statements` lists them. The publication is two journal record types, so there is no schema change.
 - `GET /api/usage`: totals for caller-reported jobs in workspaces on the server, with the project's own automated check counted apart. `GET /v1` returns the route list. `GET /api/proof` links the commit and its checks page.
 - The proof page links the public statement of one paid request the project team ran on vesuna.app on 2026-12-25: one Replicate image at $0.003 under a $0.005 limit, and a second request blocked.

@@ -261,3 +261,13 @@ test('every page has the Sign in button in its header, hidden until the server s
   // This server has no open sign-up, so the header is told to keep the button hidden.
   assert.deepEqual(await (await fetch(`${app.url}/v1/wallet/session`)).json(), { available: false, signedIn: false });
 });
+
+test('pages with a dropdown load the script that draws it in the site style', async () => {
+  for (const path of ['/review', '/app']) {
+    const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
+    assert.match(page, /<select /, path);
+    assert.match(page, /<script src="\/assets\/select\.js" defer><\/script>/, path);
+  }
+  assert.equal((await fetch(`${app.url}/assets/select.js`)).status, 200);
+  assert.match(await (await fetch(`${app.url}/assets/app.css`)).text(), /\.vselect-button \{/);
+});
