@@ -2545,3 +2545,127 @@ h4 {
   line-height: 1.5;
   color: #f1c898;
 }
+
+/* Dropdowns drawn in the site's own style. The native <select> stays in the page, hidden, as the value forms read. */
+.vselect {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.vselect-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.72rem 2.4rem 0.72rem 0.9rem;
+  border: 1px solid var(--boundary);
+  border-radius: 10px;
+  background: #181614;
+  color: var(--heading);
+  font: inherit;
+  font-size: 0.89rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.vselect-button::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: calc(50% - 5px);
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.18s var(--ease);
+  pointer-events: none;
+}
+.vselect.is-open .vselect-button::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.vselect-button:hover,
+.vselect.is-open .vselect-button {
+  border-color: var(--heading);
+}
+.vselect-button:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.vselect-button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.vselect .vselect-list {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: min(19rem, 60vh);
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid #8b807799;
+  border-radius: 12px;
+  background: #1b1916;
+  box-shadow: 0 18px 44px #000000b3;
+  text-align: left;
+}
+.vselect.opens-up .vselect-list {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.vselect-list[hidden] {
+  display: none;
+}
+.vselect .vselect-list li {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 2.2rem 0.55rem 0.7rem;
+  position: relative;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.89rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.vselect-list li.is-active {
+  background: #ffad781f;
+  color: var(--heading);
+}
+.vselect-list li[aria-selected="true"] {
+  color: var(--heading);
+}
+.vselect-list li[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0.9rem;
+  top: calc(50% - 6px);
+  width: 5px;
+  height: 9px;
+  border-right: 1.5px solid var(--action);
+  border-bottom: 1.5px solid var(--action);
+  transform: rotate(45deg);
+}
+.vselect-list li[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* On the review page the old wrapper drew the box itself. The new button draws it now. */
+.choice.has-vselect {
+  display: block;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+}
+.choice.has-vselect::after,
+.choice.has-vselect > span {
+  display: none;
+}
