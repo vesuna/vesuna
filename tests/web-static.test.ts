@@ -278,6 +278,8 @@ test('the workspace page carries the dashboard a signed-in workspace sees', asyn
   // The menu sits outside the signed-in block, so a wallet with no workspace open gets the dashboard too.
   assert.ok(page.indexOf('<aside class="dash-side">') < page.indexOf('id="signed-out"'));
   assert.match(page, /data-go="workspaces"/);
+  // Ten menu entries, each with a drawn icon that a screen reader skips.
+  assert.equal(page.match(/<svg class="dash-icon"[^>]*aria-hidden="true"/g)?.length, 10);
   for (const pane of ['overview', 'jobs', 'new', 'access', 'code']) {
     assert.match(page, new RegExp(`data-go="${pane}"`), pane);
     assert.match(page, new RegExp(`data-pane="${pane}"`), pane);
