@@ -53,7 +53,11 @@ type Body = any;
 const timings = new Map<string, number[]>();
 const statuses = new Map<string, number>();
 const problems: string[] = [];
+// Counted by kind, so thousands of refused requests cannot hide one job above its limit.
+const problemKinds = new Map<string, number>();
 const problem = (text: string) => {
+  const kind = text.replace(/\d+/g, (digits) => (digits.length > 3 ? 'N' : digits));
+  problemKinds.set(kind, (problemKinds.get(kind) ?? 0) + 1);
   if (problems.length < 20) problems.push(text);
 };
 
@@ -209,7 +213,9 @@ console.log(`Workspaces deleted: ${teams.length}, rows removed: ${rowsRemoved}`)
 console.log(`Whole run: ${((performance.now() - started) / 1000).toFixed(1)} s`);
 
 if (problems.length) {
-  console.error(`\n${problems.length} problem(s), first ones:\n- ${problems.join('\n- ')}`);
+  const total = [...problemKinds.values()].reduce((sum, count) => sum + count, 0);
+  const kinds = [...problemKinds].sort((a, b) => b[1] - a[1]).map(([kind, count]) => `${count} x ${kind}`);
+  console.error(`\n${total} problem(s) by kind:\n- ${kinds.join('\n- ')}`);
   process.exit(1);
 }
 console.log('\nNo job went above its limit, every statement matched, and no request failed.');
