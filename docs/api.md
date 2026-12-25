@@ -115,7 +115,15 @@ On a server started with `SELF_SERVE=on`, anyone can open a workspace over HTTP.
 
 No token. Body: `name` (2 to 80 characters). Returns 201 with `workspaceId`, `name`, `createdAt` and `tokens.owner` and `tokens.operator`. Each token is shown in this one response and never again. There is no email, no password and no recovery: the owner token can replace either token, and if both are lost the workspace cannot be reached.
 
-One address may open 5 workspaces an hour (429 `rate_limited`). The server accepts 500 new workspaces in any 24 hours (429 `signups_paused`).
+One address may open 5 workspaces an hour (429 `rate_limited`, with `Retry-After`). The server accepts 500 new workspaces in any 24 hours (429 `signups_paused`); a workspace deleted in that time still counts. Both caps are stored in the database, so a restart does not reset them. An IPv6 address is counted by its /64. The address is stored only as a keyed hash, for 24 hours. There is no bot check. The caps can be changed, see [configuration.md](configuration.md).
+
+### POST /v1/workspace/deletion
+
+Owner only. Body: `confirmWorkspaceId`, which must be the id of the workspace the token belongs to (400 `confirmation_mismatch` otherwise). Final: the workspace, its jobs, requests, limit requests, journal rows and tokens are removed in one transaction.
+
+Refused with 409 `holds_open` while any request still holds money. Settle or release each one first.
+
+Returns 200 with `workspaceId`, `deletedAt`, `removed` (counts of `jobs`, `operations`, `limitRequests`, `events`, `tokens`) and a `retention` note. Both tokens stop working with this call, so repeating it answers 401. What stays afterwards is in [retention.md](retention.md).
 
 ### GET /v1/workspace
 
@@ -150,13 +158,15 @@ Returns 201, or 200 when the key was already decided, with `operationId`, `decis
 - `"decision": "allowed"`: the full maximum is on hold and the state is `dispatching`. Make the request, then report it.
 - `"decision": "blocked"`: nothing is held. `reason` is `over_limit`, `provider_not_approved`, `job_frozen`, `job_canceled` or `deadline_passed`. Do not make the request.
 
+A blocked decision is stored under its key like any other. After a frozen job is reopened or a limit is raised, ask again with a new key.
+
 The same key with the same body returns the same operation and holds nothing twice. The same key with another body is 409 `key_reused`. Any other kind of job answers 409 `not_caller_reported`.
 
 ### POST /v1/jobs/{id}/operations/{operationId}/settlement
 
 For a caller-reported job. Body: `chargedMicros` and optionally `providerRequestId` (a plain identifier). Records the charge once and frees the unused part of the hold. Repeating it with the same values changes nothing. Different values are 409 `settlement_mismatch`.
 
-A charge above the hold is recorded in full, `overcharged` is true and the job is frozen: every later reservation is blocked with `job_frozen`.
+A charge above the hold is recorded in full, `overcharged` is true and the job is frozen: every later reservation is blocked with `job_frozen` until the owner reopens the job with `POST /v1/jobs/{id}/resume`. Requests already allowed can still be settled or released while the job is frozen.
 
 The charge is what your code says it was. Nothing checks it against the provider.
 
@@ -169,6 +179,16 @@ A hold that is neither settled nor released stays held. It never expires on its 
 ### POST /v1/jobs/{id}/cancel
 
 Owner only. Body: `{}`. A canceled job blocks every new reservation with `job_canceled`. Holds already granted stay until they are reported.
+
+### POST /v1/jobs/{id}/resume
+
+Owner only. Reopens a job frozen by a charge above its hold. Body: `acknowledgedIncidents`, the number of entries in `incidents` on the job's statement. An operator gets 403 `owner_required`.
+
+The job reopens only when that number equals the overcharges on record. If another one was reported in the meantime the answer is 409 `incidents_changed` and the job stays frozen: read the statement again and send the new number.
+
+Nothing is undone. Every charge stays recorded in full, each overcharge stays in `incidents`, and the journal gains a `job.resumed` entry with the owner's id. Reopening adds no budget. If the charges now exceed the limit, `availableMicros` is negative and every request is blocked with `over_limit` until a higher limit is approved.
+
+Returns 200 with `jobId`, `status`, `applied`, `acknowledgedIncidents` and `budget`. Repeating the call with the same number returns `"applied": false` and changes nothing. A job that is not frozen answers 409 `not_frozen`, and a canceled one 409 `job_canceled`. To close a frozen job instead, cancel it.
 
 ### POST /v1/jobs/{id}/operations
 
@@ -198,13 +218,13 @@ Body: `amendmentId`, `decision` (`approve` or `reject`), `expectedPolicyVersion`
 
 ### GET /v1/jobs/{id}/statement
 
-Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `reported_by_caller`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
+Query: `format=json` or `format=csv`. Itemized by operation with a reconciliation status (`reconciled`, `reported_by_caller`, `pending`, `released_no_charge`, `not_applicable`), totals, limit history, limit requests with their decisions, incidents and an `omissions` list. `incidentReviews` lists each time the owner reopened the job after reading its overcharges, and `incidentsAwaitingReview` counts the overcharges no review has covered yet. In the CSV each limit request is a `limit_request` row with the requested limit, and the last two columns give its ID and the limit it was asked from. A request that was never answered stays `pending` in the statement, because the journal does not record time passing.
 
 ### POST /v1/jobs/{id}/operations/{operationId}/resolution
 
 Owner only. Closes an operation in `unknown` state when the provider cannot report on it. Body: `outcome` (`charged` or `no_charge`), `chargedMicros` (required for `charged`) and optionally `providerRequestId` (a plain identifier). An operator gets 403 `owner_required`. An operation in any other state gets 409 `not_unknown`. The settlement or release event carries the owner's id.
 
-`marginAfterApiChargesMicros` is the agreed fee minus reconciled model and tool costs. It is null while the fee is unknown, a charge is pending or an incident is open. It is not net profit.
+`marginAfterApiChargesMicros` is the agreed fee minus reconciled model and tool costs. It is null while the fee is unknown, a charge is pending or an overcharge awaits the owner's review. It is not net profit.
 
 ## Status and proof
 
@@ -232,12 +252,12 @@ The request log records the route template, status, duration and identifiers. It
 
 - Example sessions and the index of their runs are deleted after the session expires. Once that happens the statements cannot be fetched.
 - The ledger rows of an example run stay. They hold random identifiers and the fixed scenario, and no visitor input other than the chosen limit.
-- Ledger events cannot be edited or deleted.
-- A workspace keeps its name, its jobs' client references, and each request's label, provider name, tool name, amounts and the provider request id you send. Do not put client names or secrets in those fields. Nothing deletes a workspace yet.
+- Ledger events cannot be edited, and cannot be deleted one by one. They go only when their whole workspace is deleted.
+- A workspace keeps its name, its jobs' client references, and each request's label, provider name, tool name, amounts and the provider request id you send. Do not put client names or secrets in those fields. The owner can delete the workspace with `POST /v1/workspace/deletion`. What that removes and what stays is in [retention.md](retention.md).
 
 ## Limits of this stage
 
-- Rate limits are held in memory and reset on restart. On Node behind a proxy they need `TRUSTED_PROXY_HOPS`. On Cloudflare they are keyed on the `CF-Connecting-IP` header and reset whenever the platform evicts or restarts the Durable Object.
+- Request rate limits are held in memory and reset on restart. The two sign-up caps are stored and outlast a restart. On Node behind a proxy they need `TRUSTED_PROXY_HOPS`. On Cloudflare they are keyed on the `CF-Connecting-IP` header and reset whenever the platform evicts or restarts the Durable Object.
 - All requests go through one queue: the database runs one statement or one transaction at a time. On Cloudflare that queue is a single Durable Object in one region.
 - Job creation is not idempotent. A retried `POST /v1/jobs` creates a second job.
 - An example run that fails midway frees its key, and the retry starts a new job.
