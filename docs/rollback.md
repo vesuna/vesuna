@@ -96,6 +96,16 @@ What differed from the local rehearsal:
 
 What this still does not show: a rollback on the public Worker, traffic from many clients arriving during the switch, or a long soak.
 
+### Schema version 3, observed on 2026-12-25
+
+Released build `f131afb5a927` (schema version 2), candidate `64287e9bc378` (schema version 3, wallet sign-in). Every check of all four phases passed on an isolated Worker, which was deleted afterwards.
+
+- Upgrade: schema version 2 became 3 on the first request after the deploy. Statements written by the released code read the same, the old hold settled, and `scripts/wallet-check.ts` passed, including the `Secure` cookie.
+- Rollback with `wrangler rollback`: the released code served the version 3 database and reported schema version 2. The wallet routes answered 404, tokens kept working, and the released workspace check passed. It deleted a workspace that a wallet was linked to and left the link row behind, because it does not know the table.
+- Roll forward: the wallet signed in again and listed no workspace, and the left-over link reached nothing (404). Housekeeping now removes such a link.
+
+What this does not show: a real wallet, or the same change on the public Worker.
+
 ### Larger load runs, 2026-12-25
 
 A second isolated Worker ran build `6958c67da1a6` with raised caps, on a paid account, and was deleted afterwards. Every run came from one client machine.

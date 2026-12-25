@@ -160,11 +160,16 @@ async function postUnlink(app: AppState, ctx: Context): Promise<Reply> {
   return { status: 200, json: { workspaceId: ctx.params.workspaceId, linked: false }, headers: PRIVATE };
 }
 
-/** Removes challenges and sessions past their time. Returns how many rows went. */
+/**
+ * Removes challenges and sessions past their time, and links whose workspace is gone. A link can outlive its
+ * workspace only when the workspace was deleted by code from before wallet sign-in, after a rollback.
+ * Returns how many rows went.
+ */
 export async function purgeWalletRecords(app: { db: Db }, now = new Date()): Promise<number> {
   const challenges = await app.db.query('DELETE FROM wallet_challenges WHERE expires_at <= $1', [now]);
   const sessions = await app.db.query('DELETE FROM wallet_sessions WHERE expires_at <= $1', [now]);
-  return (challenges.rowCount ?? 0) + (sessions.rowCount ?? 0);
+  const links = await app.db.query('DELETE FROM wallet_links WHERE workspace_id NOT IN (SELECT id FROM workspaces)');
+  return (challenges.rowCount ?? 0) + (sessions.rowCount ?? 0) + (links.rowCount ?? 0);
 }
 
 /** Wallet sign-in exists only where workspaces are open to the public. A self-hosted server keeps to its tokens. */
