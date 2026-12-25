@@ -113,9 +113,27 @@ With 1,000 agents the one Durable Object could not keep up. Cloudflare refused b
 - All 200 jobs ended with holds still open, because their settle or release was refused. A hold stays until someone settles or releases it, so the 50 workspaces could not be deleted (409) and went away with the Worker.
 - 57 statements had one to three more lines than the agents counted, 63 lines in all. The script sends one ask in ten twice under one key and counts only the first answer. When the first copy is refused and the second is accepted, the hold exists and the script has not counted it. That fits these lines, but the run does not prove it is the only cause.
 
-What this means for a caller: under overload an error answer to a reservation does not tell you whether a hold was made by a retry of the same key. Send the same idempotency key again, or read the statement. When these runs were made the Worker passed the overload on as a bare 500. Since then it answers 503 `overloaded` with `retry-after`. One more 1,000-agent run on an isolated Worker with build `be453f61e38f` showed it: 35,870 requests at 272 a second, 8,492 refused (24%), every one answered 503 with `retry-after: 2` and none 500. No job went above its limit and no confirmed total differed. Holds were again left open, because the script does not send a refused request again. Whether a caller that waits and repeats gets through has not been measured.
+What this means for a caller: under overload an error answer to a reservation does not tell you whether a hold was made by a retry of the same key. Send the same idempotency key again, or read the statement. When these runs were made the Worker passed the overload on as a bare 500. Since then it answers 503 `overloaded` with `retry-after`. One more 1,000-agent run on an isolated Worker with build `be453f61e38f` showed it: 35,870 requests at 272 a second, 8,492 refused (24%), every one answered 503 with `retry-after: 2` and none 500. No job went above its limit and no confirmed total differed. Holds were again left open, because the script does not send a refused request again.
 
-The limit sits somewhere between 500 and 1,000 agents of this kind from one machine. Nothing between those two sizes was run.
+### Runs with repeats, 2026-12-25
+
+A third isolated Worker ran build `23e82bff6c5a` with raised caps and was deleted afterwards. Each run had 1,000 agents from one client machine and `--retries 5`: a request answered as busy is sent again after the wait the answer names, up to five more times.
+
+| Run | Requests sent | Rate | Refused at least once | Got through on a repeat | Ended on a refusal | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 41,382 | 264 a second | 302 | 300 | 54 | Failed: 14 jobs with open holds, 13 workspaces not deleted |
+| 2 | 42,042 | 350 a second | 802 | 795 | 54 | Failed: 26 jobs with open holds, 24 workspaces not deleted |
+| 3 | 42,564 | 292 a second | 1,228 | 1,225 | 13, and 5 requests with no answer | Failed: 6 jobs with open holds, 6 workspaces not deleted |
+| 4 | 41,158 | 304 a second | 120 | 120 | 0 | Clean: every statement matched, 50 workspaces deleted |
+
+- In all four runs no job went above its limit and no confirmed total differed from what the agents were told.
+- No request used up its five repeats. The requests that ended on a refusal in runs 1 to 3 were not repeated at all, or not again, because the script did not recognise the answer. Run 3 recorded why for its 13: the answer was 503 with `retry-after: 2`, but its body did not arrive whole ("Response body length does not match content-length header"). Runs 1 and 2 did not record the reason. Where the body was cut has not been found.
+- For run 4 the script was changed to treat a 503 with a `retry-after` header as the busy answer whatever the body. That run was clean, but it also had the fewest refusals, so it does not show how the change holds up under the refusal counts of run 3.
+- Far fewer requests were refused than in the runs without repeats above (under 3% against 13% to 28%). The runs were hours apart on a new Worker, so this is not evidence that repeating lowers refusals.
+
+What this means for a caller: go by the status and the `retry-after` header, not the body, and repeat the same request with the same idempotency key.
+
+The limit sits somewhere between 500 and 1,000 agents of this kind from one machine when callers do not repeat. Nothing between those two sizes was run.
 
 ## Database recovery
 
