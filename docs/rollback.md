@@ -94,7 +94,28 @@ What differed from the local rehearsal:
 - One `/status` poll out of 120 got no answer within 5 seconds, about 70 seconds after the rollback. The cause is not known.
 - The object went to sleep between phases and woke on the next request. Each wake-up started on the stored database with no visible effect on the checks. Request rate limits are in memory and started empty each time.
 
-What this still does not show: a rollback on the public Worker, traffic from many clients arriving during the switch, the 1,000-agent run, or a long soak. The larger run was left out because the account's plan was not confirmed, and on the free plan a day's writes are capped for every Durable Object on the account together, the public one included.
+What this still does not show: a rollback on the public Worker, traffic from many clients arriving during the switch, or a long soak.
+
+### Larger load runs, 2026-12-25
+
+A second isolated Worker ran build `6958c67da1a6` with raised caps, on a paid account, and was deleted afterwards. Every run came from one client machine.
+
+| Agents | Requests sent | Rate | Refused by the platform | Reserve p50 / p95 | Result |
+| --- | --- | --- | --- | --- | --- |
+| 500 | 20,499 | 206 a second | 0 | 2.5 s / 4.4 s | No job above its limit, 100 statements matched, 25 workspaces deleted |
+| 1,000 | 35,766 | 293 a second | 8,011 | 3.0 s / 5.7 s | Failed |
+| 1,000 | 38,425 | 280 a second | 5,037 | 3.8 s / 5.5 s | Failed |
+| 1,000 | 34,821 | 316 a second | 9,832 | 3.1 s / 5.9 s | Failed |
+
+With 1,000 agents the one Durable Object could not keep up. Cloudflare refused between 13% and 28% of the requests with "Durable Object is overloaded. Requests queued for too long.", and the Worker passed that on as 500 (most) or 503. The third run counted every problem by kind:
+
+- No job went above its limit, and no statement showed a confirmed total different from what the agents were told. A refused settlement was never found applied.
+- All 200 jobs ended with holds still open, because their settle or release was refused. A hold stays until someone settles or releases it, so the 50 workspaces could not be deleted (409) and went away with the Worker.
+- 57 statements had one to three more lines than the agents counted, 63 lines in all. The script sends one ask in ten twice under one key and counts only the first answer. When the first copy is refused and the second is accepted, the hold exists and the script has not counted it. That fits these lines, but the run does not prove it is the only cause.
+
+What this means for a caller: under overload an error answer to a reservation does not tell you whether a hold was made by a retry of the same key. Send the same idempotency key again, or read the statement. The Worker does not yet turn the overload error into a plain 503 with a retry time.
+
+The limit sits somewhere between 500 and 1,000 agents of this kind from one machine. Nothing between those two sizes was run.
 
 ## Database recovery
 
