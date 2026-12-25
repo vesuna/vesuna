@@ -559,6 +559,15 @@ body.dash .console > .dash-side {
   text-decoration: none;
   cursor: pointer;
 }
+.dash-icon {
+  flex: none;
+  margin-right: 0.7rem;
+  opacity: 0.8;
+}
+.dash-nav button[aria-current="page"] .dash-icon {
+  color: var(--action);
+  opacity: 1;
+}
 .dash-nav button:hover,
 .dash-links a:hover {
   color: var(--heading);
