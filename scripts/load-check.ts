@@ -72,7 +72,10 @@ interface Answer {
   status: number;
   body: Body;
   waitSeconds: number;
+  busy: boolean;
 }
+// A 5xx that is not the service's own busy answer came from somewhere else; its first lines say where.
+const strangers = new Map<string, number>();
 const retried = { refusedOnce: 0, repeats: 0, gotThrough: 0, gaveUp: 0 };
 
 async function attempt(kind: string, method: string, path: string, token: string | null, body?: unknown, key?: string): Promise<Answer> {
@@ -84,30 +87,42 @@ async function attempt(kind: string, method: string, path: string, token: string
   let status = 0;
   let parsed: Body = null;
   let waitSeconds = 0;
+  let busy = false;
   try {
     const response = await fetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     status = response.status;
     waitSeconds = Number(response.headers.get('retry-after')) || 0;
-    const text = await response.text();
+    let text = '';
+    try {
+      text = await response.text();
+    } catch (error) {
+      text = `(the answer's body could not be read: ${error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : 'unknown'}; retry-after ${response.headers.get('retry-after') ?? 'absent'})`;
+    }
     try {
       parsed = JSON.parse(text);
     } catch {}
+    // Under load the busy answer's body sometimes fails to arrive whole, so the status and the wait header decide.
+    busy = status === 503 && (parsed?.error?.code === 'overloaded' || waitSeconds > 0);
+    if (status >= 500 && !busy) {
+      const seen = `${status} ${response.headers.get('content-type') ?? 'no content type'}: ${text.slice(0, 160).replace(/\s+/g, ' ')}`;
+      strangers.set(seen, (strangers.get(seen) ?? 0) + 1);
+    }
   } catch {}
   const list = timings.get(kind) ?? [];
   list.push(performance.now() - started);
   timings.set(kind, list);
   statuses.set(`${kind} ${status}`, (statuses.get(`${kind} ${status}`) ?? 0) + 1);
-  return { status, body: parsed, waitSeconds };
+  return { status, body: parsed, waitSeconds, busy };
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Only the "overloaded" answer is repeated: it says the request was not processed, so a repeat cannot act twice even
+// Only the busy answer (503 with code "overloaded" or a retry-after header) is repeated: it says the request was not processed, so a repeat cannot act twice even
 // where no Idempotency-Key is sent. A request with no answer at all is not repeated, because it may have been processed.
 async function call(kind: string, method: string, path: string, token: string | null, body?: unknown, key?: string): Promise<Answer> {
   let answer = await attempt(kind, method, path, token, body, key);
   let repeats = 0;
-  while (repeats < RETRIES && answer.status === 503 && answer.body?.error?.code === 'overloaded') {
+  while (repeats < RETRIES && answer.busy) {
     repeats += 1;
     // The named wait grows with each repeat, with up to one second added at random so refused callers do not return together.
     await pause(Math.max(1, answer.waitSeconds) * repeats * 1000 + Math.random() * 1000);
@@ -261,6 +276,10 @@ if (problems.length) {
   const total = [...problemKinds.values()].reduce((sum, count) => sum + count, 0);
   const kinds = [...problemKinds].sort((a, b) => b[1] - a[1]).map(([kind, count]) => `${count} x ${kind}`);
   console.error(`\n${total} problem(s) by kind:\n- ${kinds.join('\n- ')}`);
+  if (strangers.size) {
+    const shown = [...strangers].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    console.error(`\nServer errors that were not the busy answer, so were not repeated:\n- ${shown.map(([seen, count]) => `${count} x ${seen}`).join('\n- ')}`);
+  }
   process.exit(1);
 }
 console.log(

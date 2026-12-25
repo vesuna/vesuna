@@ -22,7 +22,7 @@ Start it with `npm run dev`. It listens on `http://127.0.0.1:8787` and keeps its
 | 413, 415 | Body too large, or not `application/json` |
 | 422 | Unknown scenario, policy, provider or tool, or a limit above the allowed maximum |
 | 429 | Rate limit (`rate_limited`) or example quota (`example_quota_reached`) reached. Rate limits include `retry-after` |
-| 503 | `overloaded`: on the Cloudflare deployment the platform could not hand the request to the ledger in time, so it was not processed. Includes `retry-after`. Wait and send the same request again, with the same `Idempotency-Key` where the route takes one |
+| 503 | `overloaded`: on the Cloudflare deployment the platform could not hand the request to the ledger in time, so it was not processed. Includes `retry-after`. Wait and send the same request again, with the same `Idempotency-Key` where the route takes one. Under heavy load the body of this answer has been seen to arrive cut short, so recognise it by the status and the header |
 
 ## Anonymous example routes
 
