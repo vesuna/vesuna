@@ -74,7 +74,7 @@ The steps:
 3. Deploy the candidate commit the same way, then run the same script with `upgraded` from the candidate checkout.
 4. `npx wrangler rollback <version id from step 1> -c wrangler.staging.jsonc --name vesuna-staging -m "rehearsal" -y`, then run the script with `rolled-back` from the released checkout.
 5. Deploy the candidate again with the caps raised (see [configuration.md](configuration.md)), then run the script with `forward` and `node scripts/example-check.ts`.
-6. `node scripts/load-check.ts https://<staging address> --isolated-host <staging host>`. The script refuses the public address.
+6. `node scripts/load-check.ts https://<staging address> --isolated-host <staging host>`. The script refuses the public address. Add `--retries 5` to repeat requests the service refuses as busy and count how many get through.
 7. `npx wrangler delete -c wrangler.staging.jsonc --name vesuna-staging`, and delete the state file, which holds workspace tokens.
 
 ### Observed on 2026-12-25

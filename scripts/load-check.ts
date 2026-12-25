@@ -1,6 +1,7 @@
-// Load check for an isolated server: node scripts/load-check.ts http://127.0.0.1:8794 [--workspaces 10] [--jobs 4] [--agents 5] [--requests 20]
+// Load check for an isolated server: node scripts/load-check.ts http://127.0.0.1:8794 [--workspaces 10] [--jobs 4] [--agents 5] [--requests 20] [--retries 0]
 // It opens workspaces, runs caller-reported jobs from many agents at once, compares every statement with what the
-// agents were told, then deletes the workspaces. The target needs raised caps: SIGNUPS_PER_HOUR_PER_ADDRESS,
+// agents were told, then deletes the workspaces. With --retries N a request the service refuses as busy (503 with code
+// "overloaded") is sent again after the wait the answer names, up to N more times, the way a careful caller would. The target needs raised caps: SIGNUPS_PER_HOUR_PER_ADDRESS,
 // SIGNUPS_PER_DAY and V1_REQUESTS_PER_MINUTE. It never runs against the public address.
 import { parseArgs } from 'node:util';
 
@@ -14,6 +15,7 @@ const { values, positionals } = parseArgs({
     jobs: { type: 'string', default: '4' },
     agents: { type: 'string', default: '5' },
     requests: { type: 'string', default: '20' },
+    retries: { type: 'string', default: '0' },
     // A host other than loopback is accepted only when it is named a second time here, so a pasted address is not enough.
     'isolated-host': { type: 'string' },
   },
@@ -23,7 +25,7 @@ let target: URL;
 try {
   target = new URL(given);
 } catch {
-  console.error('Usage: node scripts/load-check.ts <address of an isolated server> [--workspaces N] [--jobs N] [--agents N] [--requests N]');
+  console.error('Usage: node scripts/load-check.ts <address of an isolated server> [--workspaces N] [--jobs N] [--agents N] [--requests N] [--retries N]');
   process.exit(2);
 }
 if (PRODUCTION_HOSTS.has(target.hostname)) {
@@ -47,6 +49,11 @@ const WORKSPACES = size('workspaces');
 const JOBS = size('jobs');
 const AGENTS = size('agents');
 const REQUESTS = size('requests');
+const RETRIES = Number(values.retries);
+if (!Number.isInteger(RETRIES) || RETRIES < 0 || RETRIES > 20) {
+  console.error('--retries must be a whole number from 0 to 20.');
+  process.exit(2);
+}
 
 // biome-ignore lint/suspicious/noExplicitAny: this script reads arbitrary response fields.
 type Body = any;
@@ -61,7 +68,14 @@ const problem = (text: string) => {
   if (problems.length < 20) problems.push(text);
 };
 
-async function call(kind: string, method: string, path: string, token: string | null, body?: unknown, key?: string): Promise<{ status: number; body: Body }> {
+interface Answer {
+  status: number;
+  body: Body;
+  waitSeconds: number;
+}
+const retried = { refusedOnce: 0, repeats: 0, gotThrough: 0, gaveUp: 0 };
+
+async function attempt(kind: string, method: string, path: string, token: string | null, body?: unknown, key?: string): Promise<Answer> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -69,9 +83,11 @@ async function call(kind: string, method: string, path: string, token: string | 
   const started = performance.now();
   let status = 0;
   let parsed: Body = null;
+  let waitSeconds = 0;
   try {
     const response = await fetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     status = response.status;
+    waitSeconds = Number(response.headers.get('retry-after')) || 0;
     const text = await response.text();
     try {
       parsed = JSON.parse(text);
@@ -81,10 +97,33 @@ async function call(kind: string, method: string, path: string, token: string | 
   list.push(performance.now() - started);
   timings.set(kind, list);
   statuses.set(`${kind} ${status}`, (statuses.get(`${kind} ${status}`) ?? 0) + 1);
+  return { status, body: parsed, waitSeconds };
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Only the "overloaded" answer is repeated: it says the request was not processed, so a repeat cannot act twice even
+// where no Idempotency-Key is sent. A request with no answer at all is not repeated, because it may have been processed.
+async function call(kind: string, method: string, path: string, token: string | null, body?: unknown, key?: string): Promise<Answer> {
+  let answer = await attempt(kind, method, path, token, body, key);
+  let repeats = 0;
+  while (repeats < RETRIES && answer.status === 503 && answer.body?.error?.code === 'overloaded') {
+    repeats += 1;
+    // The named wait grows with each repeat, with up to one second added at random so refused callers do not return together.
+    await pause(Math.max(1, answer.waitSeconds) * repeats * 1000 + Math.random() * 1000);
+    answer = await attempt(kind, method, path, token, body, key);
+  }
+  if (repeats > 0) {
+    retried.refusedOnce += 1;
+    retried.repeats += repeats;
+    if (answer.status === 503) retried.gaveUp += 1;
+    else retried.gotThrough += 1;
+  }
+  const { status } = answer;
   if (status === 0) problem(`${kind}: no answer`);
-  else if (status >= 500) problem(`${kind}: ${status}`);
+  else if (status >= 500) problem(RETRIES > 0 && repeats === RETRIES ? `${kind}: ${status} after ${RETRIES} repeat(s)` : `${kind}: ${status}`);
   else if (status === 429) problem(`${kind}: 429. Raise the caps on the target, see the top of this file.`);
-  return { status, body: parsed };
+  return answer;
 }
 
 const status = await call('status', 'GET', '/status', null);
@@ -93,7 +132,7 @@ if (status.body?.workspaces?.signUp !== 'open') {
   process.exit(1);
 }
 console.log(`Target ${base}, build ${status.body?.build}, schema version ${status.body?.schemaVersion}`);
-console.log(`${WORKSPACES} workspaces x ${JOBS} jobs x ${AGENTS} agents x ${REQUESTS} requests each\n`);
+console.log(`${WORKSPACES} workspaces x ${JOBS} jobs x ${AGENTS} agents x ${REQUESTS} requests each, ${RETRIES} repeats allowed after a busy answer\n`);
 
 interface Tally {
   jobId: string;
@@ -144,7 +183,8 @@ async function agent(tally: Tally, seed: number): Promise<void> {
       );
     // One ask in ten is sent twice at once under one key, the way a retrying client would.
     const [first, twin] = n % 10 === 0 ? await Promise.all([ask(), ask()]) : [await ask()];
-    if (twin && twin.body?.operationId !== first.body?.operationId) problem('one key produced two operations');
+    // A refused copy carries no operation, so the two are compared only when both were answered.
+    if (twin && twin.status < 300 && first.status < 300 && twin.body?.operationId !== first.body?.operationId) problem('one key produced two operations');
     if (first.status !== 200 && first.status !== 201) continue;
     tally.lines += 1;
     if (first.body.decision === 'blocked') {
@@ -208,6 +248,11 @@ console.log(`\nAnswers: ${[...statuses].map(([name, count]) => `${name}: ${count
 console.log(
   `Load phase: ${loadRequests} requests from ${teams.reduce((sum, team) => sum + team.tallies.length, 0) * AGENTS} agents in ${loadSeconds.toFixed(1)} s, ${(loadRequests / loadSeconds).toFixed(0)} requests a second`,
 );
+if (RETRIES > 0) {
+  console.log(
+    `Busy answers: ${retried.refusedOnce} requests were refused at least once; ${retried.gotThrough} got through after waiting, ${retried.gaveUp} were still refused after ${RETRIES} repeat(s); ${retried.repeats} repeats sent`,
+  );
+}
 console.log(`Statements compared with the agents' own totals: ${jobsChecked} jobs`);
 console.log(`Workspaces deleted: ${teams.length}, rows removed: ${rowsRemoved}`);
 console.log(`Whole run: ${((performance.now() - started) / 1000).toFixed(1)} s`);
@@ -218,4 +263,8 @@ if (problems.length) {
   console.error(`\n${total} problem(s) by kind:\n- ${kinds.join('\n- ')}`);
   process.exit(1);
 }
-console.log('\nNo job went above its limit, every statement matched, and no request failed.');
+console.log(
+  retried.refusedOnce > 0
+    ? '\nNo job went above its limit, every statement matched, and every request refused as busy got through on a repeat.'
+    : '\nNo job went above its limit, every statement matched, and no request failed.',
+);
