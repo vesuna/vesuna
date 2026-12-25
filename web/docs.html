@@ -77,8 +77,13 @@
                 <p id="api-state" role="status">Expected at $0.50</p>
                 <p id="api-summary">Two steps cost $0.43. The follow-up needs $0.10 and stops here.</p>
                 <ol class="dispatch-list" id="dispatch-list" aria-label="Steps sent to the simulated providers" hidden></ol>
+                <div class="result-next" id="result-next" hidden>
+                  <p id="decision-note"></p>
+                  <a id="review-example" href="/review" hidden>Practice a limit decision in Owner Review</a>
+                  <a id="run-statement" href="/docs#statements">Inspect this job’s statement (JSON)</a>
+                  <a href="/proof">Check this release on Proof</a>
+                </div>
                 <pre id="result-data" hidden></pre>
-                <a id="run-statement" href="#statements" hidden>Open this job’s statement (JSON)</a>
               </div>
             </div>
               <details class="manual-sample" id="browser-code"><summary>See the code behind this report</summary>
@@ -87,7 +92,7 @@
               </details>
             </div>
             <noscript><p>To run this example without JavaScript, use the local replay commands below.</p></noscript>
-            <p>Compare the two runs. At <strong>$0.53</strong>, the extra three cents let the follow-up go through. Each run creates a new job. To practice approving more money for the same job, open <a href="/review">Owner Review</a>.</p>
+            <p>Compare the two runs. At <strong>$0.53</strong>, the extra three cents let the follow-up go through. Each run creates a new job. Owner Review opens a separate example where you can approve or refuse a higher limit.</p>
             <details class="manual-sample"><summary>Run the same example in a terminal</summary>
             <p>From the Vesuna repository with Node.js 24 or newer:</p>
             <pre><code>npm ci

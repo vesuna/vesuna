@@ -30,6 +30,9 @@
   responseFold.append(data);
   responseFold.hidden = true;
   const statementLink = document.getElementById('run-statement');
+  const next = document.getElementById('result-next');
+  const review = document.getElementById('review-example');
+  const note = document.getElementById('decision-note');
   const dispatchList = document.getElementById('dispatch-list');
   const example = document.getElementById('client-code');
   const pick = () => document.querySelector('input[name=budget]:checked').value;
@@ -38,7 +41,7 @@
   function reset() {
     if (requestBody) requestBody.textContent = JSON.stringify(reportBody(pick()), null, 2);
     example.textContent = `${reportBody.toString().replace(/^ {2}/gm, '')}\n\n${runReport.toString().replace(/^ {2}/gm, '')}\n\nconsole.log(await runReport('${pick()}'));`;
-    if (statementLink) statementLink.hidden = true;
+    next.hidden = true;
     responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
@@ -56,7 +59,7 @@
     choices.disabled = button.disabled = true;
     state.textContent = 'Running a new simulated job…';
     summary.textContent = '';
-    if (statementLink) statementLink.hidden = true;
+    next.hidden = true;
     responseFold.hidden = true;
     data.hidden = true;
     dispatchList.hidden = true;
@@ -73,10 +76,13 @@
         last.dispatches +
         (last.dispatches === 1 ? ' time.' : ' times.');
       data.textContent = JSON.stringify(job, null, 2);
-      if (statementLink) {
-        statementLink.href = '/api/example/jobs/' + encodeURIComponent(job.jobId) + '/statement';
-        statementLink.hidden = false;
-      }
+      statementLink.href = job.statementUrl;
+      const blocked = job.decision.status === 'blocked';
+      review.hidden = !blocked;
+      note.textContent = blocked
+        ? 'The follow-up needed $0.10. It was never sent, so it added no charge. To try asking the owner for the extra $0.03, open the separate review example.'
+        : 'All three steps fit the budget. No approval is needed. The statement lists what each step cost.';
+      next.hidden = false;
       const labels = { 'Model step': 'AI summary', 'Additional request': 'Follow-up analysis' };
       dispatchList.replaceChildren(
         ...job.operations.map((op) =>

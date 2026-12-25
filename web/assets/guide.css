@@ -2967,3 +2967,20 @@ body.inner-coast main + .site-footer .engraving {
   font-size: 0.86rem;
   line-height: 1.45;
 }
+
+.api-output .result-next {
+  margin-block: 1rem;
+  border-block-start: 1px solid #a38e6666;
+  padding-block-start: 0.75rem;
+}
+.result-next a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  color: #edc7a0;
+}
+.result-next[hidden],
+.result-next a[hidden] {
+  display: none;
+}

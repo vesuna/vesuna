@@ -581,6 +581,9 @@ for (const width of [320, 721, 1440])
         if (!(await response.evaluate((node: HTMLDetailsElement) => node.open))) await response.locator('summary').click();
         await page.locator('#result-data').waitFor({ timeout: 5000 });
         const job = JSON.parse(await page.locator('#result-data').innerText());
+        assert.equal(await page.locator('#review-example').isVisible(), sends === 0);
+        assert.equal(await page.locator('#run-statement').getAttribute('href'), job.statementUrl);
+        assert.equal(await page.locator('#result-next a[href="/proof"]').isVisible(), true);
         assert.equal(job.operations.at(-1).dispatches, sends);
         assert.equal(job.totals.availableMicros, available);
         assert.ok((await page.locator('#client-code').textContent())?.includes(`runReport('${value}')`));
