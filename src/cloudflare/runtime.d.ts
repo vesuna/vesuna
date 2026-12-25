@@ -10,11 +10,15 @@ interface DurableStorage {
   transaction<T>(closure: () => Promise<T>): Promise<T>;
   getAlarm(): Promise<number | null>;
   setAlarm(time: number): Promise<void>;
+  getCurrentBookmark(): Promise<string>;
+  getBookmarkForTime(time: number | Date): Promise<string>;
+  onNextSessionRestoreBookmark(bookmark: string): Promise<string>;
 }
 
 interface DurableState {
   storage: DurableStorage;
   waitUntil(promise: Promise<unknown>): void;
+  abort(reason?: string): void;
 }
 
 interface Fetcher {

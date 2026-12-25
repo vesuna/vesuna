@@ -678,32 +678,40 @@ export async function deleteWorkspace(db: Db, actor: Actor, input: { confirmWork
       throw conflict('holds_open', `${held.rows[0].n} request(s) still hold money. Settle or release each one, then delete the workspace.`);
     }
 
-    const size = await client.query(
-      `SELECT (SELECT COUNT(*) FROM jobs WHERE workspace_id = $1) AS jobs,
-              (SELECT COUNT(*) FROM operations WHERE workspace_id = $1) AS operations,
-              (SELECT COUNT(*) FROM events WHERE workspace_id = $1) AS events`,
-      [id],
-    );
-    const { jobs, operations, events } = size.rows[0];
-    // The record goes in first: the journal's delete rule lets rows go only for a workspace that has one.
-    await client.query('INSERT INTO workspace_deletions (workspace_id, deleted_at, deleted_by, jobs, operations, events) VALUES ($1, $2, $3, $4, $5, $6)', [
-      id,
-      now,
-      actor.actorId,
-      jobs,
-      operations,
-      events,
-    ]);
-    await client.query('DELETE FROM events WHERE workspace_id = $1', [id]);
-    const limitRequests = await client.query('DELETE FROM amendments WHERE workspace_id = $1', [id]);
-    await client.query('DELETE FROM operations WHERE workspace_id = $1', [id]);
-    await client.query('DELETE FROM sandbox_runs WHERE workspace_id = $1', [id]);
-    await client.query('DELETE FROM jobs WHERE workspace_id = $1', [id]);
-    const tokens = await client.query('DELETE FROM api_tokens WHERE workspace_id = $1', [id]);
-    await client.query('DELETE FROM members WHERE workspace_id = $1', [id]);
-    await client.query('DELETE FROM workspaces WHERE id = $1', [id]);
-    return { workspaceId: id, deletedAt: now, removed: { jobs, operations, limitRequests: limitRequests.rowCount, events, tokens: tokens.rowCount } };
+    return { workspaceId: id, deletedAt: now, removed: await eraseWorkspace(client, id, actor.actorId, now) };
   });
+}
+
+/**
+ * Removes one workspace with everything under it and leaves the deletion record. The caller decides whether the
+ * workspace may go, and runs this inside its own transaction.
+ */
+export async function eraseWorkspace(client: Queryable, id: string, deletedBy: string, now: Date): Promise<WorkspaceDeletion['removed']> {
+  const size = await client.query(
+    `SELECT (SELECT COUNT(*) FROM jobs WHERE workspace_id = $1) AS jobs,
+            (SELECT COUNT(*) FROM operations WHERE workspace_id = $1) AS operations,
+            (SELECT COUNT(*) FROM events WHERE workspace_id = $1) AS events`,
+    [id],
+  );
+  const { jobs, operations, events } = size.rows[0];
+  // The record goes in first: the journal's delete rule lets rows go only for a workspace that has one.
+  await client.query('INSERT INTO workspace_deletions (workspace_id, deleted_at, deleted_by, jobs, operations, events) VALUES ($1, $2, $3, $4, $5, $6)', [
+    id,
+    now,
+    deletedBy,
+    jobs,
+    operations,
+    events,
+  ]);
+  await client.query('DELETE FROM events WHERE workspace_id = $1', [id]);
+  const limitRequests = await client.query('DELETE FROM amendments WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM operations WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM sandbox_runs WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM jobs WHERE workspace_id = $1', [id]);
+  const tokens = await client.query('DELETE FROM api_tokens WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM members WHERE workspace_id = $1', [id]);
+  await client.query('DELETE FROM workspaces WHERE id = $1', [id]);
+  return { jobs, operations, limitRequests: limitRequests.rowCount, events, tokens: tokens.rowCount };
 }
 
 /** Any member can ask for a new limit. Asking changes nothing about the budget. */

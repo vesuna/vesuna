@@ -15,6 +15,7 @@ import {
   resumeJob,
   settle,
 } from '../ledger/ledger.ts';
+import { RETENTION_ACTOR } from '../ledger/retention.ts';
 import { CALLER_REPORTED, currentPolicyId } from '../policies.ts';
 import type { AppState } from './app.ts';
 import { type Caller, issueToken, sha256 } from './auth.ts';
@@ -74,9 +75,11 @@ async function admitSignup(app: AppState, address: string, now: Date): Promise<v
       throw new HttpError(429, 'rate_limited', 'Too many requests. Try again shortly.', { 'retry-after': String(seconds) });
     }
     // A workspace deleted in the window still counts, so opening and deleting cannot be used to get past the cap.
+    // Scheduled removals are left out: those workspaces were opened at least 30 days ago.
     const recent = await client.query(
-      'SELECT (SELECT COUNT(*) FROM workspaces WHERE created_at > $1) + (SELECT COUNT(*) FROM workspace_deletions WHERE deleted_at > $1) AS n',
-      [dayAgo],
+      `SELECT (SELECT COUNT(*) FROM workspaces WHERE created_at > $1)
+            + (SELECT COUNT(*) FROM workspace_deletions WHERE deleted_at > $1 AND deleted_by <> $2) AS n`,
+      [dayAgo, RETENTION_ACTOR],
     );
     if (recent.rows[0].n >= app.limits.workspacesPerDay) {
       throw new HttpError(429, 'signups_paused', 'New workspaces are paused for today. Try again tomorrow.', { 'retry-after': '3600' });

@@ -1,6 +1,7 @@
 import LIVE_RUN from '../../evidence/live-run.json' with { type: 'json' };
 import { SIMULATED_NOTICE } from '../core/export.ts';
 import { fromStoredMode } from '../ledger/ledger.ts';
+import { RETENTION_DAYS } from '../ledger/retention.ts';
 import type { AppState } from './app.ts';
 import { type Context, type Reply, type Route, route } from './http.ts';
 
@@ -62,8 +63,9 @@ async function ledger(app: AppState, ctx: Context): Promise<Reply> {
       build: app.build,
       schemaVersion: app.schemaVersion,
       readAt: ctx.now.toISOString(),
-      storage: 'SQLite. Amounts are integer microdollars. The events table is append-only: triggers abort any update or delete.',
-      scope: 'Every example job stored by this deployment. They run on simulated prices and in-process test doubles. Workspace jobs are not counted here.',
+      storage:
+        'SQLite. Amounts are integer microdollars. The events table is append-only: triggers abort any update, and any delete except the whole journal of a removed workspace.',
+      scope: `Every example job stored by this deployment. They run on simulated prices and in-process test doubles, and each is removed ${RETENTION_DAYS} days after it ran. Workspace jobs are not counted here.`,
       jobs: jobs.rows.map((row) => ({ mode: fromStoredMode(row.mode), count: count(row.n), limitMicros: micros(row.limits) })),
       operations: operations.rows.map((row) => ({
         state: row.state,

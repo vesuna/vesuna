@@ -137,7 +137,7 @@ The token is printed once. Only its hash is stored. A full local run of these co
 | Workspaces and tokens on Cloudflare | Not built. The admin command needs a database file |
 | Rollback rehearsal | Done in the local Workers runtime. Not done with the platform's command, which needs an isolated Worker the owner has not approved. See [rollback.md](rollback.md) |
 | Bot check on sign-up | Not built. It would make sign-up need a browser, which is the owner's call |
-| Retention after a workspace is deleted | Immediate removal, as built. The open choices are in [retention.md](retention.md) |
+| Retention | Owner deletion is immediate. Example runs and workspaces without a job go after 30 days. Details in [retention.md](retention.md) |
 
 ## Continuous integration
 

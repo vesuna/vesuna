@@ -6,8 +6,10 @@ import type { Files } from '../api/static.ts';
 import { purgeSignupRecords } from '../api/workspaces.ts';
 import { readLimits, readLiveConfig } from '../config.ts';
 import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
+import { retentionSchedule } from '../ledger/retention.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
 import { respond } from './bridge.ts';
+import { recovery } from './recovery.ts';
 import { storageDriver } from './storage.ts';
 
 export interface Env {
@@ -19,11 +21,14 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** "on" lets anyone open a workspace over HTTP. */
   SELF_SERVE?: string;
+  /** Secret. While it is set, the operator can restore the database to an earlier point. See docs/rollback.md. */
+  RECOVERY_KEY?: string;
   [name: string]: unknown;
 }
 
 const HOUSEKEEPING_MS = 30_000;
 const ALARM_MS = 15 * 60_000;
+const IDLE_ALARM_MS = 24 * 60 * 60_000;
 
 /** Files uploaded with the deployment. Every request reaches the Worker first, so this is the only way to them. */
 function assetFiles(assets: Fetcher): Files {
@@ -52,6 +57,7 @@ export class Ledger extends DurableObject<Env> {
   private readonly registry = exampleRegistry();
   private readonly handler: ReturnType<typeof createApp>;
   private lastHousekeeping = 0;
+  private readonly retention: () => Promise<void>;
 
   constructor(ctx: DurableState, env: Env) {
     super(ctx, env);
@@ -63,6 +69,8 @@ export class Ledger extends DurableObject<Env> {
     // A half-configured live provider throws here and the object refuses every request, which is the intended failure.
     const live = readLiveConfig(strings(env));
     if (live) registerLiveProvider(this.registry, this.db, live);
+
+    this.retention = retentionSchedule(this.db, (entry) => console.log(JSON.stringify(entry)));
 
     const build = env.BUILD_ID ?? 'unstamped';
     const files = assetFiles(env.ASSETS);
@@ -87,14 +95,20 @@ export class Ledger extends DurableObject<Env> {
 
   private async housekeeping(): Promise<void> {
     this.lastHousekeeping = Date.now();
-    await Promise.all([reconcileOnce(this.db, this.registry), purgeExpiredExamples({ db: this.db }), purgeSignupRecords({ db: this.db })]).catch((error) =>
-      console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })),
-    );
+    await Promise.all([
+      reconcileOnce(this.db, this.registry),
+      purgeExpiredExamples({ db: this.db }),
+      purgeSignupRecords({ db: this.db }),
+      this.retention(),
+    ]).catch((error) => console.error(JSON.stringify({ housekeeping: 'failed', error: String(error?.name) })));
   }
 
   async fetch(request: Request): Promise<Response> {
+    const restored = await recovery(request, this.ctx.storage, () => this.ctx.abort('point-in-time recovery'), this.env.RECOVERY_KEY);
+    if (restored) return restored;
     if (Date.now() - this.lastHousekeeping > HOUSEKEEPING_MS) this.ctx.waitUntil(this.housekeeping());
-    // Expired sessions and sign-up records must go even when nobody visits, so one later wake-up is always booked.
+    // Expired sessions, sign-up records and data past its retention time must go even when nobody visits, so one
+    // later wake-up is always booked.
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + ALARM_MS);
     // The platform sets this header itself and overwrites any value a client sends.
     return respond(this.handler, request, request.headers.get('cf-connecting-ip') ?? 'unknown');
@@ -103,7 +117,8 @@ export class Ledger extends DurableObject<Env> {
   async alarm(): Promise<void> {
     await this.housekeeping();
     const left = await this.db.query('SELECT 1 FROM sandbox_sessions UNION ALL SELECT 1 FROM signups LIMIT 1');
-    if (left.rowCount) await this.ctx.storage.setAlarm(Date.now() + ALARM_MS);
+    // Short-lived records need a wake-up soon. Otherwise one a day is enough for the 30-day removals.
+    await this.ctx.storage.setAlarm(Date.now() + (left.rowCount ? ALARM_MS : IDLE_ALARM_MS));
   }
 }
 

@@ -1,7 +1,7 @@
 {
   // An isolated copy for rehearsals: its own Worker, its own Durable Object database, no custom domain.
   // Deploy with: npx wrangler deploy -c wrangler.staging.jsonc --var BUILD_ID:<id> --var PUBLIC_ORIGIN:https://<its workers.dev address>
-  // Never deployed so far. See docs/rollback.md.
+  // Deployed for a rehearsal and deleted again afterwards. See docs/rollback.md.
   "name": "vesuna-staging",
   "main": "src/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",

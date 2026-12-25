@@ -9,7 +9,7 @@ What this build does not do, stated plainly. The status page serves a shorter ve
 - The container image is one container with a SQLite file on a volume. It has only ever been built in CI, and it has not been built since the move to SQLite. The staging compose file was deleted.
 - Workspaces on the hosted server are caller-reported only. Your code calls the provider and reports the charge. The server does not call a provider for you, does not see your provider key, and does not check a reported charge against anything.
 - Open sign-up has no bot check. It is held back by two stored caps: 5 workspaces an hour from one address (one /64 for IPv6) and 500 a day in total. Someone with many addresses can still use up the daily cap, which pauses sign-up for everyone until the next day.
-- A workspace can be deleted by its owner, at once and for good. It cannot be exported as a whole, and nothing removes an unused one. See [retention.md](retention.md).
+- A workspace can be deleted by its owner, at once and for good. It cannot be exported as a whole. One that never got a job is removed after 30 days, and so is each example run. See [retention.md](retention.md).
 - One token can create jobs and requests without a cap on how many rows it stores. Only the per-minute request limit slows it.
 - No customers, no pilot, no measured saving.
 - No external review result is claimed for this version.
