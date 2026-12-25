@@ -43,7 +43,8 @@ The Cloudflare build in the local Workers runtime. It needs no account and deplo
 | A request is dispatched at most once | `beginDispatch` in `src/ledger/ledger.ts` | `tests/recovery.test.ts` |
 | A lost reply is never resent | `src/runner.ts`, `src/worker/reconciler.ts` | `tests/reconciler.test.ts` |
 | Only an owner raises a limit | `decideAmendment` | `tests/approval.test.ts`, `tests/three-cent-approval.test.ts` |
-| Events cannot be edited or deleted | Triggers in `src/ledger/schema.ts` | `tests/budget.test.ts`, `tests/engine.test.ts`, `npm run cf:check` |
+| Events cannot be edited, and go only with their whole workspace | Triggers in `src/ledger/schema.ts` | `tests/budget.test.ts`, `tests/engine.test.ts`, `tests/api-workspace-lifecycle.test.ts`, `npm run cf:check` |
+| A frozen job is reopened only by its owner, once, with every charge kept | `resumeJob` in `src/ledger/ledger.ts` | `tests/frozen-recovery.test.ts`, `tests/api-workspace-lifecycle.test.ts`, `npm run cf:check` |
 | Both database engines behave the same for the ledger | The six checks in `tests/engine/conformance.ts` | `tests/engine.test.ts` on Node, `tests/cloudflare/conformance-worker.ts` inside a Durable Object |
 | Exports never carry prompts, keys or provider free text | `src/core/export.ts` | `tests/api-v1.test.ts` |
 | Real spending needs a complete opt-in | `src/config.ts` | `tests/live-adapter.test.ts` |
@@ -54,8 +55,8 @@ Design reasoning is in [decisions](decisions). The threat model lists each contr
 
 ## What the results are, and are not
 
-- Every result of `npm run check` is a **local integration test**: Node's built-in SQLite in memory, real HTTP on loopback, a real browser, and stand-ins for providers. None is a hosted test. The last local run passed 177 of 177 tests with 0 skipped.
-- `npm run cf:check` is a **local runtime test**: the Worker and the Durable Object run in the Workers runtime on the developer machine. The last local run passed 6 of 6 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every example check over HTTP. It is not a test on Cloudflare's network. The deployed Worker at vesuna.app has passed the two check scripts over HTTP and nothing more: no load, eviction or rollback test.
+- Every result of `npm run check` is a **local integration test**: Node's built-in SQLite in memory, real HTTP on loopback, a real browser, and stand-ins for providers. None is a hosted test. The last local run passed 196 of 196 tests with 0 skipped.
+- `npm run cf:check` is a **local runtime test**: the Worker and the Durable Object run in the Workers runtime on the developer machine. The last local run passed 8 of 8 engine checks inside a Durable Object, including 100 race trials with 0 violations, and every example check over HTTP. It is not a test on Cloudflare's network. The deployed Worker at vesuna.app has passed the two check scripts over HTTP and nothing more: no load, eviction or rollback test.
 - The evidence run (34 acceptance cases) has not been repeated since the move from Postgres to SQLite. Until it is, there is no evidence result for this version.
 - The live provider adapter is tested against a stand-in that answers like the provider's API. **No request has been sent to the real API.**
 - The amounts on the example pages are **invented for the example**. They are not tariffs and not savings.

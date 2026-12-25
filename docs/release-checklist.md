@@ -35,10 +35,14 @@ Needs the owner's approval for each item marked (owner).
 - [x] `www.vesuna.app` redirects to the public address
 - [x] `HEAD` answered for pages and the status, and refused where a `GET` would open a session
 - [ ] The `Secure` cookie and the client address from `CF-Connecting-IP` observed on the host
-- [ ] Rate limits moved out of the Durable Object's memory, or the reset on eviction accepted in writing
+- [ ] Request rate limits moved out of the Durable Object's memory, or the reset on eviction accepted in writing. The sign-up caps are stored
+- [ ] A bot check on sign-up, or open sign-up from scripts accepted in writing
 - [ ] The single Durable Object (one region, one queue of requests) accepted in writing as the capacity limit, or the ledger split by workspace
 - [ ] A way to create a workspace and issue a token on Cloudflare, or the hosted service accepted in writing as example pages only
-- [ ] Backup, restore and rollback rehearsed as described in `docs/rollback.md`
+- [x] Rollback rehearsed in the local Workers runtime (`node scripts/rollback-rehearsal.ts`)
+- [ ] Backup, restore and the platform's rollback command rehearsed on an isolated Worker, as described in `docs/rollback.md`
+- [ ] Load measured on an isolated Worker. Local runtime numbers are in `docs/deployment.md`
+- [ ] Retention choices in `docs/retention.md` decided by the owner
 - [ ] Data retention for example sessions stated on the site
 - [ ] The hosted example pages pass the same four-amount check signed out, from a clean browser
 - [ ] Container image built and started once on the SQLite version, if the Node deployment is going to be offered. It has not been built since the change

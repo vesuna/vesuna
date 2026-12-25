@@ -18,6 +18,20 @@ The service runs in two places, and they take different settings. The Node serve
 | `BUILD_ID` | in a container | Git commit | Build name shown on pages, statements and `/status`. The image stamps it at build time because it has no Git checkout. |
 | `EVIDENCE_PATH` | no | `artifacts/evidence/latest.json` | Where `/api/proof` reads the evidence file. |
 
+## Caps
+
+Read by the Node server and by the Worker. Each is optional and must be a whole number.
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `SIGNUPS_PER_HOUR_PER_ADDRESS` | `5` | Workspaces one address may open in an hour. An IPv6 address counts by its /64. `0` closes sign-up. |
+| `SIGNUPS_PER_DAY` | `500` | Workspaces accepted in any 24 hours from everyone together. `0` closes sign-up. |
+| `V1_REQUESTS_PER_MINUTE` | `240` | Requests one token may make to `/v1` in a minute. |
+
+Lower the two sign-up caps to slow abuse without a code change. `SELF_SERVE` set to anything but `on` switches sign-up off entirely. The load check needs them raised on the server it runs against, which must never be the public one.
+
+On Cloudflare they are passed like the other variables, as `--var NAME:value` on the deploy command. A deploy without them returns to the defaults.
+
 ## Live provider
 
 All of these are empty by default, and then every provider is an in-process test double. Setting `LIVE_PROVIDER` makes real, billed requests possible, so the server refuses to start unless the whole group is valid. See [live-provider.md](live-provider.md) before filling them in.

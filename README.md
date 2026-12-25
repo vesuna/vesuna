@@ -91,7 +91,7 @@ npm run cf:check
 
 Runs the Cloudflare build in the local Workers runtime. No account is needed and nothing is deployed. It runs six engine checks inside a Durable Object (among them two workers racing for the last of a budget), then starts the real Worker and checks the example job over HTTP at four budgets: $0.50 blocked with $0.07 left, $0.53 completed with $0.00 left, $0.44 blocked with $0.01 left, $0.60 completed with $0.07 left.
 
-Last local results: `npm run check` passed 177 of 177 tests with 0 skipped. `npm run cf:check` passed 6 of 6 engine checks, including 100 race trials with 0 violations, and every example check. These are results on a developer machine. On the host, the two check scripts (`scripts/example-check.ts` and `scripts/workspace-check.ts`) passed against https://vesuna.app on 2026-12-24. No load, eviction or rollback test has run there.
+Last local results: `npm run check` passed 196 of 196 tests with 0 skipped. `npm run cf:check` passed 8 of 8 engine checks, including 100 race trials with 0 violations, and every example check. These are results on a developer machine. On the host, the two check scripts (`scripts/example-check.ts` and `scripts/workspace-check.ts`) passed against https://vesuna.app on 2026-12-24. No load, eviction or rollback test has run there. Load and rollback were rehearsed in the local Workers runtime on 2026-12-25; see [docs/rollback.md](docs/rollback.md).
 
 ## Evidence
 

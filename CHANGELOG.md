@@ -4,6 +4,20 @@ Nothing has been released. Entries describe local work in the order it was done.
 
 ## Unreleased
 
+### Added
+
+- A way out for a job frozen by a charge above its hold. `POST /v1/jobs/{id}/resume`, owner only, reopens it. The owner sends the number of overcharges on the statement, and the job reopens only if that is all of them, so one reported in the meantime is never accepted unread. Every charge stays recorded in full, the journal gains a `job.resumed` entry with the owner's id, and a repeated call changes nothing. The statement gains `incidentReviews` and `incidentsAwaitingReview`.
+- Workspace deletion. `POST /v1/workspace/deletion`, owner only, removes the workspace with its jobs, requests, journal rows and tokens in one transaction, and is refused while any request still holds money. A record with the id, the time and row counts stays. `docs/retention.md` says what is kept and for how long.
+- Stored sign-up caps. The per-address and daily caps are kept in the database and outlast a restart or an eviction. An IPv6 address is counted by its /64. A workspace deleted within the day still counts toward the daily cap. Only a keyed hash of the address is stored, for 24 hours.
+- `SIGNUPS_PER_HOUR_PER_ADDRESS`, `SIGNUPS_PER_DAY` and `V1_REQUESTS_PER_MINUTE` change the caps without a code change.
+- `scripts/load-check.ts`, a load check for an isolated server that refuses the public address, and `scripts/rollback-rehearsal.ts`, which serves one database with the released commit and this tree in turn in the local Workers runtime. `wrangler.staging.jsonc` describes an isolated Worker for the same rehearsals; it has never been deployed.
+
+### Changed
+
+- Schema version 2, additive: tables `signups`, `settings` and `workspace_deletions`, and the rule against deleting journal rows now lets them go together with a workspace whose deletion is recorded. Release `7a3b9292db15` runs against a version 2 database; `docs/rollback.md` lists what it shows differently.
+- `scripts/workspace-check.ts` also freezes and reopens a job, and deletes the two workspaces it opens.
+- `marginAfterApiChargesMicros` is available again once the owner has reviewed every overcharge. Before, one overcharge left it null for good.
+
 ### Changed
 
 - Breaking for API callers: the example routes and the names around them were renamed. The words "sandbox" and "demo" no longer appear in any route, response, page or document. No database migration is needed, and jobs stored before the change keep loading.

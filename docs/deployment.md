@@ -54,7 +54,7 @@ npm run evidence
 npm run cf:check
 ```
 
-It runs the six engine checks inside a Durable Object, then starts the real Worker and checks the example job over HTTP.
+It runs the eight engine checks inside a Durable Object, then starts the real Worker and checks the example job and the workspace flow over HTTP.
 
 4. Collect the files to upload:
 
@@ -84,8 +84,10 @@ Then open `https://<domain>/status` in a browser and confirm the build id is the
 
 Local results only, on a developer machine:
 
-- `npm run check`: 177 of 177 tests passed, 0 skipped, on Node's built-in SQLite.
-- `npm run cf:check`: 6 of 6 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every example check passed over HTTP against the locally served Worker.
+- `npm run check`: 196 of 196 tests passed, 0 skipped, on Node's built-in SQLite.
+- `npm run cf:check`: 8 of 8 engine checks passed inside a Durable Object in the local Workers runtime, including 100 race trials with 0 violations, and every example and workspace check passed over HTTP against the locally served Worker.
+- `node scripts/rollback-rehearsal.ts`: every check passed. See [rollback.md](rollback.md).
+- `node scripts/load-check.ts` against the locally served Worker with raised caps: 8,198 requests from 200 agents at about 300 a second, and 41,327 requests from 1,000 agents at about 200 a second. In both runs no job went above its limit, every statement matched what the agents were told, and no request failed. With 1,000 agents half the reservations waited more than 5 seconds. These are numbers from one laptop and say nothing about the host.
 
 Observed once on 2026-12-22: steps 5 and 6. The deploy attached `vesuna.app`, `/status` reported the simulated-prices mode with build `e171b78926a8`, and `scripts/example-check.ts` passed against the hosted address. That is one hosted test. It says nothing about load, eviction or rollback.
 
@@ -133,7 +135,9 @@ The token is printed once. Only its hash is stored. A full local run of these co
 | Log collection and alerting | Not set up. The handler writes one JSON line per request, and `wrangler.jsonc` turns on the platform's log collection. Nobody has looked at those logs, because nothing is deployed |
 | Shared rate limits | Not built. Counters are in the object's memory |
 | Workspaces and tokens on Cloudflare | Not built. The admin command needs a database file |
-| Rollback rehearsal | Not done. See [rollback.md](rollback.md) |
+| Rollback rehearsal | Done in the local Workers runtime. Not done with the platform's command, which needs an isolated Worker the owner has not approved. See [rollback.md](rollback.md) |
+| Bot check on sign-up | Not built. It would make sign-up need a browser, which is the owner's call |
+| Retention after a workspace is deleted | Immediate removal, as built. The open choices are in [retention.md](retention.md) |
 
 ## Continuous integration
 
