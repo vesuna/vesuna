@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "frameworks": "node scripts/frameworks/demo.ts",
     "paid:team": "node scripts/paid-run.ts https://vesuna.app --team-capture",
     "dev": "DATABASE_PATH=:memory: node src/api/main.ts",
     "start": "node src/api/main.ts",
@@ -35,9 +36,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@langchain/core": "1.5.7",
+    "@openai/agents": "0.25.0",
     "@types/node": "26.6.12",
+    "ai": "7.1.21",
     "playwright-core": "1.66.1",
     "typescript": "7.1.2",
-    "wrangler": "4.176.1"
+    "wrangler": "4.176.1",
+    "zod": "4.6.7"
   }
 }

@@ -30,7 +30,7 @@ test('pages are served with a policy that allows only their own files', async ()
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:/);
     const html = await page.text();
     const markup =
-      path === '/developers'
+      path === '/developers' || path === '/docs'
         ? html.replaceAll('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
         : html;
     const hostedExample = path === '/docs' || path === '/developers';
@@ -40,6 +40,7 @@ test('pages are served with a policy that allows only their own files', async ()
       for (const link of [
         'https://developers.cloudflare.com/workers-ai/get-started/rest-api/',
         'https://github.com/vesuna/vesuna/blob/main/docs/provider-starters.md',
+        'https://github.com/vesuna/vesuna/blob/main/docs/frameworks.md',
       ]) {
         const anchor = '<a href="' + link + '">';
         assert.ok(checkedMarkup.includes(anchor));

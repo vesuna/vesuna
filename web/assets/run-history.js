@@ -62,7 +62,13 @@
     return;
   }
   const inferenceId = 'cd6dc60601ae4a4bb14d09bef7d167c0';
+  const frameworks = new Map([
+    ['e283641f45ba45d996a14474f4266154', { label: 'LangChain', sdk: 'langchain' }],
+    ['d91f3e05e86c4280b59a9094263377b1', { label: 'OpenAI Agents SDK', sdk: 'openai' }],
+    ['61b87794ea4e47b68389991192a92062', { label: 'Vercel AI SDK', sdk: 'vercel' }],
+  ]);
   const featured = new Map([
+    ...frameworks,
     [inferenceId, { label: 'Workers AI' }],
     [
       pairedId,
@@ -362,6 +368,18 @@
       return decisionRow(op, !job.limitHistory.length && i > lastSpend ? totals.availableMicros : null, voice);
     });
     const model = [voice && 'Deepgram · Aura-2 Thalia', image && 'Replicate · FLUX Schnell'].filter(Boolean).join(' / ');
+    const sdk = frameworks.get(job.publication.publicId);
+    const frameworkRun =
+      sdk &&
+      job.mode === 'live' &&
+      operations.length === 2 &&
+      operations.every((op) => op.provider === 'cloudflare' && op.label === sdk.sdk + ' ticket at list price') &&
+      operations[0].state === 'settled' &&
+      operations[0].dispatches === 1 &&
+      operations[0].providerRequestId &&
+      operations[1].state === 'denied' &&
+      operations[1].reason === 'over_limit' &&
+      operations[1].dispatches === 0;
     const inference =
       job.publication.publicId === inferenceId &&
       job.mode === 'live' &&
@@ -377,7 +395,7 @@
       'dl',
       { class: 'run-budget' },
       fact(approval ? 'Final limit' : 'Budget', usd(job.limitMicros)),
-      fact(inference ? 'List price' : 'Spent', usd(totals.confirmedMicros)),
+      fact(inference || frameworkRun ? 'List price' : 'Spent', usd(totals.confirmedMicros)),
       fact('Left', usd(totals.availableMicros)),
     );
     put(
@@ -388,7 +406,16 @@
         el(
           'div',
           { class: 'run-numbers' },
-          el('p', { class: 'chapter', text: inference ? 'Cloudflare Workers AI · Gemma 4' : image || voice ? model : providers || 'Workspace' }),
+          el('p', {
+            class: 'chapter',
+            text: frameworkRun
+              ? sdk.label + ' · Workers AI'
+              : inference
+                ? 'Cloudflare Workers AI · Gemma 4'
+                : image || voice
+                  ? model
+                  : providers || 'Workspace',
+          }),
           el('p', { class: 'run-date', text: job.publication.workspaceName + ' · ' + utc(job.publication.publishedAt) }),
           budget,
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
@@ -406,6 +433,16 @@
         ),
         image && !retry ? cover(image, 'View output', voice) : null,
       ),
+      frameworkRun
+        ? el(
+            'p',
+            { class: 'run-source' },
+            'Team run · The ' +
+              sdk.label +
+              ' tool called Gemma 4 once through Cloudflare Workers AI. The next reservation exceeded the remaining budget. The app reported token costs at list price before credits. ',
+            el('a', { href: '/developers#sdk-' + sdk.sdk, text: 'Try the ' + sdk.label + ' tool →' }),
+          )
+        : null,
       inference
         ? el(
             'p',
@@ -439,6 +476,8 @@
     lastJob = null;
     selectedRun = item.publicId;
     for (const entry of choices.children) entry.setAttribute('aria-pressed', String(entry === button));
+    const offset = button.getBoundingClientRect().left - choices.getBoundingClientRect().left;
+    if (offset < 0 || offset + button.offsetWidth > choices.clientWidth) choices.scrollLeft += offset - (choices.clientWidth - button.offsetWidth) / 2;
     put(proof, 'Loading statement…');
     const path = '/api/statements/' + encodeURIComponent(item.publicId);
     try {
@@ -448,7 +487,16 @@
       showStatement(answer.body, path);
     } catch {
       if (selectedRun !== item.publicId) return;
-      put(proof, 'Statement unavailable. ', el('button', { type: 'button', class: 'secondary', text: 'Try again', onclick: () => selectRun(item, button) }));
+      put(
+        proof,
+        'Statement unavailable. ',
+        el('button', {
+          type: 'button',
+          class: 'secondary',
+          text: 'Try again',
+          onclick: () => selectRun(item, button),
+        }),
+      );
     }
   }
 
@@ -465,11 +513,22 @@
         choices,
         runs.map((item) => {
           const label = featured.get(item.publicId)?.label ?? utc(item.publishedAt);
-          const button = el('button', { type: 'button', text: label, onclick: () => selectRun(item, button) });
+          const button = el('button', {
+            type: 'button',
+            text: label,
+            onclick: () => {
+              history.replaceState(null, '', '/proof?run=' + encodeURIComponent(item.publicId) + '#workspace-records');
+              selectRun(item, button);
+            },
+          });
           return button;
         }),
       );
       const requested = new URLSearchParams(location.search).get('run') ?? pairedId;
+      if (new URLSearchParams(location.search).has('run') && !runs.some((item) => item.publicId === requested)) {
+        put(proof, 'This statement is unavailable. Choose another published job.');
+        return;
+      }
       const index = Math.max(
         0,
         runs.findIndex((item) => item.publicId === requested),

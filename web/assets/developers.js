@@ -107,6 +107,12 @@
       choices.disabled = button.disabled = false;
     }
   });
+  function revealTool() {
+    const example = document.getElementById(location.hash.slice(1));
+    if (example?.matches('#frameworks details')) example.open = true;
+  }
+  revealTool();
+  window.addEventListener('hashchange', revealTool);
   for (const block of document.querySelectorAll('pre code')) {
     const copy = el('button', { class: 'copy', type: 'button', text: 'Copy code' });
     copy.addEventListener('click', async () => {

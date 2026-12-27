@@ -1,0 +1,65 @@
+# Budget a tool call with Vesuna
+
+Run the examples from a checkout with Node.js 24 or later. Each SDK invokes a ticket classifier twice. An in-memory Vesuna server checks the limits and a simulated provider supplies the response. No API key is required.
+
+```sh
+git clone https://github.com/vesuna/vesuna.git
+cd vesuna
+npm ci
+npm run frameworks
+```
+
+| SDK | Run just this tool | Team run with Workers AI |
+| --- | --- | --- |
+| [LangChain](https://docs.langchain.com/oss/javascript/langchain/tools) | `npm run frameworks -- langchain` | [Statement](https://vesuna.app/proof?run=e283641f45ba45d996a14474f4266154#workspace-records) |
+| [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/guides/tools/) | `npm run frameworks -- openai` | [Statement](https://vesuna.app/proof?run=d91f3e05e86c4280b59a9094263377b1#workspace-records) |
+| [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) | `npm run frameworks -- vercel` | [Statement](https://vesuna.app/proof?run=61b87794ea4e47b68389991192a92062#workspace-records) |
+
+Look for `settled`, then `blocked` with `reason: 'over_limit'` and `calls: 1`. The local job starts with 1,000 microdollars. The first reservation uses the full limit and settlement returns 950. The next call needs another 1,000, so the callback never runs a second time.
+
+## Run a live tool
+
+[Configure the operator token and Cloudflare credentials](provider-starters.md). Append `--live` to one command, for example `npm run frameworks -- openai --live`. Each invocation opens a new hosted job and can incur one Workers AI charge. Only the fixed sample ticket goes to the model. The app reports token usage at list price, rounded up to microdollars. Check your provider plan for actual billing.
+
+The examples invoke the SDK tool directly. They do not run a planning model. The OpenAI Agents SDK example uses the SDK's function tool with Workers AI as its backend. No OpenAI API key is needed.
+
+## Register a tool in your agent
+
+The [tool factories](../scripts/frameworks/tools.ts) accept a server-side budget and a callback that returns a provider receipt. Use the tool for one logical step. Supply the same request ID when retrying that step and create a new tool with a different ID for the next step. Keep the job ID stable across steps that share a budget.
+
+```ts
+import { langchain, openai, vercel } from './scripts/frameworks/tools.ts';
+import { classifyTicket } from './scripts/workers-ai.ts';
+
+const budget = {
+  token: process.env.VESUNA_TOKEN!,
+  jobId: process.env.VESUNA_JOB_ID!,
+  requestId: process.env.VESUNA_REQUEST_ID!,
+  provider: 'cloudflare',
+  tool: 'classify_ticket',
+  label: 'Support ticket',
+  maxMicros: '1000',
+};
+
+async function classify(ticket: string) {
+  const receipt = await classifyTicket(
+    process.env.CLOUDFLARE_ACCOUNT_ID!,
+    process.env.CLOUDFLARE_API_TOKEN!,
+    ticket,
+  );
+  return { ...receipt, output: receipt.output.answer ?? 'No answer returned' };
+}
+
+const langChainTools = [langchain(budget, classify)];
+const agentTools = [openai(budget, classify)];
+const vercelTools = { classify_ticket: vercel(budget, classify) };
+```
+
+Pick the matching collection for your framework's `tools` setting. [Create a caller-reported job](https://vesuna.app/docs#workspace-api) with Cloudflare allowed and supply an 8–128 character request ID using letters, numbers, hyphens or underscores. Keep tokens and limits out of model arguments. The sample accepts up to 160 printable ASCII characters. Review your price ceiling before changing the prompt or model.
+
+The wrapper only covers the registered callback. Budget planning calls and any other paid tools separately. For another tool, adapt its schema and use [withBudget](../scripts/frameworks/budget.ts) around the paid operation. Disable provider retries or give each paid attempt a separate reservation.
+
+- **Settled** returns the tool output and the reported charge.
+- **Blocked** skips the provider. Stop or ask the owner to raise the limit.
+- **Replayed** skips the provider. Read the previous result from your own storage or inspect the statement.
+- **Unknown outcome** leaves the reservation for review. Check the provider record and [resolve the existing operation](https://vesuna.app/docs#recovery) before retrying.

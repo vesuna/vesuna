@@ -49,7 +49,7 @@
       <h1>Check the budget <em>before each call.</em></h1>
       <p class="overview">Test a spending decision here or connect your backend. Your app keeps the provider keys and sends a paid request only when Vesuna allows it.</p>
       </div>
-      <nav aria-label="Guide" class="doc-jumps"><a href="#runner">Send a request</a><a href="#starters">Run a live model</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
+      <nav aria-label="Guide" class="doc-jumps"><a href="#runner">Send a request</a><a href="#frameworks">Agent frameworks</a><a href="#starters">Run a live model</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
       </div>
       <section id="runner">
         <p class="chapter">Simulated prices · No token required</p>
@@ -84,6 +84,32 @@
           <pre><code id="client-code"></code></pre>
         </details>
         <p>Want to understand why a step was blocked? <a href="/docs#balance">See how Vesuna calculates the available balance.</a></p>
+      </section>
+      <section id="frameworks">
+        <p class="chapter">Agent frameworks · Node.js 24+</p>
+        <h2>Try a budget check <em>inside your tool.</em></h2>
+        <p>Use your SDK to classify a ticket. The local example runs a real Vesuna ledger with a simulated provider. No API keys or charges.</p>
+        <pre><code>git clone https://github.com/vesuna/vesuna.git
+cd vesuna
+npm ci</code></pre>
+        <p>Choose a framework. Each command should return <code>settled</code>, then <code>blocked</code>, with one provider call.</p>
+          <details class="sample" name="framework" id="sdk-langchain" open>
+            <summary>LangChain</summary>
+            <pre><code>npm run frameworks -- langchain</code></pre>
+            <div class="run-links"><a href="/proof?run=e283641f45ba45d996a14474f4266154#workspace-records">Inspect the LangChain run →</a></div>
+          </details>
+          <details class="sample" name="framework" id="sdk-openai">
+            <summary>OpenAI Agents SDK</summary>
+            <pre><code>npm run frameworks -- openai</code></pre>
+            <div class="run-links"><a href="/proof?run=d91f3e05e86c4280b59a9094263377b1#workspace-records">Inspect the OpenAI Agents SDK run →</a></div>
+          </details>
+          <details class="sample" name="framework" id="sdk-vercel">
+            <summary>Vercel AI SDK</summary>
+            <pre><code>npm run frameworks -- vercel</code></pre>
+            <div class="run-links"><a href="/proof?run=61b87794ea4e47b68389991192a92062#workspace-records">Inspect the Vercel AI SDK run →</a></div>
+          </details>
+        <p>For a metered test, configure the <a href="#starters">Workers AI credentials below</a> and append <code>--live</code> to one command. The SDK calls the tool directly. Only the tool’s provider call goes through this budget check.</p>
+        <div class="run-links"><a href="/docs#frameworks">Integration guide</a><a href="https://github.com/vesuna/vesuna/blob/main/docs/frameworks.md">Use the adapters in your app</a></div>
       </section>
       <section id="starters" aria-labelledby="starter-title">
         <p class="chapter">Node.js 24+ · Cloudflare Workers AI</p>
