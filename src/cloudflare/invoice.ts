@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { type BrowserWorker, launch } from '@cloudflare/playwright';
 import type { BrowserContext, Page } from 'playwright-core';
 import { draftKey, finalKey } from '../invoice-state.ts';
-import { byModel, invoiceIds, monthly, withChanges } from '../monthly-invoices.ts';
+import { byModel, invoiceIds, meters, monthly, withChanges } from '../monthly-invoices.ts';
 import { reduceInvoice } from '../replicate-invoice.ts';
 import { downloadInvoice } from './invoice-export.ts';
 
@@ -124,6 +124,7 @@ async function check(env: Env, setup: boolean, saved: string | null) {
       if (known[id] && known[id]?.start !== meta.start) return 'wrong-period';
       if (meta.start >= '2026-12-02') {
         const key = `monthly:${meta.start}:${id}${meta.final ? ':final' : ':draft'}`;
+        const meterStore = env.VESUNA_MODEL_USAGE;
         const archive = seal(raw, env.LOGIN_KEY, key);
         if (open<string>(archive, env.LOGIN_KEY, key) !== raw) throw Error('Archive verification failed');
         await store.put(key, archive, { expirationTtl: (meta.final ? 365 : 35) * 86400 });
@@ -132,6 +133,7 @@ async function check(env: Env, setup: boolean, saved: string | null) {
         await env.VESUNA_MODEL_USAGE.put(`invoice:${meta.start}${meta.final ? ':final' : ':draft'}`, JSON.stringify(report), {
           expirationTtl: (meta.final ? 365 : 35) * 86400,
         });
+        await meterStore.put('meters:' + meta.start + ':' + meta.checkedAt, JSON.stringify(meters(raw, id, meta.checkedAt)), { expirationTtl: 365 * 86400 });
         if (id === anchor) {
           const line = reduceInvoice(raw, meta.checkedAt);
           await env.VESUNA_COSTS.put(line.draft ? draftKey : finalKey, JSON.stringify(line));

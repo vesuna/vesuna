@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
+import type { Match } from '../src/meter-reconciliation.ts';
 import type { syncModels } from '../src/model-usage.ts';
 import { invoiceAmounts } from '../src/monthly-invoices.ts';
 
 const key = process.argv[2] ?? 'estimates:' + new Date().toISOString().slice(0, 7);
-if (!/^(capture:\d{4}-\d{2}:[a-zA-Z0-9_-]{6,100}|estimates:\d{4}-\d{2}|invoice:\d{4}-\d{2}-\d{2}:(draft|final))$/.test(key)) throw Error('Invalid report key');
+if (!/^(reconciliation|capture:\d{4}-\d{2}:[a-zA-Z0-9_-]{6,100}|estimates:\d{4}-\d{2}|invoice:\d{4}-\d{2}-\d{2}:(draft|final))$/.test(key))
+  throw Error('Invalid report key');
 const raw = execFileSync(
   'node_modules/.bin/wrangler',
   ['kv', 'key', 'get', key, '--remote', '--text', '--binding', 'VESUNA_MODEL_USAGE', '-c', 'wrangler.costs.jsonc'],
@@ -23,7 +25,32 @@ if (key.startsWith('capture:')) {
   process.exit(0);
 }
 console.log('## Replicate · ' + key + '\n\nChecked ' + new Date(data.checkedAt).toISOString() + '\n');
-if (key.startsWith('invoice:')) {
+if (key === 'reconciliation') {
+  console.log(
+    'Amounts below are model-level invoice changes before credits. A single prediction matched the interval. Replicate does not identify the request on these invoice lines. Draft amounts can change.\n',
+  );
+  for (const match of data.results as Match[]) {
+    console.log('### ' + name(match.evidence?.model ?? 'Replicate') + ' · ' + name(match.id) + '\n');
+    console.log('Status ' + match.status + (match.reason ? ' (' + match.reason + ')' : '') + '\n');
+    const evidence = match.evidence;
+    if (!evidence || match.status === 'review') continue;
+    console.log('Interval ' + new Date(evidence.from).toISOString() + ' to ' + new Date(evidence.to).toISOString() + '\n');
+    console.log('| Unit | Quantity | USD per unit | USD |\n|---|---:|---:|---:|');
+    for (const line of evidence.items)
+      console.log('| ' + name(line.metric) + ' | ' + line.quantity + ' | ' + usd(line.unitNano, 9) + ' | ' + usd(line.costNano, 9) + ' |');
+    console.log('\nAttributed usage USD ' + usd(evidence.costNano, 9) + '.');
+    if (evidence.estimatedNano !== null)
+      console.log(
+        'Webhook estimate USD ' +
+          usd(evidence.estimatedNano, 9) +
+          '. Difference USD ' +
+          usd(String(BigInt(evidence.costNano) - BigInt(evidence.estimatedNano)), 9) +
+          '.',
+      );
+    else console.log('No webhook estimate was available.');
+    console.log('');
+  }
+} else if (key.startsWith('invoice:')) {
   const report = invoiceAmounts(data);
   console.log('Usage before credits and adjustments, USD ' + usd(report.beforeAdjustmentsNanoUSD, 9) + '\n\n| Model | USD |\n|---|---:|');
   for (const row of report.models) console.log('| ' + name(row.model) + ' | ' + usd(row.costNanoUSD, 9) + ' |');

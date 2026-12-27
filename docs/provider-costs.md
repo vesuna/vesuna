@@ -92,3 +92,9 @@ In the private monthly report, compare successful webhook predictions with the s
 Speech can use the provider character count or the ElevenLabs v3 text prompt length. Video uses measured output seconds at the reported resolution. Language models require both token counts when both are billable. A completion time alone cannot establish those counts.
 
 The invoice report also shows the change since the preceding draft export for the same period. This comparison is independent of webhooks and can include delayed charges, corrections or multiple runs. Never add it to the estimated total or treat it as a receipt for a single prediction.
+
+### Grok and Luna reconciliation
+
+Run `node scripts/model-report.ts reconciliation` with private Cloudflare access. The invoice Worker archives validated metered lines per billing period. The cost Worker compares adjacent exports against signed webhook receipts and the paginated prediction list. The two exports must cover the same invoice within six hours. A candidate must be the only matching prediction in the interval. A video must have matching resolution and billed whole seconds consistent with the measured duration rounded up. This is a check on the invoice line, not a general rounding rule. Luna needs separate positive input and output token deltas at consistent rates.
+
+Draft and final refer to the invoice state. Both are model-level attributions before credits. Neither is a request receipt. A change in the model totals after the attribution sends it to review. A missing baseline, delayed line or multiple candidates cannot authorize a settlement. The report preserves the original webhook estimate. Use the attributed value in its place for review and never add both. Only the team can access these records. Neither Worker changes ledger history or publishes requests. The original browser billing session is still required to obtain new monthly exports.
