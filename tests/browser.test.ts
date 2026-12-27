@@ -66,6 +66,20 @@ async function open(options: { width?: number; height?: number; reducedMotion?: 
   return { context, page, errors, requests };
 }
 
+test('the landing page opens the budget example without starting a job on arrival', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { page, context, requests, errors } = await open({ width: 320, path: '/' });
+  try {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.ok(requests.every((url) => !url.includes('/api/example/')));
+    await page.locator('.home-intro a[href="/example"]').click();
+    await page.locator('#run:enabled').waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 async function runWith(page: Page, dollars: string, runNumber: number): Promise<void> {
   await page.getByLabel('Budget (USD)').fill(dollars);
   await page.locator('#run').click();
@@ -90,7 +104,7 @@ for (const size of WIDTHS) {
     const { context, page, errors, requests } = await open(size);
 
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'Give AI autonomy. Keep the authority.');
+    assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'What can your agent do with $0.50?');
     assert.equal(
       await page.locator('.intro .lede').innerText(),
       'Give an AI task a spending limit. Your agent asks Vesuna before each paid step. A step that costs more than the task has left is blocked.',
