@@ -67,3 +67,20 @@ For provider totals use `node scripts/model-report.ts invoice:2026-12-02:draft`,
 The collector reads numeric billing metrics, including character counts, output duration, input and output megapixels, and token counts. It matches resolution and model variant before applying a tier. Hardware estimates use prediction time rounded up to whole seconds only when the same public model lists a per-second rate. Output duration and prediction time are distinct. Actual invoice periods, rounding and credits can change the amount due.
 
 The private report separates single estimates from ranges and missing data. A range requires a calculable amount for every listed tier. Missing token or image counts never default to one or zero. An archived FLUX Schnell output count can be restored from the private `archived-flux:YYYY-MM` map keyed by exact prediction ID. Only import counts verified against successful provider records. Keep all prediction IDs and reports out of the public repository.
+
+## Replicate completion webhooks
+
+The private team runner uses `npm run paid:team` with REPLICATE_API_TOKEN in the environment. This spends money on one image after a successful reservation. It skips public publication. Use `npm run paid:team -- /private/path/to/new-workspace.json` to keep the workspace tokens in a new file outside the repository. The original standalone paid-run command still supports independent accounts and does not send their outputs to Vesuna.
+
+For other clients on the configured Replicate account, add these fields to each new prediction request.
+
+```json
+{
+  "webhook": "https://hooks.vesuna.app/replicate",
+  "webhook_events_filter": ["completed"]
+}
+```
+
+Replicate supplies a signing secret per account via GET /v1/webhooks/default/secret. Use the same account as REPLICATE_READ. Configure REPLICATE_SIGNING_KEY as a Worker secret with wrangler.capture.jsonc. Never put the signing secret in a prediction request or the API token in the webhook URL. The receiver checks the raw body, signature and timestamp within five minutes. It rejects bodies above 8 MiB. Failed, canceled and unfinished predictions do not produce success entries.
+
+The receiver stores the prediction ID, timing, model, measured quantities and estimate in private KV for 45 days. It discards prompts, generated content and logs. Use `node scripts/model-report.ts capture:YYYY-MM:PREDICTION_ID` with the UTC creation month and Cloudflare access to inspect a receipt. A missing rate leaves the price pending. KV replication can delay visibility. Scheduled reconciliation joins the receipts with the prediction list by prediction ID, rechecks rates and updates the monthly report. Requests without the callback still use polling. Public statements remain limited to approved examples. A receipt does not authorize a charge, settle a reservation or publish a job.
