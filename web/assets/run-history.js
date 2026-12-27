@@ -1,11 +1,45 @@
 (() => {
   const { usd, utc, el, put, getJson } = window.JobBudget;
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
-  const voiceId = '0fabaf4370ce4346a8b2b759b29b1af1';
+  const pairedId = 'f565d22303f54c35abd86636f90d5582';
   const homeLink = document.getElementById('open-run');
   const description = document.getElementById('test-description');
-  const voiceDescription = description?.textContent;
-  const imageId = 'f3537dacd2214b26a97d9bf0f32b1d5d';
+  const featured = new Map([
+    [
+      pairedId,
+      {
+        label: 'Voice + image',
+        description: description?.textContent,
+        image: { id: 'pjvwygtah1rzw0d2pz4snak2jm', src: '/assets/lighthouse.webp', alt: 'Open the generated image of a lighthouse and a sailboat at dawn' },
+        voice: {
+          id: '01a2b7c9-349d-70e4-9911-b28511c960f8',
+          src: '/assets/lighthouse.mp3',
+          text: 'A lighthouse guides a lone boat through the mist. Across the water, the first light of dawn appears.',
+        },
+      },
+    ],
+    [
+      '0fabaf4370ce4346a8b2b759b29b1af1',
+      {
+        label: 'Voice only',
+        description:
+          'Our agent generated a voice clip with Deepgram. The remaining budget couldn’t cover another clip or a Replicate image. Vesuna blocked both requests before the agent sent them.',
+        voice: {
+          id: '01a2b7bd-4535-7557-b1f9-d312940aecba',
+          src: '/assets/deepgram-voice.mp3',
+          text: 'Vesuna checks the budget before your agent spends. When the next call costs too much, it stops here.',
+        },
+      },
+    ],
+    [
+      'f3537dacd2214b26a97d9bf0f32b1d5d',
+      {
+        label: 'Image only',
+        description: 'In a separate test, Replicate generated one cover image. The same budget check stopped the agent from ordering a second image.',
+        image: { id: 'k54j9zy7h9rzw0d2py3b03c1y4', src: '/assets/replicate-cover.webp', alt: 'Open the generated image of sailboats at sunset' },
+      },
+    ],
+  ]);
   const choices = document.getElementById('run-choices');
   const proof = document.getElementById('run-proof');
   let selectedRun = null;
@@ -44,13 +78,13 @@
     const totals = job.totals;
     const operations = job.operations;
     const lastSpend = operations.findLastIndex((op) => op.state !== 'denied');
-    const image =
-      job.publication.publicId === imageId && operations.find((op) => op.providerRequestId === 'k54j9zy7h9rzw0d2py3b03c1y4' && op.state === 'settled');
-    const voice =
-      job.publication.publicId === voiceId &&
-      operations.some((op) => op.provider === 'deepgram' && op.providerRequestId === '01a2b7bd-4535-7557-b1f9-d312940aecba' && op.state === 'settled');
-    if (homeLink && ((!image && !voice) || job.mode !== 'live')) throw new Error('Featured run unavailable');
-    const model = voice ? 'Deepgram · Aura-2 Thalia' : 'Replicate · FLUX Schnell';
+    const run = featured.get(job.publication.publicId);
+    const matches = (asset, provider) =>
+      asset && operations.some((op) => op.provider === provider && op.providerRequestId === asset.id && op.state === 'settled');
+    const image = matches(run?.image, 'replicate') && run.image;
+    const voice = matches(run?.voice, 'deepgram') && run.voice;
+    if (homeLink && (job.mode !== 'live' || (run.image && !image) || (run.voice && !voice))) throw new Error('Featured run unavailable');
+    const model = [voice && 'Deepgram · Aura-2 Thalia', image && 'Replicate · FLUX Schnell'].filter(Boolean).join(' / ');
     const providers = [...new Set(operations.map((op) => op.provider))].join(', ');
     const budget = el(
       'dl',
@@ -76,8 +110,8 @@
         image
           ? el(
               'a',
-              { class: 'run-art', href: '/assets/replicate-cover.webp' },
-              el('img', { src: '/assets/replicate-cover.webp', alt: 'Open the generated image of sailboats at sunset', width: 1024, height: 1024 }),
+              { class: 'run-art', href: image.src },
+              el('img', { src: image.src, alt: image.alt, width: voice ? 1344 : 1024, height: voice ? 768 : 1024 }),
               el('span', { text: 'View output ↗' }),
             )
           : null,
@@ -86,12 +120,12 @@
         ? el(
             'div',
             { class: 'voice-output' },
-            el('audio', { controls: true, preload: 'none', src: '/assets/deepgram-voice.mp3', 'aria-label': 'Play the Deepgram voice clip' }),
+            el('audio', { controls: true, preload: 'none', src: voice.src, 'aria-label': 'Play the Deepgram voice clip' }),
             el(
               'details',
               null,
               el('summary', { text: 'Transcript and cost' }),
-              el('p', { text: '“Vesuna checks the budget before your agent spends. When the next call costs too much, it stops here.”' }),
+              el('p', { text: '“' + voice.text + '”' }),
               el('p', { text: '100 characters at $0.030 per 1,000 characters. The app reported $0.003 at the published rate.' }),
             ),
           )
@@ -113,10 +147,7 @@
     selectedRun = item.publicId;
     if (homeLink) {
       homeLink.href = '/proof?run=' + item.publicId + '#workspace-records';
-      description.textContent =
-        item.publicId === voiceId
-          ? voiceDescription
-          : 'In a separate test, Replicate generated one cover image. The same budget check stopped the agent from ordering a second image.';
+      description.textContent = featured.get(item.publicId).description;
     }
     for (const entry of choices.children) entry.setAttribute('aria-pressed', String(entry === button));
     put(proof, 'Loading statement…');
@@ -137,7 +168,7 @@
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
       const published = result.body.statements;
-      const runs = homeLink ? [voiceId, imageId].map((id) => published.find((item) => item.publicId === id)).filter(Boolean) : published;
+      const runs = homeLink ? [...featured.keys()].map((id) => published.find((item) => item.publicId === id)).filter(Boolean) : published;
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
         return;
@@ -145,12 +176,12 @@
       put(
         choices,
         runs.map((item) => {
-          const label = item.publicId === voiceId ? 'Voice + image' : item.publicId === imageId ? 'Image only' : utc(item.publishedAt);
+          const label = featured.get(item.publicId)?.label ?? utc(item.publishedAt);
           const button = el('button', { type: 'button', text: label, onclick: () => selectRun(item, button) });
           return button;
         }),
       );
-      const requested = homeLink ? voiceId : (new URLSearchParams(location.search).get('run') ?? voiceId);
+      const requested = homeLink ? pairedId : (new URLSearchParams(location.search).get('run') ?? pairedId);
       const index = Math.max(
         0,
         runs.findIndex((item) => item.publicId === requested),

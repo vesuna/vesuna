@@ -3412,3 +3412,17 @@ body.inner-coast main + .site-footer .engraving {
   font-size: 0.93rem;
   color: #d7cdbd;
 }
+
+#run-proof .run-art img[src="/assets/lighthouse.webp"] {
+  mask-image: linear-gradient(transparent, black 8%, black 87%, transparent);
+  object-position: center 36%;
+}
+@media (max-width: 560px) {
+  #run-choices {
+    gap: 0.2rem 0.75rem;
+    flex-wrap: wrap;
+  }
+  #run-choices button {
+    font-size: 0.8rem;
+  }
+}
