@@ -54,9 +54,11 @@ export async function withBudget<T>(budget: Budget, call: () => Promise<Receipt<
     throw Error('No fresh grant. Provider skipped.');
   const operationId: string = op.operationId;
   const pending = 'Check job ' + jobId + ' operation ' + operationId + ' before retrying.';
-  const receipt = await call().catch(() => {
-    throw Error(pending);
-  });
+  const receipt = await Promise.resolve()
+    .then(call)
+    .catch(() => {
+      throw Error(pending);
+    });
   if (
     !receipt ||
     typeof receipt.chargedMicros !== 'string' ||

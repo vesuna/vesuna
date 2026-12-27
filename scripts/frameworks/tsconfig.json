@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "../../artifacts/sdk/js",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["langchain.ts", "openai.ts", "vercel.ts"]
+}
