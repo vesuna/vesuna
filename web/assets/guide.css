@@ -3380,3 +3380,35 @@ body.inner-coast main + .site-footer .engraving {
     font-size: clamp(1.18rem, 5.7vw, 1.72rem);
   }
 }
+
+#provider-tests {
+  min-width: 0;
+}
+#provider-tests #run-choices {
+  margin-top: 0;
+}
+.voice-output {
+  margin: 1.1rem 0 0;
+  color-scheme: dark;
+}
+.voice-output audio {
+  width: 100%;
+  display: block;
+  max-width: 100%;
+}
+.voice-output summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  color: #ffd0a9;
+  font-size: 0.9rem;
+  min-height: 44px;
+}
+.voice-output p {
+  margin-bottom: 0.7rem;
+  color: #d7cdbd;
+  font-size: 0.95rem;
+}
+#workspace-records .run-date {
+  font-size: 0.93rem;
+  color: #d7cdbd;
+}

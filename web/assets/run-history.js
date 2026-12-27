@@ -1,12 +1,16 @@
 (() => {
   const { usd, utc, el, put, getJson } = window.JobBudget;
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
-  const featuredId = 'f3537dacd2214b26a97d9bf0f32b1d5d';
+  const voiceId = '0fabaf4370ce4346a8b2b759b29b1af1';
+  const homeLink = document.getElementById('open-run');
+  const description = document.getElementById('test-description');
+  const voiceDescription = description?.textContent;
+  const imageId = 'f3537dacd2214b26a97d9bf0f32b1d5d';
   const choices = document.getElementById('run-choices');
   const proof = document.getElementById('run-proof');
   let selectedRun = null;
 
-  function decisionRow(op, available) {
+  function decisionRow(op, available, crossProvider) {
     let label = 'Pending';
     let detail = 'Waiting for a confirmed outcome.';
     if (op.state === 'settled') {
@@ -23,15 +27,30 @@
       }
       if (op.dispatches === 0) detail += ' Never sent.';
     }
-    return el('li', { 'data-outcome': op.state }, el('strong', { text: label }), el('div', null, el('b', { text: op.label }), el('p', { text: detail })));
+    return el(
+      'li',
+      { 'data-outcome': op.state },
+      el('strong', { text: label }),
+      el(
+        'div',
+        null,
+        el('b', { text: crossProvider ? (op.provider === 'deepgram' ? 'Deepgram' : 'Replicate') + ' · ' + op.label : op.label }),
+        el('p', { text: detail }),
+      ),
+    );
   }
 
   function showStatement(job, path) {
     const totals = job.totals;
     const operations = job.operations;
+    const lastSpend = operations.findLastIndex((op) => op.state !== 'denied');
     const image =
-      job.publication.publicId === featuredId && operations.find((op) => op.providerRequestId === 'k54j9zy7h9rzw0d2py3b03c1y4' && op.state === 'settled');
-    if (!choices && (!image || job.mode !== 'live')) throw new Error('Featured prediction unavailable');
+      job.publication.publicId === imageId && operations.find((op) => op.providerRequestId === 'k54j9zy7h9rzw0d2py3b03c1y4' && op.state === 'settled');
+    const voice =
+      job.publication.publicId === voiceId &&
+      operations.some((op) => op.provider === 'deepgram' && op.providerRequestId === '01a2b7bd-4535-7557-b1f9-d312940aecba' && op.state === 'settled');
+    if (homeLink && ((!image && !voice) || job.mode !== 'live')) throw new Error('Featured run unavailable');
+    const model = voice ? 'Deepgram · Aura-2 Thalia' : 'Replicate · FLUX Schnell';
     const providers = [...new Set(operations.map((op) => op.provider))].join(', ');
     const budget = el(
       'dl',
@@ -48,8 +67,8 @@
         el(
           'div',
           { class: 'run-numbers' },
-          el('p', { class: 'chapter', text: image ? 'Replicate · FLUX Schnell' : providers || 'Workspace' }),
-          choices ? el('h3', { text: job.publication.workspaceName }) : el('p', { class: 'run-date', text: 'Live test · ' + utc(job.publication.publishedAt) }),
+          el('p', { class: 'chapter', text: image || voice ? model : providers || 'Workspace' }),
+          el('p', { class: 'run-date', text: (homeLink ? 'Live test' : job.publication.workspaceName) + ' · ' + utc(job.publication.publishedAt) }),
           budget,
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
           BigInt(totals.heldMicros) > 0n ? el('p', { text: usd(totals.heldMicros) + ' still on hold' }) : null,
@@ -63,22 +82,43 @@
             )
           : null,
       ),
+      voice
+        ? el(
+            'div',
+            { class: 'voice-output' },
+            el('audio', { controls: true, preload: 'none', src: '/assets/deepgram-voice.mp3', 'aria-label': 'Play the Deepgram voice clip' }),
+            el(
+              'details',
+              null,
+              el('summary', { text: 'Transcript and cost' }),
+              el('p', { text: '“Vesuna checks the budget before your agent spends. When the next call costs too much, it stops here.”' }),
+              el('p', { text: '100 characters at $0.030 per 1,000 characters. The app reported $0.003 at the published rate.' }),
+            ),
+          )
+        : null,
       operations.length
         ? el(
             'ol',
             { class: 'run-timeline' },
-            operations.map((op, i) => decisionRow(op, i === operations.length - 1 && !job.limitHistory.length ? totals.availableMicros : null)),
+            operations.map((op, i) => decisionRow(op, !job.limitHistory.length && i > lastSpend ? totals.availableMicros : null, voice)),
           )
         : el('p', { text: 'No requests recorded yet.' }),
-      choices
+      !homeLink
         ? el('a', { href: path, text: 'Inspect this statement (JSON) →' })
-        : el('p', { class: 'run-source', text: 'The Vesuna team reported the image cost at the published rate. Invoice verification is pending.' }),
+        : el('p', { class: 'run-source', text: 'The Vesuna team reported the cost at the published rate. Invoice verification is pending.' }),
     );
   }
 
   async function selectRun(item, button) {
     selectedRun = item.publicId;
-    for (const entry of choices?.children ?? []) entry.setAttribute('aria-pressed', String(entry === button));
+    if (homeLink) {
+      homeLink.href = '/proof?run=' + item.publicId + '#workspace-records';
+      description.textContent =
+        item.publicId === voiceId
+          ? voiceDescription
+          : 'In a separate test, Replicate generated one cover image. The same budget check stopped the agent from ordering a second image.';
+    }
+    for (const entry of choices.children) entry.setAttribute('aria-pressed', String(entry === button));
     put(proof, 'Loading statement…');
     const path = '/api/statements/' + encodeURIComponent(item.publicId);
     try {
@@ -96,15 +136,8 @@
     try {
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
-      const runs = result.body.statements;
-      if (!choices) {
-        const featured = runs.find((item) => item.publicId === featuredId);
-        if (featured) {
-          document.getElementById('open-run').href = '/proof?run=' + featuredId + '#workspace-records';
-          await selectRun(featured);
-        } else put(proof, 'This server has no public statement for the featured test.');
-        return;
-      }
+      const published = result.body.statements;
+      const runs = homeLink ? [voiceId, imageId].map((id) => published.find((item) => item.publicId === id)).filter(Boolean) : published;
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
         return;
@@ -112,11 +145,12 @@
       put(
         choices,
         runs.map((item) => {
-          const button = el('button', { type: 'button', text: utc(item.publishedAt), onclick: () => selectRun(item, button) });
+          const label = item.publicId === voiceId ? 'Voice + image' : item.publicId === imageId ? 'Image only' : utc(item.publishedAt);
+          const button = el('button', { type: 'button', text: label, onclick: () => selectRun(item, button) });
           return button;
         }),
       );
-      const requested = new URLSearchParams(location.search).get('run');
+      const requested = homeLink ? voiceId : (new URLSearchParams(location.search).get('run') ?? voiceId);
       const index = Math.max(
         0,
         runs.findIndex((item) => item.publicId === requested),
