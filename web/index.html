@@ -25,6 +25,7 @@
     <script src="/assets/motion.js" defer></script>
     <script src="/assets/wallet.js" defer></script>
     <script src="/assets/signin.js" defer></script>
+    <script src="/assets/run-history.js" defer></script>
   </head>
   <body class="landing">
     <a class="skip" href="#main">Skip to content</a>
@@ -58,23 +59,14 @@
         </div>
       </section>
       <div class="story coastal-story">
-        <section class="split cost-risk">
+        <section class="split cost-risk" id="replicate" aria-labelledby="replicate-title">
           <div>
-            <p class="chapter">The cost of a retry</p>
-            <h2>One more call can <em>eat into your margin.</em></h2>
-            <p>A research agent can keep buying data and retrying a model long after a fixed-fee report stops paying for itself. Give that report its own limit so a single task can’t spend the whole account budget.</p>
+            <p class="chapter">A live Replicate test</p>
+            <h2 id="replicate-title">One image delivered. <em>The next one blocked.</em></h2>
+            <p>Our agent paid for one cover image. The next image cost more than the task had left, so Vesuna blocked the request before it reached Replicate.</p>
+            <a id="open-run" href="/proof#workspace-records">View this run on Proof →</a>
           </div>
-          <div class="provider-run">
-            <p class="chapter">Recorded run · Replicate</p>
-            <h3>One image delivered. A second request blocked.</h3>
-            <dl>
-              <div><dt>Task budget</dt><dd>$0.003</dd></div>
-              <div><dt>FLUX Schnell image</dt><dd>$0.003</dd></div>
-              <div><dt>Second request</dt><dd>Never sent</dd></div>
-            </dl>
-            <p>One local test with a live Replicate adapter. Cost uses the published price, pending invoice verification.</p>
-            <a href="/proof#provider-record">Inspect the image and statement →</a>
-          </div>
+          <div id="run-proof" aria-live="polite"><noscript>Open Proof to inspect the public workspace statement.</noscript></div>
         </section>
         <section id="how" aria-labelledby="flow-title">
           <p class="chapter">How Vesuna works</p>

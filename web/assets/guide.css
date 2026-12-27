@@ -3095,7 +3095,7 @@ body.inner-coast main + .site-footer .engraving {
   margin-top: 1.8rem;
 }
 .launch-links a,
-.provider-run a {
+#open-run {
   display: inline-flex;
   min-height: 46px;
   align-items: center;
@@ -3118,30 +3118,50 @@ body.inner-coast main + .site-footer .engraving {
   align-items: center;
   padding-inline: clamp(0.5rem, 3vw, 2rem);
 }
-.provider-run h3,
 .control-steps h3 {
   font: 450 1.85rem / 1.12 var(--serif);
   color: var(--heading);
   letter-spacing: -0.03em;
 }
-.provider-run dl {
-  margin-block: 1rem;
+.cost-risk h2 em {
+  display: block;
 }
-.provider-run dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-block: 0.55rem;
-  border-bottom: var(--rule);
-  font-variant-numeric: tabular-nums;
+#open-run {
+  margin-top: 1rem;
 }
-.provider-run dd {
-  color: var(--action);
-  margin: 0;
+.cost-risk #run-proof {
+  min-width: 0;
 }
-.provider-run dl + p {
-  font-size: 0.9rem;
-  color: #c7c4b8;
+.cost-risk .run-date {
+  color: #d7cdbd;
+  font-size: 0.86rem;
+}
+.cost-risk .run-budget dd {
+  font-size: clamp(1.24rem, 2.2vw, 1.8rem);
+}
+.cost-risk .run-summary {
+  display: block;
+  background: none;
+}
+.cost-risk #run-proof .run-art {
+  width: 100%;
+  margin-top: 0.8rem;
+}
+.cost-risk .run-art img {
+  height: clamp(9rem, 14vw, 12rem);
+  object-fit: cover;
+  mask-image: linear-gradient(transparent, black 16%, black 78%, transparent);
+}
+.cost-risk .run-timeline {
+  margin-top: 0.4rem;
+}
+.cost-risk .run-timeline li {
+  padding-block: 0.7rem;
+  border-top: 1px solid #ad956344;
+}
+.cost-risk .run-source {
+  margin-top: 0.5rem;
+  font-size: 0.84rem;
 }
 .control-steps {
   display: grid;
@@ -3190,9 +3210,6 @@ body.inner-coast main + .site-footer .engraving {
   .landing .eyebrow {
     text-wrap: balance;
     line-height: 1.6;
-  }
-  .landing .provider-run dl {
-    font-size: 0.9rem;
   }
 }
 
