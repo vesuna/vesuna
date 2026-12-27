@@ -51,6 +51,7 @@ export interface RequestLogEntry {
 }
 
 export interface AppOptions {
+  providerSnapshot?: () => Promise<import('../provider-costs.ts').Snapshot | undefined>;
   db: Db;
   registry: Registry;
   build: string;

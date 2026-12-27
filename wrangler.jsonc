@@ -16,6 +16,7 @@
     "run_worker_first": true,
     "html_handling": "none"
   },
+  "kv_namespaces": [{ "binding": "VESUNA_COSTS", "id": "556305708e694a4fa430830459e12e07" }],
   "durable_objects": {
     "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
   },

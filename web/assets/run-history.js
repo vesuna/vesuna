@@ -142,40 +142,88 @@
   }
 
   function billingCheck(job) {
-    if (job.mode !== 'live' || job.publication.publicId !== pairedId) return null;
-    const receipts = [
-      ['deepgram', '01a2b7c9-349d-70e4-9911-b28511c960f8', 'Narration'],
-      ['replicate', 'pjvwygtah1rzw0d2pz4snak2jm', 'Original cover'],
-      ['replicate', 'gg088bsyedrzw0d2pz8rw6rpar', 'Alternate cover'],
-    ];
-    const calls = job.operations.filter((op) => op.state !== 'denied' || op.dispatches !== 0);
-    const matches = receipts.every(([provider, id]) =>
-      calls.some(
-        (op) => op.provider === provider && op.providerRequestId === id && op.state === 'settled' && op.dispatches === 1 && op.confirmedMicros === '3000',
-      ),
-    );
-    if (!matches || calls.length !== receipts.length || job.totals.confirmedMicros !== '9000' || job.totals.heldMicros !== '0') return null;
+    const check = job.billing;
+    if (!check) return null;
+    const titles = {
+      match: usd(job.totals.confirmedMicros) + (check.rows.some((row) => row.provider === 'replicate') ? ' matches estimated usage' : ' matches Deepgram'),
+      incomplete: 'Some costs are unavailable',
+      different: 'Amounts differ',
+      stale: 'Waiting for fresh data',
+    };
     return el(
       'details',
-      { class: 'run-billing' },
-      el('summary', null, el('strong', { text: 'Cost check' }), el('span', { text: '$0.009 matches provider usage' })),
-      el('p', { text: 'Our team checked these records on Dec 27, 2026. The amounts below cover this job only.' }),
-      el('h3', { text: 'Deepgram · $0.003' }),
-      el('p', { text: 'The Aura-2 request log shows 100 characters and a cost of $0.00300.' }),
-      el('h3', { text: 'Replicate · $0.006' }),
-      el('p', {
-        text: 'Two successful predictions returned one image each. The December invoice lists FLUX Schnell at $0.003 per image. It groups images by model and is still open.',
+      { class: 'run-billing', 'data-status': check.status },
+      el('summary', null, el('strong', { text: 'Cost check' }), el('span', { text: titles[check.status] })),
+      el('p', { text: check.checkedAt ? 'Last attempt · ' + utc(check.checkedAt) : 'Waiting for the first provider check.' }),
+      check.rows.map((row) => {
+        const voice = row.provider === 'deepgram';
+        const name = voice ? 'Deepgram' : 'Replicate';
+        const label = job.operations.find((op) => op.providerRequestId === row.id)?.label;
+        const detail =
+          row.costMicros === null
+            ? row.priorLog
+              ? 'Automatic check pending. The log showed ' + usd(row.priorLog.micros) + ' on ' + row.priorLog.date + '.'
+              : 'Provider data unavailable.'
+            : voice
+              ? 'Request log ' + usd(row.costMicros) + '.'
+              : 'Estimate ' +
+                usd(row.costMicros) +
+                ' for ' +
+                row.images +
+                (row.images === 1 ? ' image' : ' images') +
+                ' at ' +
+                usd(check.unitMicros) +
+                ' each.' +
+                (row.archived ? ' Output count from the archived response.' : '');
+        return [
+          el('h3', { text: name + ' · ' + label }),
+          el('p', { text: 'Vesuna ' + (row.reportedMicros === null ? 'pending' : usd(row.reportedMicros)) + '. ' + detail }),
+          el('code', { text: row.id }),
+        ];
       }),
-      el('h3', { text: 'Request IDs in the public statement' }),
-      el(
-        'dl',
-        null,
-        receipts.flatMap(([, id, label]) => fact(label, id)),
-      ),
+      check.rows.some((row) => row.provider === 'replicate')
+        ? el('p', { text: 'Replicate estimates use the current FLUX Schnell price. Final invoices can differ.' })
+        : null,
     );
   }
 
+  let lastJob;
+  async function updateCheck() {
+    const job = lastJob;
+    if (document.hidden || !job?.billing || selectedRun !== job.publication.publicId) return;
+    const panel = proof.querySelector('.run-billing');
+    if (!panel) return;
+    try {
+      const result = await getJson('/api/statements/' + selectedRun);
+      if (!panel.isConnected || lastJob !== job) return;
+      if (result.status === 404) {
+        lastJob = null;
+        put(proof, 'Statement unavailable.');
+        return;
+      }
+      if (!result.ok || result.body.publication?.publicId !== selectedRun || !result.body.billing) throw new Error();
+      const next = result.body;
+      if (JSON.stringify(job.operations) !== JSON.stringify(next.operations) || JSON.stringify(job.totals) !== JSON.stringify(next.totals)) {
+        showStatement(next, '/api/statements/' + selectedRun);
+        return;
+      }
+      if (JSON.stringify(job.billing) === JSON.stringify(next.billing) && panel.dataset.status === next.billing.status) return;
+      const updated = billingCheck(next);
+      updated.open = panel.open;
+      const focused = panel.contains(document.activeElement);
+      panel.replaceWith(updated);
+      if (focused) updated.querySelector('summary').focus({ preventScroll: true });
+      lastJob = next;
+    } catch {
+      panel.dataset.status = 'stale';
+      panel.querySelector('summary span').textContent = 'Offline · Last known data';
+    }
+  }
+  setInterval(updateCheck, 60000);
+  document.addEventListener('visibilitychange', updateCheck);
+
   function showStatement(job, path) {
+    lastJob = job;
     const totals = job.totals;
     const operations = job.operations;
     const lastSpend = operations.findLastIndex((op) => op.state !== 'denied');
@@ -269,6 +317,7 @@
   }
 
   async function selectRun(item, button) {
+    lastJob = null;
     selectedRun = item.publicId;
     if (homeLink) {
       homeLink.href = '/proof?run=' + item.publicId + '#workspace-records';

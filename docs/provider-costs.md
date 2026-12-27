@@ -1,0 +1,9 @@
+# Public cost checks
+
+Only the three featured team statements in `src/provider-costs.ts` use this check. An arbitrary workspace cannot make the service query the team's provider accounts. Adding a team run requires confirming ownership of each request ID. Never assume an output count for a new prediction.
+
+Run `node scripts/sync-costs.ts` with REPLICATE_API_TOKEN, DG_PROJECT and DG_USAGE (a Deepgram key with usage:read). DEEPGRAM_API_KEY is the fallback if DG_USAGE is absent. The script only reads provider records. Use a trusted checkout and keep secrets outside the repository. Pass --publish to write the reduced snapshot to the VESUNA_COSTS KV binding via authenticated Wrangler. For a separate deployment, configure your own KV namespace and team IDs first.
+
+Schedule the command every 15 minutes. The production collector runs as a macOS user LaunchAgent named app.vesuna.cost-sync. It requires a logged-in, awake host with network access and a valid Wrangler session. To diagnose it, inspect the launch agent exit status, then check billing.checkedAt and each row in the public statement. A successful upload can include missing provider data. The page retries once per minute while visible and on returning to the tab. Snapshots older than 30 minutes show as stale. KV updates may take time to propagate.
+
+Deepgram uses response.details.usd for the exact request. Replicate checks the prediction ID, model and result, then multiplies the output count by the current FLUX Schnell rate on the model page. Removed media may use a previously captured output count, labeled in the UI. This is an estimate. Changes to provider pricing or its page format can change the estimate or make it unavailable. A prior manual log entry never qualifies as a fresh match. Neither the collector nor the website adjusts the ledger or runs the model.
