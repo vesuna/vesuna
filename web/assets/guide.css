@@ -3501,16 +3501,20 @@ body.inner-coast main + .site-footer .engraving {
   letter-spacing: normal;
 }
 #run-proof .run-billing p,
-.run-billing dt {
+.run-billing code {
   color: #d8cdbb;
   font-size: 0.95rem;
   margin: 0.4rem 0;
 }
-.run-billing dl {
-  margin-bottom: 1rem;
-}
-.run-billing dd {
+.run-billing code {
+  display: block;
   font: 0.84rem / 1.6 monospace;
   overflow-wrap: anywhere;
-  margin: 0;
+  margin-bottom: 1rem;
+}
+.run-billing:not([data-status="match"]) summary span {
+  color: #ffcf98;
+}
+#run-proof .run-billing > p:last-child {
+  margin-block: 1rem;
 }

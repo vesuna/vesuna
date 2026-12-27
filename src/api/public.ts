@@ -3,6 +3,7 @@ import { buildExport, SIMULATED_NOTICE } from '../core/export.ts';
 import { findPublication, fromStoredMode, getJob, getStatement, listPublications, systemActor } from '../ledger/ledger.ts';
 import { RETENTION_DAYS } from '../ledger/retention.ts';
 import { CALLER_REPORTED } from '../policies.ts';
+import { compare, runs } from '../provider-costs.ts';
 import type { AppState } from './app.ts';
 import { type Context, HttpError, type Reply, type Route, route } from './http.ts';
 
@@ -182,6 +183,7 @@ async function publishedStatement(app: AppState, ctx: Context): Promise<Reply> {
     schemaVersion: app.schemaVersion,
     callerReported: job.policyId === CALLER_REPORTED,
   });
+  const billing = runs.has(publicId) ? compare(publicId, data, await app.providerSnapshot?.(), Date.now()) : undefined;
   return {
     status: 200,
     json: {
@@ -192,6 +194,7 @@ async function publishedStatement(app: AppState, ctx: Context): Promise<Reply> {
         workspaceName: workspace.rows[0]?.name ?? null,
       },
       ...data,
+      ...(billing ? { billing, notice: 'The app reported the ledger amounts. The separate billing check compares usage without changing those amounts.' } : {}),
     },
     headers: { 'cache-control': 'no-store' },
   };

@@ -15,6 +15,7 @@ import { recovery } from './recovery.ts';
 import { storageDriver } from './storage.ts';
 
 export interface Env {
+  VESUNA_COSTS?: { get<T>(key: string, type: 'json'): Promise<T | null> };
   LEDGER: DurableNamespace;
   ASSETS: Fetcher;
   /** Commit this deployment was built from. Set by the deploy command. */
@@ -78,6 +79,15 @@ export class Ledger extends DurableObject<Env> {
     const files = assetFiles(env.ASSETS);
     this.handler = createApp({
       db: this.db,
+      providerSnapshot: async () => {
+        const store = env.VESUNA_COSTS;
+        if (!store) return;
+        try {
+          return (await store.get<import('../provider-costs.ts').Snapshot>('current', 'json')) ?? undefined;
+        } catch {
+          return undefined;
+        }
+      },
       registry: this.registry,
       files,
       build,
