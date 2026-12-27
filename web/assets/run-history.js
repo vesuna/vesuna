@@ -8,7 +8,7 @@
     [
       pairedId,
       {
-        label: 'Owner approval',
+        label: 'Owner decisions',
         retry: { id: 'gg088bsyedrzw0d2pz8rw6rpar', src: '/assets/lighthouse-alternate.webp', alt: 'Open the alternate cover generated after approval' },
         description: description?.textContent,
         image: { id: 'pjvwygtah1rzw0d2pz4snak2jm', src: '/assets/lighthouse.webp', alt: 'Open the generated image of a lighthouse and a sailboat at dawn' },
@@ -106,6 +106,41 @@
     );
   }
 
+  function rejectedRetry(job) {
+    if (job.publication.publicId !== pairedId || job.mode !== 'live') return null;
+    const request = job.limitRequests.find((item) => item.requestId === 'f2f323be-39b6-4dc7-88a6-67f86badb7bb' && item.state === 'rejected');
+    const index = job.operations.findIndex((op) => op.operationId === 'e25f753e-8317-4f12-96af-ed0cbab12634');
+    const first = job.operations[index];
+    const retry = job.operations[index + 1];
+    if (!request || !first || retry?.operationId !== '7904b1b2-6a33-47cc-bcb8-3d4d9c71afea') return null;
+    const increase = BigInt(request.requestedMicros) - BigInt(request.fromMicros);
+    const blocked = [first, retry].every(
+      (op) =>
+        op.provider === 'replicate' &&
+        op.state === 'denied' &&
+        op.reason === 'over_limit' &&
+        op.dispatches === 0 &&
+        !op.providerRequestId &&
+        op.heldMicros === '0' &&
+        !BigInt(op.confirmedMicros ?? 0) &&
+        BigInt(op.quotedMaxMicros) === increase,
+    );
+    const spent = job.operations.slice(0, index).reduce((sum, op) => sum + BigInt(op.confirmedMicros ?? 0), 0n);
+    if (!blocked || spent !== BigInt(request.fromMicros)) return null;
+    const row = el(
+      'li',
+      { 'data-outcome': 'rejected' },
+      el('strong', { text: 'Rejected' }),
+      el(
+        'div',
+        null,
+        el('b', { text: 'Owner declined an extra ' + usd(increase) }),
+        el('p', { text: 'The limit stayed at ' + usd(request.fromMicros) + ' instead of rising to ' + usd(request.requestedMicros) + '.' }),
+      ),
+    );
+    return { first, retry, row, spent };
+  }
+
   function showStatement(job, path) {
     const totals = job.totals;
     const operations = job.operations;
@@ -125,7 +160,10 @@
           request.state === 'approved' &&
           job.limitHistory.some((change) => change.fromMicros === request.fromMicros && change.toMicros === request.requestedMicros),
       );
+    const refusal = rejectedRetry(job);
     const timeline = operations.map((op, i) => {
+      if (op === refusal?.first) return [decisionRow(op, 0n, true), refusal.row];
+      if (op === refusal?.retry) return decisionRow({ ...op, label: op.label + ' (retry)' }, 0n, true);
       if (approval && op.operationId === '50a8b04c-1162-43bb-9629-4d1e60a55ee7' && op.state === 'denied') {
         const spent = operations.slice(0, i).reduce((sum, prior) => sum + BigInt(prior.confirmedMicros ?? 0), 0n);
         return [decisionRow(op, BigInt(approval.fromMicros) - spent, true), approvalRow(approval)];
@@ -156,6 +194,16 @@
           el('p', { class: 'run-date', text: (homeLink ? 'Live test' : job.publication.workspaceName) + ' · ' + utc(job.publication.publishedAt) }),
           budget,
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
+          refusal
+            ? el(
+                'div',
+                { class: 'run-refusal' },
+                el('strong', { text: 'Retry blocked · $0.00 added' }),
+                el('p', {
+                  text: 'Spending stayed at ' + usd(refusal.spent) + ' after the owner declined. Neither attempt to create a third cover reached Replicate.',
+                }),
+              )
+            : null,
           BigInt(totals.heldMicros) > 0n ? el('p', { text: usd(totals.heldMicros) + ' still on hold' }) : null,
         ),
         image && !retry ? cover(image, 'View output', voice) : null,
