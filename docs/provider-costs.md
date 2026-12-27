@@ -84,3 +84,11 @@ For other clients on the configured Replicate account, add these fields to each 
 Replicate supplies a signing secret per account via GET /v1/webhooks/default/secret. Use the same account as REPLICATE_READ. Configure REPLICATE_SIGNING_KEY as a Worker secret with wrangler.capture.jsonc. Never put the signing secret in a prediction request or the API token in the webhook URL. The receiver checks the raw body, signature and timestamp within five minutes. It rejects bodies above 8 MiB. Failed, canceled and unfinished predictions do not produce success entries.
 
 The receiver stores the prediction ID, timing, model, measured quantities and estimate in private KV for 45 days. It discards prompts, generated content and logs. Use `node scripts/model-report.ts capture:YYYY-MM:PREDICTION_ID` with the UTC creation month and Cloudflare access to inspect a receipt. A missing rate leaves the price pending. KV replication can delay visibility. Scheduled reconciliation joins the receipts with the prediction list by prediction ID, rechecks rates and updates the monthly report. Requests without the callback still use polling. Public statements remain limited to approved examples. A receipt does not authorize a charge, settle a reservation or publish a job.
+
+### Checking webhook coverage
+
+In the private monthly report, compare successful webhook predictions with the subset priced after reconciliation. Neither number measures delivery failures. Missing prices stay out of the estimated total. Check the corresponding receipt for absent counters, then inspect the model's current pricing.
+
+Speech can use the provider character count or the ElevenLabs v3 text prompt length. Video uses measured output seconds at the reported resolution. Language models require both token counts when both are billable. A completion time alone cannot establish those counts.
+
+The invoice report also shows the change since the preceding draft export for the same period. This comparison is independent of webhooks and can include delayed charges, corrections or multiple runs. Never add it to the estimated total or treat it as a receipt for a single prediction.

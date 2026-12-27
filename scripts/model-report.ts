@@ -27,9 +27,31 @@ if (key.startsWith('invoice:')) {
   const report: ReturnType<typeof byModel> = data;
   console.log('Usage before credits and adjustments, USD ' + usd(report.beforeAdjustmentsMicros, 6) + '\n\n| Model | USD |\n|---|---:|');
   for (const row of report.models) console.log('| ' + name(row.model) + ' | ' + usd(row.costMicros, 6) + ' |');
+  if (Array.isArray(data.changes) && Number.isSafeInteger(data.comparedAt)) {
+    console.log(
+      '\n### Changes since ' +
+        new Date(data.comparedAt).toISOString() +
+        '\n\nThese are changes to model totals before credits. They may include late charges and adjustments from earlier requests.\n',
+    );
+    if (!data.changes.length) console.log('No changes recorded.');
+    else {
+      console.log('| Model | Change in USD |\n|---|---:|');
+      for (const change of data.changes) console.log('| ' + name(change.model) + ' | ' + usd(change.deltaMicros, 6) + ' |');
+    }
+  }
 } else {
   const stats: Awaited<ReturnType<typeof syncModels>> & {
-    results: { model: string; runs: number; priced: number; ranged: number; lowNanoUSD: number; highNanoUSD: number; estimatedNanoUSD: number | null }[];
+    results: {
+      webhookPriced?: number;
+      webhookRuns?: number;
+      model: string;
+      runs: number;
+      priced: number;
+      ranged: number;
+      lowNanoUSD: number;
+      highNanoUSD: number;
+      estimatedNanoUSD: number | null;
+    }[];
   } = data;
   console.log(
     'UTC calendar month. Current public rates cover ' +
@@ -39,6 +61,19 @@ if (key.startsWith('invoice:')) {
       ' observed successful predictions. Amounts exclude unpriced runs. Billing periods can differ.\n',
   );
   console.log('Successful predictions received via webhook in this period: ' + (stats.captured ?? 0) + '. Included once in the run counts.\n');
+  if (stats.captured && stats.capturedPriced !== undefined) {
+    console.log('After reconciliation, ' + stats.capturedPriced + ' of ' + stats.captured + ' webhook predictions have an estimate.\n');
+    for (const row of stats.results)
+      if (row.webhookRuns && row.webhookPriced !== undefined && row.webhookRuns > row.webhookPriced)
+        console.log(
+          '- ' +
+            name(row.model) +
+            ' has ' +
+            (row.webhookRuns - row.webhookPriced) +
+            ' webhook predictions without a price. Check usage counters and the current rate card.',
+        );
+    console.log('');
+  }
   if (stats.truncated || stats.failures) console.log('Partial sync. Check the collector.\n');
   console.log(
     'Separate ranges cover ' + (stats.ranged ?? 0) + ' additional runs across possible public price tiers. The estimate column excludes these ranges.\n',

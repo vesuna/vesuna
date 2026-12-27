@@ -98,3 +98,69 @@ test('only explicit provider token counters are retained', () => {
   assert.equal(tokenRow.output, 3);
   assert.equal(usage({ ...sample, output: 'private' })?.output, undefined);
 });
+
+test('audio, video and language callbacks use distinct billing units and preserve missing token counts', async () => {
+  const { env, kv, data } = setup();
+  const samples = [
+    {
+      model: 'elevenlabs/v3',
+      input: { prompt: 'Budget approved.' },
+      metrics: { character_input_count: 16 },
+      rate: [['character_input_count', 'per thousand input characters', '$0.10']],
+      expected: 1600000,
+    },
+    {
+      model: 'xai/grok-imagine-video',
+      input: { duration: 1 },
+      metrics: { resolution_target: '480p', video_output_duration_seconds: 1.042, predict_time: 31.46 },
+      rate: [['video_output_duration_seconds', 'per second of output video', '$0.05']],
+      expected: 52100000,
+    },
+    {
+      model: 'meta/meta-llama-3-8b-instruct',
+      metrics: { input_token_count: 26, output_token_count: 3 },
+      rate: [
+        ['token_input_count', 'per million input tokens', '$0.05'],
+        ['token_output_count', 'per million output tokens', '$0.25'],
+      ],
+      expected: 2050,
+    },
+    {
+      model: 'openai/gpt-5.6-luna',
+      metrics: { predict_time: 1.7 },
+      rate: [
+        ['token_input_count', 'per million input tokens', '$1'],
+        ['token_output_count', 'per million output tokens', '$6'],
+      ],
+      expected: null,
+    },
+  ];
+  for (const [index, item] of samples.entries()) {
+    const id = 'testRun' + index;
+    const criteria = index === 1 ? [{ title: 'target resolution', type: 'equals', value: '480p' }] : [];
+    data.set(
+      'rates:' + item.model,
+      JSON.stringify([{ criteria, prices: item.rate.map(([metric, title, price]) => ({ metric, title, price, type: 'per-unit' })) }]),
+    );
+    const payload = {
+      id,
+      created_at: created,
+      status: 'succeeded',
+      model: item.model,
+      metrics: item.metrics,
+      input: item.input,
+      output: index < 2 ? 'https://example.org/private-output' : 'private result',
+    };
+    assert.equal((await worker.fetch(request(payload), env)).status, 204);
+    const record = JSON.parse(data.get('capture:' + created.slice(0, 7) + ':' + id)!);
+    assert.equal(record.estimatedNanoUSD, item.expected);
+    assert.doesNotMatch(JSON.stringify(record), /Budget approved|private/);
+  }
+  const stats = await syncModels(kv, 'secret', { checkedAt: Date.parse(created) + 1, records: {}, unitMicros: null }, async () =>
+    Response.json({ results: [] }),
+  );
+  assert.equal(stats.captured, 4);
+  assert.equal(stats.capturedPriced, 3);
+  assert.equal(stats.priced, 3);
+  assert.equal(usage({ model: 'elevenlabs/v3', status: 'succeeded', input: { prompt: 'A😀' } })?.measures?.character_input_count, 2);
+});

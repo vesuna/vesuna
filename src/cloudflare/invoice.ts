@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { type BrowserWorker, launch } from '@cloudflare/playwright';
 import type { BrowserContext, Page } from 'playwright-core';
 import { draftKey, finalKey } from '../invoice-state.ts';
-import { byModel, invoiceIds, monthly } from '../monthly-invoices.ts';
+import { byModel, invoiceIds, monthly, withChanges } from '../monthly-invoices.ts';
 import { reduceInvoice } from '../replicate-invoice.ts';
 import { downloadInvoice } from './invoice-export.ts';
 
@@ -122,7 +122,8 @@ async function check(env: Env, setup: boolean, saved: string | null) {
         const archive = seal(raw, env.LOGIN_KEY, key);
         if (open<string>(archive, env.LOGIN_KEY, key) !== raw) throw Error('Archive verification failed');
         await store.put(key, archive, { expirationTtl: (meta.final ? 365 : 35) * 86400 });
-        const report = byModel(raw, id, meta.checkedAt);
+        const previous = await env.VESUNA_MODEL_USAGE.get('invoice:' + meta.start + ':draft').catch(() => null);
+        const report = withChanges(byModel(raw, id, meta.checkedAt), previous);
         await env.VESUNA_MODEL_USAGE.put(`invoice:${meta.start}${meta.final ? ':final' : ':draft'}`, JSON.stringify(report), {
           expirationTtl: (meta.final ? 365 : 35) * 86400,
         });
