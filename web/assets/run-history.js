@@ -141,6 +141,40 @@
     return { first, retry, row, spent };
   }
 
+  function billingCheck(job) {
+    if (job.mode !== 'live' || job.publication.publicId !== pairedId) return null;
+    const receipts = [
+      ['deepgram', '01a2b7c9-349d-70e4-9911-b28511c960f8', 'Narration'],
+      ['replicate', 'pjvwygtah1rzw0d2pz4snak2jm', 'Original cover'],
+      ['replicate', 'gg088bsyedrzw0d2pz8rw6rpar', 'Alternate cover'],
+    ];
+    const calls = job.operations.filter((op) => op.state !== 'denied' || op.dispatches !== 0);
+    const matches = receipts.every(([provider, id]) =>
+      calls.some(
+        (op) => op.provider === provider && op.providerRequestId === id && op.state === 'settled' && op.dispatches === 1 && op.confirmedMicros === '3000',
+      ),
+    );
+    if (!matches || calls.length !== receipts.length || job.totals.confirmedMicros !== '9000' || job.totals.heldMicros !== '0') return null;
+    return el(
+      'details',
+      { class: 'run-billing' },
+      el('summary', null, el('strong', { text: 'Cost check' }), el('span', { text: '$0.009 matches provider usage' })),
+      el('p', { text: 'Our team checked these records on Dec 27, 2026. The amounts below cover this job only.' }),
+      el('h3', { text: 'Deepgram · $0.003' }),
+      el('p', { text: 'The Aura-2 request log shows 100 characters and a cost of $0.00300.' }),
+      el('h3', { text: 'Replicate · $0.006' }),
+      el('p', {
+        text: 'Two successful predictions returned one image each. The December invoice lists FLUX Schnell at $0.003 per image. It groups images by model and is still open.',
+      }),
+      el('h3', { text: 'Request IDs in the public statement' }),
+      el(
+        'dl',
+        null,
+        receipts.flatMap(([, id, label]) => fact(label, id)),
+      ),
+    );
+  }
+
   function showStatement(job, path) {
     const totals = job.totals;
     const operations = job.operations;
@@ -160,6 +194,7 @@
           request.state === 'approved' &&
           job.limitHistory.some((change) => change.fromMicros === request.fromMicros && change.toMicros === request.requestedMicros),
       );
+    const billing = billingCheck(job);
     const refusal = rejectedRetry(job);
     const timeline = operations.map((op, i) => {
       if (op === refusal?.first) return [decisionRow(op, 0n, true), refusal.row];
@@ -208,6 +243,7 @@
         ),
         image && !retry ? cover(image, 'View output', voice) : null,
       ),
+      billing,
       image && retry ? el('div', { class: 'run-covers' }, cover(image, 'Original', true), cover(retry, 'After approval', true)) : null,
       voice
         ? el(
@@ -226,7 +262,9 @@
       operations.length ? el('ol', { class: 'run-timeline' }, timeline) : el('p', { text: 'No requests recorded yet.' }),
       !homeLink
         ? el('a', { href: path, text: 'Inspect this statement (JSON) →' })
-        : el('p', { class: 'run-source', text: 'The Vesuna team reported the cost at the published rate. Invoice verification is pending.' }),
+        : billing
+          ? null
+          : el('p', { class: 'run-source', text: 'The Vesuna team reported the cost at the published rate. Invoice verification is pending.' }),
     );
   }
 
