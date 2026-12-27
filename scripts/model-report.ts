@@ -23,7 +23,9 @@ if (key.startsWith('invoice:')) {
   console.log('Usage before credits and adjustments, USD ' + usd(report.beforeAdjustmentsMicros, 6) + '\n\n| Model | USD |\n|---|---:|');
   for (const row of report.models) console.log('| ' + name(row.model) + ' | ' + usd(row.costMicros, 6) + ' |');
 } else {
-  const stats: Awaited<ReturnType<typeof syncModels>> & { results: { model: string; runs: number; priced: number; estimatedNanoUSD: number | null }[] } = data;
+  const stats: Awaited<ReturnType<typeof syncModels>> & {
+    results: { model: string; runs: number; priced: number; ranged: number; lowNanoUSD: number; highNanoUSD: number; estimatedNanoUSD: number | null }[];
+  } = data;
   console.log(
     'UTC calendar month. Current public rates cover ' +
       stats.priced +
@@ -32,6 +34,26 @@ if (key.startsWith('invoice:')) {
       ' observed successful predictions. Amounts exclude unpriced runs. Billing periods can differ.\n',
   );
   if (stats.truncated || stats.failures) console.log('Partial sync. Check the collector.\n');
-  console.log('| Model | Priced / successful | Estimated USD |\n|---|---:|---:|');
-  for (const row of stats.results) console.log('| ' + name(row.model) + ' | ' + row.priced + ' / ' + row.runs + ' | ' + usd(row.estimatedNanoUSD, 9) + ' |');
+  console.log(
+    'Separate ranges cover ' + (stats.ranged ?? 0) + ' additional runs across possible public price tiers. The estimate column excludes these ranges.\n',
+  );
+  console.log('| Model | Priced / successful | Estimated USD | Range only (runs) | Range USD | Unpriced |\n|---|---:|---:|---:|---:|---:|');
+  for (const row of stats.results)
+    console.log(
+      '| ' +
+        name(row.model) +
+        ' | ' +
+        row.priced +
+        ' / ' +
+        row.runs +
+        ' | ' +
+        usd(row.estimatedNanoUSD, 9) +
+        ' | ' +
+        (row.ranged ?? 0) +
+        ' | ' +
+        (row.ranged ? usd(row.lowNanoUSD, 9) + ' – ' + usd(row.highNanoUSD, 9) : 'N/A') +
+        ' | ' +
+        (row.runs - row.priced - (row.ranged ?? 0)) +
+        ' |',
+    );
 }
