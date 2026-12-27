@@ -145,6 +145,7 @@
     const check = job.billing;
     if (!check) return null;
     const invoice = check.rows.find((row) => row.invoice)?.invoice;
+    const model = check.replicateEstimate;
     const estimated = check.rows.some((row) => row.source === 'public_rate' || (!row.source && (row.provider === 'replicate' || row.characters)));
     const titles = {
       match:
@@ -167,17 +168,44 @@
       el('p', {
         text: check.checkedAt ? (check.status === 'match' ? 'Checked · ' : 'Last attempt · ') + utc(check.checkedAt) : 'Waiting for the first provider check.',
       }),
+      model
+        ? el(
+            'div',
+            { class: 'run-model-cost' },
+            el('a', {
+              href: 'https://replicate.com/black-forest-labs/flux-schnell',
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              text: 'Replicate · FLUX Schnell ↗',
+            }),
+            el('strong', { text: `${usd(model.estimatedMicros)} estimated` }),
+            el('p', {
+              text:
+                model.images +
+                (model.images === 1 ? ' image' : ' images') +
+                ' × ' +
+                usd(model.unitMicros) +
+                ' at the published rate. ' +
+                (model.invoiceComparison === 'different'
+                  ? 'This rate differs from the invoice.'
+                  : model.invoiceComparison === 'same'
+                    ? 'The invoice lists the same rate.'
+                    : 'The final amount may differ.') +
+                (model.archivedImages ? ' Output counts include archived results.' : ''),
+            }),
+          )
+        : null,
       check.rows.map((row) => {
         const voice = row.provider === 'deepgram';
         const name = voice ? 'Deepgram' : 'Replicate';
         const label = job.operations.find((op) => op.providerRequestId === row.id)?.label;
         let detail = 'Provider data unavailable.';
         if (row.costMicros === null) {
-          if (row.priorLog) detail = 'Automatic check pending. The log showed ' + usd(row.priorLog.micros) + ' on ' + row.priorLog.date + '.';
+          if (row.priorLog) detail = `Automatic check pending. The log showed ${usd(row.priorLog.micros)} on ${row.priorLog.date}.`;
         } else if (voice) {
           detail = row.characters
-            ? 'Estimate ' + usd(row.costMicros) + ' for ' + row.characters + ' characters.'
-            : 'Deepgram recorded ' + usd(row.costMicros) + ' for this request.';
+            ? `Estimate ${usd(row.costMicros)} for ${row.characters} characters.`
+            : `Deepgram recorded ${usd(row.costMicros)} for this request.`;
         } else {
           const rate = row.invoice?.unitMicros ?? check.unitMicros;
           detail =
@@ -191,8 +219,8 @@
             '.';
         }
         return [
-          el('h3', { text: name + ' · ' + label }),
-          el('p', { text: 'Vesuna ' + (row.reportedMicros === null ? 'pending' : usd(row.reportedMicros)) + '. ' + detail }),
+          el('h3', { text: `${name} · ${label}` }),
+          el('p', { text: `Vesuna ${row.reportedMicros === null ? 'pending' : usd(row.reportedMicros)}. ${detail}` }),
           el('code', { text: row.id }),
         ];
       }),
@@ -203,11 +231,10 @@
               (invoice.draft ? 'draft ' : 'final ') +
               'invoice exported ' +
               utc(invoice.exportedAt) +
-              '.' +
-              (check.rows.some((row) => row.archived) ? ' Image counts come from archived prediction results.' : ''),
+              '.',
           })
         : null,
-      estimated ? el('p', { text: 'Estimates use published rates. Final invoices can differ.' }) : null,
+      estimated && !model ? el('p', { text: 'Estimates use published rates. Final invoices can differ.' }) : null,
     );
   }
 

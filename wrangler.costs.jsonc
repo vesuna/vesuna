@@ -4,7 +4,20 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "triggers": { "crons": ["*/5 * * * *"] },
-  "kv_namespaces": [{ "binding": "VESUNA_COSTS", "id": "556305708e694a4fa430830459e12e07" }],
-  "observability": { "enabled": true }
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "VESUNA_COSTS",
+      "id": "556305708e694a4fa430830459e12e07"
+    },
+    {
+      "binding": "VESUNA_MODEL_USAGE",
+      "id": "67d9641d854146cf8cf752d53c888301"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
 }

@@ -159,6 +159,7 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
       item.createdAt < Date.parse('2027-01-01T00:00:00Z') &&
       item.createdAt <= invoice.downloadedAt &&
       invoice.downloadedAt <= now &&
+      (!invoice.draft || now - invoice.downloadedAt <= 2 * 3600000) &&
       Number.isSafeInteger(invoice.downloadedAt) &&
       typeof invoice.draft === 'boolean' &&
       Number.isSafeInteger(invoice.unit) &&
@@ -187,6 +188,31 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
     ids.every((id) => calls.some((op) => op.providerRequestId === id && op.state === 'settled' && op.dispatches === 1)) &&
     job.totals.heldMicros === 0n &&
     calls.reduce((sum, op) => sum + (op.confirmedMicros ?? 0n), 0n) === job.totals.confirmedMicros;
+  const images = rows.filter((row) => row.provider === 'replicate');
+  const count = images.reduce((sum, row) => sum + (row.images ?? 0), 0);
+  const rate = snapshot?.unitMicros;
+  const estimate =
+    complete &&
+    images.length &&
+    images.every((row) => Number.isSafeInteger(row.images) && Number(row.images) > 0) &&
+    rate &&
+    rate > 0 &&
+    Number.isSafeInteger(rate) &&
+    Number.isSafeInteger(rate * count)
+      ? {
+          model,
+          images: count,
+          archivedImages: images.reduce((sum, row) => sum + (row.archived ? (row.images ?? 0) : 0), 0),
+          unitMicros: rate,
+          estimatedMicros: rate * count,
+          source: 'public_rate',
+          invoiceComparison: images.every((row) => row.invoice)
+            ? images.every((row) => row.invoice?.unitMicros === rate)
+              ? 'same'
+              : 'different'
+            : 'unavailable',
+        }
+      : undefined;
   const status = stale
     ? 'stale'
     : rows.some((row) => row.state === 'different')
@@ -199,9 +225,10 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
     checkedAt: snapshot ? new Date(snapshot.checkedAt).toISOString() : null,
     unitMicros: snapshot?.unitMicros ?? null,
     rows,
+    replicateEstimate: estimate,
     collector: snapshot?.scheduledAt ? 'cloudflare' : 'local',
     characterMicros: snapshot?.voiceRate ?? null,
     basis:
-      'Deepgram reports request costs when available. Replicate groups charges by model. Each image allocation uses the imported invoice rate when available. Public pricing is a fallback estimate.',
+      'Deepgram reports request costs when available. Replicate groups charges by model. Each image allocation uses the imported invoice rate when available. The separate model estimate uses current public pricing and observed output counts.',
   };
 }

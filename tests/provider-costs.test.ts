@@ -137,6 +137,24 @@ test('draft rates stay separate from direct charges and cannot cover future pred
   assert.equal(result.rows[1]?.costMicros, 4000);
   snapshot.invoice.downloadedAt = Date.parse('2026-12-27T12:00:00Z');
   assert.equal(compare(publication, job, snapshot, now)?.rows[1]?.source, 'public_rate');
+  snapshot.invoice.downloadedAt = now - 7200001;
+  assert.equal(compare(publication, job, snapshot, now)?.rows[1]?.source, 'public_rate');
   snapshot.invoice.downloadedAt = now + 1;
   assert.equal(compare(publication, job, snapshot, now)?.rows[1]?.source, 'public_rate');
+});
+
+test('statement model estimate survives missing invoices and stays distinct from final rates', async () => {
+  const snapshot = await refresh(access, undefined, provider(0.003, true));
+  const now = Date.parse('2026-12-28T00:00:00Z');
+  snapshot.checkedAt = now;
+  const result = () => compare(publication, job, snapshot, now)!;
+  assert.equal(result().replicateEstimate?.estimatedMicros, 6000);
+  assert.equal(result().replicateEstimate?.archivedImages, 2);
+  assert.equal(result().replicateEstimate?.invoiceComparison, 'unavailable');
+  snapshot.invoice = { unit: 4000, draft: false, downloadedAt: now - 100 };
+  assert.equal(result().replicateEstimate?.invoiceComparison, 'different');
+  assert.equal(result().replicateEstimate?.estimatedMicros, 6000);
+  assert.equal(result().status, 'different');
+  snapshot.unitMicros = null;
+  assert.equal(result().replicateEstimate, undefined);
 });

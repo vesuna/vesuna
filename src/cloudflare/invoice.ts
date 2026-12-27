@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { type BrowserWorker, launch } from '@cloudflare/playwright';
 import type { BrowserContext, Page } from 'playwright-core';
 import { draftKey, finalKey } from '../invoice-state.ts';
-import { invoiceIds, monthly } from '../monthly-invoices.ts';
+import { byModel, invoiceIds, monthly } from '../monthly-invoices.ts';
 import { reduceInvoice } from '../replicate-invoice.ts';
 import { downloadInvoice } from './invoice-export.ts';
 
@@ -17,6 +17,7 @@ interface Env {
   VESUNA_INVOICE_PRIVATE: Store;
   LOGIN_KEY: string;
   BILLING_PAGE: string;
+  VESUNA_MODEL_USAGE: Store;
 }
 
 type State = Awaited<ReturnType<BrowserContext['storageState']>>;
@@ -121,6 +122,10 @@ async function check(env: Env, setup: boolean, saved: string | null) {
         const archive = seal(raw, env.LOGIN_KEY, key);
         if (open<string>(archive, env.LOGIN_KEY, key) !== raw) throw Error('Archive verification failed');
         await store.put(key, archive, { expirationTtl: (meta.final ? 365 : 35) * 86400 });
+        const report = byModel(raw, id, meta.checkedAt);
+        await env.VESUNA_MODEL_USAGE.put(`invoice:${meta.start}${meta.final ? ':final' : ':draft'}`, JSON.stringify(report), {
+          expirationTtl: (meta.final ? 365 : 35) * 86400,
+        });
         if (id === anchor) {
           const line = reduceInvoice(raw, meta.checkedAt);
           await env.VESUNA_COSTS.put(line.draft ? draftKey : finalKey, JSON.stringify(line));

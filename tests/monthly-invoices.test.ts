@@ -57,6 +57,7 @@ test('monitor handles late schedules, failed checks and expiring sessions', () =
 test('an outage sends one warning and one recovery, without invoice or credential data', async () => {
   const map = new Map([
     ['cloud-v1', JSON.stringify(costs)],
+    ['model-health', JSON.stringify({ ok: true, checkedAt: Date.now() })],
     ['invoice-health', JSON.stringify({ ...health, status: 'download-failed' })],
   ]);
   const subjects: string[] = [];
@@ -88,4 +89,18 @@ test('an outage sends one warning and one recovery, without invoice or credentia
   await run();
   await run();
   assert.deepEqual(subjects, ['Vesuna sync needs attention', 'Vesuna sync recovered']);
+  map.set('model-health', JSON.stringify({ ok: false, checkedAt: Date.now() }));
+  await run();
+  await run();
+  map.set('model-health', JSON.stringify({ ok: true, checkedAt: Date.now() }));
+  await run();
+  assert.deepEqual(subjects.slice(2), ['Vesuna sync needs attention', 'Vesuna sync recovered']);
+});
+
+test('monthly model breakdown sums repeated lines before credits', async () => {
+  const { byModel } = await import('../src/monthly-invoices.ts');
+  const raw = JSON.stringify({ invoice: { ...sample, items: sample.items.map((row) => ({ ...row, model: 'vendor/demo' })) } });
+  const result = byModel(raw, next, now);
+  assert.deepEqual(result.models, [{ model: 'vendor/demo', costMicros: '2001' }]);
+  assert.equal(result.final, false);
 });

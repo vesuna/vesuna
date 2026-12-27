@@ -3480,6 +3480,28 @@ body.inner-coast main + .site-footer .engraving {
   margin: 1rem 0;
   border-block: 1px solid #ad956344;
 }
+.run-model-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  border-block: 1px solid #ad956333;
+  margin: 1rem 0;
+  padding: 0.85rem 0;
+  background: linear-gradient(90deg, transparent, #ad95630b, transparent);
+}
+.run-model-cost a {
+  color: #ffda96;
+  text-underline-offset: 0.25em;
+}
+.run-model-cost strong {
+  color: #f7eedc;
+  font-variant-numeric: tabular-nums;
+}
+.run-model-cost p {
+  flex-basis: 100%;
+}
 .run-billing summary {
   padding: 0.9rem 0;
   cursor: pointer;
