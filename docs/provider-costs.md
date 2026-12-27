@@ -45,3 +45,11 @@ npx wrangler kv key put monitor-test once --ttl 1800 --remote --binding VESUNA_C
 ```
 
 Both checks and email depend on Cloudflare. A platform-wide outage can delay notification.
+
+## Replicate invoice PDFs
+
+Cloudflare Email Routing delivers the dedicated billing mailbox to vesuna-invoice-mail. Configure Gmail to forward only new mail from invoice+statements@replicate.com with the subject phrase "New invoice from Replicate" and an attachment. Keep global forwarding disabled. The original remains in Gmail. The Worker forwards authenticated Google forwarding confirmations to the verified owner.
+
+Deploy with wrangler.mail.jsonc. OWNER is the verified original recipient and ARCHIVE_KEY is a separate random 32-byte base64 secret. Preserve it across deployments. The first Authentication-Results field must come from the receiving Cloudflare MX and report DMARC pass. The Worker checks sender, recipient, subject and PDF format. It never opens invoice links. Duplicate PDFs share a content hash. Private KV retains the encrypted files for 365 days. Values contain a 12-byte nonce, 16-byte GCM tag and AES-256-GCM ciphertext, with the full KV key as associated data.
+
+Credit purchases use the credit prefix. Other PDFs use invoice. Neither changes public usage rates. Check last-mail for the latest new PDF processed through routing. Processing errors on authenticated invoice messages trigger an owner email at most once per day. A missing forward cannot be detected from this mailbox alone. To investigate, compare Gmail originals with the archive and Email Routing activity.

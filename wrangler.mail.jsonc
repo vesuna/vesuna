@@ -1,0 +1,11 @@
+{
+  "name": "vesuna-invoice-mail",
+  "main": "src/cloudflare/invoice-mail.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["sync@alerts.vesuna.app"] }],
+  "kv_namespaces": [{ "binding": "VESUNA_INVOICE_MAIL", "id": "6da60b7f7c3b4af18d8a509d1f47603a" }]
+}
