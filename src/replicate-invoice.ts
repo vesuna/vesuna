@@ -20,7 +20,14 @@ export function reduceInvoice(raw: string, downloadedAt: number) {
   if (!['DRAFT', 'PAID', 'FINALIZED'].includes(invoice.status)) throw Error('Unrecognized invoice state');
   const lines = invoice.items.filter((item: { model: string }) => item.model === 'black-forest-labs/flux-schnell');
   const [line] = lines;
-  if (lines.length !== 1 || line.type !== 'image_output_count' || line.unit !== 'image' || line.mode !== 'predict' || !/^\d+$/.test(line.quantity))
+  if (
+    lines.length !== 1 ||
+    line.type !== 'image_output_count' ||
+    line.unit !== 'image' ||
+    line.mode !== 'predict' ||
+    typeof line.quantity !== 'string' ||
+    !/^\d+$/.test(line.quantity)
+  )
     throw Error('Ambiguous model charge');
   const count = Number(line.quantity);
   const unit = micros(line.unit_cost);

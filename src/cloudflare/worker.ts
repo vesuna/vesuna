@@ -6,6 +6,7 @@ import type { Files } from '../api/static.ts';
 import { purgeWalletRecords } from '../api/wallet.ts';
 import { purgeSignupRecords } from '../api/workspaces.ts';
 import { readLimits, readLiveConfig } from '../config.ts';
+import { draftKey, finalKey, selectInvoice } from '../invoice-state.ts';
 import { applyMigrations, createDb, type Db } from '../ledger/db.ts';
 import { retentionSchedule } from '../ledger/retention.ts';
 import { reconcileOnce } from '../worker/reconciler.ts';
@@ -83,11 +84,12 @@ export class Ledger extends DurableObject<Env> {
         const store = env.VESUNA_COSTS;
         if (!store) return;
         try {
-          const [snapshot, invoice] = await Promise.all([
+          const [snapshot, draft, final] = await Promise.all([
             store.get<import('../provider-costs.ts').Snapshot>('cloud-v1', 'json'),
-            store.get<import('../provider-costs.ts').InvoiceRate>('flux-schnell-2026-12', 'json').catch(() => null),
+            store.get<import('../provider-costs.ts').InvoiceRate>(draftKey, 'json').catch(() => null),
+            store.get<import('../provider-costs.ts').InvoiceRate>(finalKey, 'json'),
           ]);
-          return snapshot ? { ...snapshot, invoice: invoice ?? undefined } : undefined;
+          return snapshot ? { ...snapshot, invoice: selectInvoice(draft, final) } : undefined;
         } catch {
           return undefined;
         }
