@@ -31,6 +31,7 @@ test('model estimates retain output counts without saving inputs, URLs or creden
   const kv = store();
   let removed = false;
   const api: typeof fetch = async (url, opts) => {
+    assert.equal(opts?.redirect, 'manual');
     if (String(url).startsWith('https://api.replicate.com/')) {
       assert.equal(new Headers(opts?.headers).get('authorization'), 'Bearer secret-token');
       return Response.json({
