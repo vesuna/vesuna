@@ -149,14 +149,20 @@
     const titles = {
       match:
         usd(job.totals.confirmedMicros) +
-        (estimated ? ' matches estimated usage' : invoice ? (invoice.draft ? ' matches draft pricing' : ' matches invoice pricing') : ' matches Deepgram'),
+        (estimated
+          ? ' matches estimated usage'
+          : invoice
+            ? invoice.draft
+              ? ' matches draft pricing'
+              : ' matches final invoice pricing'
+            : ' matches Deepgram'),
       incomplete: 'Some costs are unavailable',
       different: 'Amounts differ',
       stale: 'Waiting for fresh data',
     };
     return el(
       'details',
-      { class: 'run-billing', 'data-status': check.status },
+      { class: 'run-billing', 'data-status': check.status, 'data-invoice': invoice ? (invoice.draft ? 'draft' : 'final') : null },
       el('summary', null, el('strong', { text: 'Cost check' }), el('span', { text: titles[check.status] })),
       el('p', {
         text: check.checkedAt ? (check.status === 'match' ? 'Checked · ' : 'Last attempt · ') + utc(check.checkedAt) : 'Waiting for the first provider check.',
@@ -194,7 +200,7 @@
         ? el('p', {
             text:
               'Replicate groups charges by model. We applied the FLUX Schnell rate from the ' +
-              (invoice.draft ? 'draft ' : '') +
+              (invoice.draft ? 'draft ' : 'final ') +
               'invoice exported ' +
               utc(invoice.exportedAt) +
               '.' +
