@@ -61,12 +61,15 @@
       <div class="story coastal-story">
         <section class="split cost-risk" id="replicate" aria-labelledby="replicate-title">
           <div>
-            <p class="chapter">A live Replicate test</p>
-            <h2 id="replicate-title">One image delivered. <em>The next one blocked.</em></h2>
-            <p>Our agent paid for one cover image. The next image cost more than the task had left, so Vesuna blocked the request before it reached Replicate.</p>
+            <p class="chapter">Live provider tests</p>
+            <h2 id="replicate-title">Two providers. <em>One spending limit.</em></h2>
+            <p id="test-description">Our agent generated a voice clip with Deepgram. The remaining budget couldn’t cover another clip or a Replicate image. Vesuna blocked both requests before the agent sent them.</p>
             <a id="open-run" href="/proof#workspace-records">View this run on Proof →</a>
           </div>
-          <div id="run-proof" aria-live="polite"><noscript>Open Proof to inspect the public workspace statement.</noscript></div>
+          <div id="provider-tests">
+            <fieldset id="run-choices" aria-label="Choose a live test"></fieldset>
+            <div id="run-proof" aria-live="polite"><noscript>Open Proof to inspect the public workspace statements.</noscript></div>
+          </div>
         </section>
         <section id="how" aria-labelledby="flow-title">
           <p class="chapter">How Vesuna works</p>
