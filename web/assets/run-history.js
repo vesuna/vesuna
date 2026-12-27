@@ -3,14 +3,70 @@
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
   const pairedId = 'f565d22303f54c35abd86636f90d5582';
   const homeLink = document.getElementById('open-run');
-  const description = document.getElementById('test-description');
+  if (homeLink) {
+    const meter = document.querySelector('.task-meter');
+    const choices = meter.querySelector('fieldset');
+    const result = meter.querySelector('output');
+    const preview = () => {
+      const quote = Number(choices.querySelector(':checked').value);
+      const fits = quote <= 2;
+      meter.dataset.quote = String(quote);
+      put(
+        result,
+        el('strong', { text: fits ? 'Allowed' : 'Blocked' }),
+        fits ? ' Reserving $' + quote + ' leaves $' + (2 - quote) + ' available.' : ' The $3 request exceeds the remaining $2.',
+      );
+    };
+    choices.addEventListener('change', preview);
+    choices.hidden = false;
+    preview();
+
+    const state = document.getElementById('proof-state');
+    const path = document.querySelector('.provider-path');
+    let loading = false;
+    async function refreshPreview() {
+      if (document.hidden || loading) return;
+      loading = true;
+      try {
+        const listed = await getJson('/api/statements');
+        if (!listed.ok || !listed.body.statements.some((item) => item.publicId === pairedId)) throw Error();
+        const { ok, body } = await getJson('/api/statements/' + pairedId);
+        if (!ok || body.mode !== 'live' || body.publication?.publicId !== pairedId) throw Error();
+        const [voice, image, next] = body.operations;
+        const completed = (op, provider) => op?.state === 'settled' && op.provider === provider && op.providerRequestId && op.dispatches > 0;
+        if (
+          !completed(voice, 'deepgram') ||
+          !completed(image, 'replicate') ||
+          next?.provider !== 'replicate' ||
+          next.state !== 'denied' ||
+          next.reason !== 'over_limit' ||
+          next.dispatches !== 0 ||
+          next.providerRequestId ||
+          BigInt(next.confirmedMicros ?? 0)
+        )
+          throw Error();
+        homeLink.href = '/proof?run=' + pairedId + '#workspace-records';
+        path.hidden = false;
+        state.textContent = 'The third request exceeded the budget. Vesuna stopped it before it reached Replicate.';
+      } catch {
+        path.hidden = true;
+        state.textContent = 'The statement is unavailable. Check Proof for published runs.';
+        homeLink.href = '/proof#workspace-records';
+      } finally {
+        loading = false;
+      }
+    }
+    refreshPreview();
+    setInterval(refreshPreview, 60000);
+    document.addEventListener('visibilitychange', refreshPreview);
+    return;
+  }
   const featured = new Map([
     [
       pairedId,
       {
         label: 'Owner decisions',
         retry: { id: 'gg088bsyedrzw0d2pz8rw6rpar', src: '/assets/lighthouse-alternate.webp', alt: 'Open the alternate cover generated after approval' },
-        description: description?.textContent,
         image: { id: 'pjvwygtah1rzw0d2pz4snak2jm', src: '/assets/lighthouse.webp', alt: 'Open the generated image of a lighthouse and a sailboat at dawn' },
         voice: {
           id: '01a2b7c9-349d-70e4-9911-b28511c960f8',
@@ -23,8 +79,6 @@
       '0fabaf4370ce4346a8b2b759b29b1af1',
       {
         label: 'Voice only',
-        description:
-          'Our agent generated a voice clip with Deepgram. The remaining budget couldn’t cover another clip or a Replicate image. Vesuna blocked both requests before the agent sent them.',
         voice: {
           id: '01a2b7bd-4535-7557-b1f9-d312940aecba',
           src: '/assets/deepgram-voice.mp3',
@@ -36,7 +90,6 @@
       'f3537dacd2214b26a97d9bf0f32b1d5d',
       {
         label: 'Image only',
-        description: 'In a separate test, Replicate generated one cover image. The same budget check stopped the agent from ordering a second image.',
         image: { id: 'k54j9zy7h9rzw0d2py3b03c1y4', src: '/assets/replicate-cover.webp', alt: 'Open the generated image of sailboats at sunset' },
       },
     ],
@@ -283,7 +336,6 @@
       asset && operations.some((op) => op.provider === provider && op.providerRequestId === asset.id && op.state === 'settled');
     const image = matches(run?.image, 'replicate') && run.image;
     const voice = matches(run?.voice, 'deepgram') && run.voice;
-    if (homeLink && (job.mode !== 'live' || (run.image && !image) || (run.voice && !voice))) throw new Error('Featured run unavailable');
     const retry = matches(run?.retry, 'replicate') && run.retry;
     const approval =
       retry &&
@@ -325,7 +377,7 @@
           'div',
           { class: 'run-numbers' },
           el('p', { class: 'chapter', text: image || voice ? model : providers || 'Workspace' }),
-          el('p', { class: 'run-date', text: (homeLink ? 'Live test' : job.publication.workspaceName) + ' · ' + utc(job.publication.publishedAt) }),
+          el('p', { class: 'run-date', text: job.publication.workspaceName + ' · ' + utc(job.publication.publishedAt) }),
           budget,
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
           refusal
@@ -359,21 +411,13 @@
           )
         : null,
       operations.length ? el('ol', { class: 'run-timeline' }, timeline) : el('p', { text: 'No requests recorded yet.' }),
-      !homeLink
-        ? el('a', { href: path, text: 'Inspect this statement (JSON) →' })
-        : billing
-          ? null
-          : el('p', { class: 'run-source', text: 'The Vesuna team reported the cost at the published rate. Invoice verification is pending.' }),
+      el('a', { href: path, text: 'Inspect this statement (JSON) →' }),
     );
   }
 
   async function selectRun(item, button) {
     lastJob = null;
     selectedRun = item.publicId;
-    if (homeLink) {
-      homeLink.href = '/proof?run=' + item.publicId + '#workspace-records';
-      description.textContent = featured.get(item.publicId).description;
-    }
     for (const entry of choices.children) entry.setAttribute('aria-pressed', String(entry === button));
     put(proof, 'Loading statement…');
     const path = '/api/statements/' + encodeURIComponent(item.publicId);
@@ -392,8 +436,7 @@
     try {
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
-      const published = result.body.statements;
-      const runs = homeLink ? [...featured.keys()].map((id) => published.find((item) => item.publicId === id)).filter(Boolean) : published;
+      const runs = result.body.statements;
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
         return;
@@ -406,7 +449,7 @@
           return button;
         }),
       );
-      const requested = homeLink ? pairedId : (new URLSearchParams(location.search).get('run') ?? pairedId);
+      const requested = new URLSearchParams(location.search).get('run') ?? pairedId;
       const index = Math.max(
         0,
         runs.findIndex((item) => item.publicId === requested),

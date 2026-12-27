@@ -1,6 +1,7 @@
 // The Sign in button in the header of every page. Signing in happens in the wallet picker; the workspace console does the rest.
 (() => {
   const button = document.getElementById('nav-signin');
+  const start = document.querySelector('.nav-start');
   const account = document.getElementById('nav-account');
   if (!button || !account || typeof window.VesunaWallet?.connect !== 'function') return;
 
@@ -15,7 +16,8 @@
     }
     // A server that does not offer wallet sign-in shows neither.
     const signedIn = state?.signedIn === true && typeof state.address === 'string';
-    button.hidden = signedIn || state?.available !== true;
+    if (start) start.hidden = signedIn;
+    button.hidden = !!start || signedIn || state?.available !== true;
     account.hidden = !signedIn;
     // The button names where it leads. The address is in its tooltip and on the dashboard.
     if (signedIn) account.title = `Signed in as ${state.address.slice(0, 6)}...${state.address.slice(-4)}`;

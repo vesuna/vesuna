@@ -634,3 +634,45 @@ test('Docs runs a real sample on a phone and links its exact statement', async (
     await context.close();
   }
 });
+
+test('the landing page separates the local budget example from published provider outcomes', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { page, context, errors } = await open({ width: 390, path: '/', reducedMotion: 'reduce' });
+  try {
+    const publicId = 'f565d22303f54c35abd86636f90d5582';
+    let published = true;
+    await page.route('**/api/statements', (route) => route.fulfill({ json: { statements: published ? [{ publicId }] : [] } }));
+    await page.route('**/api/statements/' + publicId, (route) =>
+      route.fulfill({
+        json: {
+          mode: 'live',
+          publication: { publicId },
+          operations: [
+            { provider: 'deepgram', state: 'settled', dispatches: 1, providerRequestId: 'clip' },
+            { provider: 'replicate', state: 'settled', dispatches: 1, providerRequestId: 'image' },
+            { provider: 'replicate', state: 'denied', reason: 'over_limit', dispatches: 0, confirmedMicros: null },
+          ],
+        },
+      }),
+    );
+    await page.reload();
+    await page.locator('.provider-path:visible').waitFor({ timeout: 4000 });
+    assert.equal(await page.locator('#open-run').getAttribute('href'), '/proof?run=' + publicId + '#workspace-records');
+    assert.equal(await page.locator('#run-proof, #run-choices, .run-timeline').count(), 0);
+    await page.locator('.menu-button').click();
+    assert.deepEqual(await page.locator('.site-nav a:visible').allTextContents(), ['Product', 'Developers', 'Docs', 'Proof', 'Get started']);
+    await page.locator('.site-nav a').first().click();
+    assert.equal(await page.locator('.site-nav').isVisible(), false);
+    for (const [index, label] of ['Allowed', 'Allowed', 'Blocked'].entries()) {
+      await page.locator('.task-meter label').nth(index).click();
+      assert.equal(await page.locator('.task-meter output strong').textContent(), label);
+    }
+    published = false;
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('.provider-path').waitFor({ state: 'hidden', timeout: 4000 });
+    assert.equal(await page.locator('#open-run').getAttribute('href'), '/proof#workspace-records');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

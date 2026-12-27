@@ -3129,39 +3129,201 @@ body.inner-coast main + .site-footer .engraving {
 #open-run {
   margin-top: 1rem;
 }
-.cost-risk #run-proof {
+
+.landing .task-story {
+  align-items: center;
+  padding-inline: clamp(0.5rem, 3vw, 2rem);
+}
+.task-story p + p {
+  margin-top: 0.9rem;
+  line-height: 1.65;
+}
+.task-meter {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  --data: #eeb386;
+  --model: #99cfc1;
+  --left: #837d71;
+}
+.task-meter figcaption,
+.task-meter li,
+.provider-path li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.task-meter figcaption {
+  flex-wrap: wrap;
+  color: var(--heading);
+}
+.task-meter strong,
+.provider-path strong {
+  margin-left: auto;
+  font-weight: 550;
+}
+.task-meter figcaption strong {
+  font: 450 1.7rem var(--serif);
+}
+.task-track {
+  display: grid;
+  grid-template-columns: 5fr 3fr 2fr;
+  height: 0.85rem;
+  margin-block: 1.1rem;
+  gap: 3px;
+}
+.task-track span,
+.task-meter li::before {
+  background: var(--data);
+}
+.task-track span:nth-child(2),
+.task-meter li:nth-child(2)::before {
+  background: var(--model);
+}
+.task-track span:last-child,
+.task-meter li:last-child::before {
+  background: var(--left);
+}
+.task-track span:last-child {
+  background: repeating-linear-gradient(120deg, #847d7180 0 2px, transparent 2px 5px);
+  position: relative;
+}
+.task-track span:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f5ead4;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.task-meter[data-quote="1"] .task-track span:last-child::after {
+  transform: scaleX(0.5);
+}
+.task-meter[data-quote="2"] .task-track span:last-child::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-track span:last-child::after {
+    transition: transform 0.25s ease-out;
+  }
+}
+.task-meter ul,
+.provider-path {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.task-meter li {
+  padding-block: 0.32rem;
+}
+.task-meter li::before {
+  content: "";
+  width: 0.58rem;
+  height: 0.58rem;
+}
+.task-meter fieldset {
+  border: 0;
+  border-top: var(--rule);
   min-width: 0;
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
 }
-.cost-risk .run-date {
-  color: #d7cdbd;
-  font-size: 0.86rem;
+.task-meter legend {
+  float: left;
+  padding: 0.72rem 0.7rem 0.72rem 0;
 }
-.cost-risk .run-budget dd {
-  font-size: clamp(1.24rem, 2.2vw, 1.8rem);
+.task-meter label {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  min-height: 46px;
+  min-width: clamp(3rem, 5vw, 4.2rem);
+  border: 1px solid #fff3;
+  border-radius: 0.35rem;
+  cursor: pointer;
 }
-.cost-risk .run-summary {
+.task-meter input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.task-meter label:has(:checked) {
+  color: var(--heading);
+  border-color: var(--action);
+  background: #ffc79f21;
+}
+.task-meter label:focus-within {
+  outline: 2px solid var(--heading);
+  outline-offset: 2px;
+}
+.task-meter output {
   display: block;
-  background: none;
+  margin-top: 1rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  min-height: 3.1em;
 }
-.cost-risk #run-proof .run-art {
-  width: 100%;
-  margin-top: 0.8rem;
+.task-meter output strong,
+.provider-path strong {
+  color: var(--sea);
 }
-.cost-risk .run-art img {
-  height: clamp(9rem, 14vw, 12rem);
-  object-fit: cover;
-  mask-image: linear-gradient(transparent, black 16%, black 78%, transparent);
+.task-meter[data-quote="3"] output strong,
+.provider-path li:last-child strong {
+  color: var(--action);
 }
-.cost-risk .run-timeline {
-  margin-top: 0.4rem;
+.provider-path li {
+  position: relative;
+  padding: 1.05rem 0 1.05rem 1.55rem;
 }
-.cost-risk .run-timeline li {
-  padding-block: 0.7rem;
-  border-top: 1px solid #ad956344;
+.provider-path li::before {
+  content: "";
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  left: 0.1rem;
+  border-radius: 50%;
+  background: var(--sea);
 }
-.cost-risk .run-source {
-  margin-top: 0.5rem;
-  font-size: 0.84rem;
+.provider-path li:last-child::before {
+  background: var(--action);
+  border-radius: 1px;
+}
+.provider-path li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0.35rem;
+  top: calc(50% + 0.5rem);
+  height: calc(100% - 1rem);
+  border-left: 1px solid #96cabc75;
+}
+#provider-tests {
+  display: flex;
+  flex-direction: column;
+}
+#proof-state {
+  order: 1;
+  margin-top: 0.65rem;
+  line-height: 1.55;
+  color: #d4d0c4;
+}
+@media (max-width: 900px) {
+  .landing .task-story,
+  .landing .cost-risk {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .task-meter legend {
+    float: none;
+    padding-bottom: 0.35rem;
+  }
+  .task-meter fieldset {
+    padding: 0;
+    border: 0;
+  }
+  .provider-path li {
+    font-size: 0.92rem;
+  }
 }
 .control-steps {
   display: grid;
@@ -3170,18 +3332,45 @@ body.inner-coast main + .site-footer .engraving {
   padding: 0;
   gap: 2rem;
   list-style: none;
-  counter-reset: step;
 }
-.control-steps li {
-  counter-increment: step;
-}
-.control-steps li::before {
-  content: counter(step, decimal-leading-zero);
-  display: block;
+.flow-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  position: relative;
+  font-weight: 550;
   color: var(--action);
-  border-bottom: 1px solid #deb68761;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.2rem;
+}
+.flow-node svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  width: 30px;
+  height: 30px;
+}
+@media (min-width: 761px) {
+  .control-steps li:not(:last-child) .flow-node::after {
+    content: "";
+    position: absolute;
+    left: calc(50% + 5rem);
+    width: calc(100% - 8rem);
+    height: 10px;
+    background: linear-gradient(90deg, #efba8840, var(--action));
+    clip-path: polygon(0 45%, calc(100% - 8px) 45%, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, calc(100% - 8px) 55%, 0 55%);
+  }
+}
+@media (max-width: 760px) {
+  .control-steps li:not(:last-child)::after {
+    content: "↓";
+    display: block;
+    margin: 1.2rem auto -0.75rem;
+    color: var(--action);
+    font-size: 1.5rem;
+  }
 }
 .control-steps p {
   margin-top: 0.8rem;
