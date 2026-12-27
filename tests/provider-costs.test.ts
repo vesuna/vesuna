@@ -60,3 +60,60 @@ test('permission failures, unexpected pricing and fractional micros never produc
   const fractional = await refresh(access, undefined, provider(0.0030001));
   assert.equal(compare(publication, job, fractional, Date.now())?.status, 'incomplete');
 });
+
+test('usage-only responses require successful Aura-2 logs and a matching price unit', async () => {
+  const run = async (price: string) =>
+    refresh(access, undefined, async (url, init) => {
+      const path = String(url);
+      if (path === 'https://deepgram.com/pricing') {
+        assert.equal(new Headers(init?.headers).has('authorization'), false);
+        return new Response('<tr><td>Aura-2</td><td>$0.030 /1k ' + price + '</td></tr>');
+      }
+      if (path.includes('api.deepgram.com'))
+        return Response.json({
+          request_id: path.split('/').at(-1),
+          project_uuid: 'project',
+          path: '/v1/speak?model=aura-2-thalia-en',
+          response: { code: 200, details: {}, tts_details: { speech_segments: [{ characters: 30 }, { characters: 70 }] } },
+        });
+      return provider(0.003)(url, init);
+    });
+  const result = compare(publication, job, await run('characters'), Date.now());
+  assert.equal(result?.status, 'match');
+  assert.equal(result?.rows[0]?.characters, 100);
+  assert.equal(result?.rows[0]?.costMicros, 3000);
+  assert.equal(compare(publication, job, await run('seconds'), Date.now())?.status, 'incomplete');
+});
+
+test('cloud collector skips fresh data, retries missing results and never persists credentials', async (t) => {
+  const collector = (await import('../src/cloudflare/cost-sync.ts')).default;
+  const get = t.mock.method(globalThis, 'fetch', provider(0.003));
+  let writes = 0;
+  let data: import('../src/provider-costs.ts').Snapshot | null = null;
+  const env = {
+    ...access,
+    REPLICATE_READ: 'private-sentinel',
+    VESUNA_COSTS: {
+      async get() {
+        return data;
+      },
+      async put(key: string, value: string) {
+        assert.equal(key, 'cloud-v1');
+        assert.ok(!value.includes('private-sentinel'));
+        writes++;
+        data = JSON.parse(value);
+      },
+    },
+  };
+  const trigger = async (minutes: number) => collector.scheduled({ scheduledTime: 1000000 + minutes * 60000 }, env);
+  await trigger(0);
+  await trigger(5);
+  assert.equal(writes, 1);
+  get.mock.mockImplementation(async () => new Response(null, { status: 403 }));
+  await trigger(15);
+  assert.equal(writes, 2);
+  get.mock.mockImplementation(provider(0.003));
+  await trigger(20);
+  assert.equal(writes, 3);
+  assert.equal(compare(publication, job, (await env.VESUNA_COSTS.get()) ?? undefined, Date.now())?.status, 'match');
+});

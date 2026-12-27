@@ -22,8 +22,10 @@ export interface Access {
 
 export interface Snapshot {
   checkedAt: number;
+  scheduledAt?: number;
+  voiceRate?: number | null;
   unitMicros: number | null;
-  records: Record<string, { cost: number | null; images: number | null; archived: boolean }>;
+  records: Record<string, { cost: number | null; characters?: number; images: number | null; archived: boolean }>;
 }
 
 function scaled(value: unknown, digits: number) {
@@ -57,6 +59,19 @@ export function readPrice(html: string) {
   return null;
 }
 
+export function voicePrice(html: string) {
+  for (const row of html.split('</tr>')) {
+    const text = row
+      .slice(row.lastIndexOf('<tr'))
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const match = /^Aura-2 \$([0-9.]+) \/1k characters(?: |$)/.exec(text);
+    if (match) return scaled(match[1], 3);
+  }
+  return null;
+}
+
 export async function refresh(access: Access, previous?: Snapshot, get: typeof fetch = fetch): Promise<Snapshot> {
   const checkedAt = Date.now();
   const records: Snapshot['records'] = {};
@@ -65,6 +80,10 @@ export async function refresh(access: Access, previous?: Snapshot, get: typeof f
     if (!response.ok) throw new Error('Unavailable');
     return response;
   }
+  const voice = request('https://deepgram.com/pricing')
+    .then((r) => r.text())
+    .then(voicePrice)
+    .catch(() => null);
   const rate = request('https://replicate.com/' + model)
     .then((r) => r.text())
     .then(readPrice)
@@ -81,8 +100,17 @@ export async function refresh(access: Access, previous?: Snapshot, get: typeof f
             'Token ' + access.DG_USAGE,
           );
           const row = await response.json();
-          if (row.request_id === id && row.project_uuid === access.DG_PROJECT && row.path?.startsWith('/v1/speak?') && row.response?.code === 200)
-            item.cost = scaled(row.response.details?.usd, 6);
+          if (row.request_id === id && row.project_uuid === access.DG_PROJECT && row.path?.startsWith('/v1/speak?') && row.response?.code === 200) {
+            const usd = row.response.details?.usd;
+            if (usd != null) item.cost = scaled(usd, 6);
+            else if (new URL(row.path, 'https://api.deepgram.com').searchParams.get('model') === 'aura-2-thalia-en') {
+              const parts = row.response.tts_details?.speech_segments;
+              if (Array.isArray(parts) && parts.length && parts.every((p) => Number.isSafeInteger(p?.characters) && p.characters > 0)) {
+                const count = parts.reduce((sum, p) => sum + p.characters, 0);
+                if (Number.isSafeInteger(count)) item.characters = count;
+              }
+            }
+          }
         } else if (access.REPLICATE_READ) {
           const response = await request('https://api.replicate.com/v1/predictions/' + id, 'Bearer ' + access.REPLICATE_READ);
           const row = await response.json();
@@ -99,11 +127,12 @@ export async function refresh(access: Access, previous?: Snapshot, get: typeof f
       }
     }),
   );
-  const unitMicros = await rate;
+  const [unitMicros, voiceRate] = await Promise.all([rate, voice]);
   for (const item of Object.values(records)) {
+    if (item.characters && voiceRate && Number.isSafeInteger(item.characters * voiceRate)) item.cost = item.characters * voiceRate;
     if (item.images && unitMicros && Number.isSafeInteger(item.images * unitMicros)) item.cost = item.images * unitMicros;
   }
-  return { checkedAt, unitMicros, records };
+  return { checkedAt, unitMicros, voiceRate, records };
 }
 
 export function compare(publicId: string, job: StatementExport, snapshot: Snapshot | undefined, now: number) {
@@ -121,6 +150,7 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
       priorLog:
         id === '01a2b7c9-349d-70e4-9911-b28511c960f8' && op.provider === 'deepgram' && amount === null ? { date: '2026-12-27', micros: 3000 } : undefined,
       costMicros: amount,
+      characters: item?.characters ?? null,
       images: item?.images ?? null,
       archived: item?.archived ?? false,
       state: amount === null ? 'unavailable' : BigInt(amount) === op.confirmedMicros ? 'match' : 'different',
@@ -144,6 +174,9 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
     checkedAt: snapshot ? new Date(snapshot.checkedAt).toISOString() : null,
     unitMicros: snapshot?.unitMicros ?? null,
     rows,
-    basis: 'Deepgram request cost and Replicate output count at the current published rate. Not a final invoice.',
+    collector: snapshot?.scheduledAt ? 'cloudflare' : 'local',
+    characterMicros: snapshot?.voiceRate ?? null,
+    basis:
+      'Deepgram request cost when available, otherwise character count at the public rate. Replicate estimates use output counts and current pricing. Not a final invoice.',
   };
 }

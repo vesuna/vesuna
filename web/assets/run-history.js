@@ -145,7 +145,9 @@
     const check = job.billing;
     if (!check) return null;
     const titles = {
-      match: usd(job.totals.confirmedMicros) + (check.rows.some((row) => row.provider === 'replicate') ? ' matches estimated usage' : ' matches Deepgram'),
+      match:
+        usd(job.totals.confirmedMicros) +
+        (check.rows.some((row) => row.provider === 'replicate' || row.characters) ? ' matches estimated usage' : ' matches Deepgram'),
       incomplete: 'Some costs are unavailable',
       different: 'Amounts differ',
       stale: 'Waiting for fresh data',
@@ -154,7 +156,9 @@
       'details',
       { class: 'run-billing', 'data-status': check.status },
       el('summary', null, el('strong', { text: 'Cost check' }), el('span', { text: titles[check.status] })),
-      el('p', { text: check.checkedAt ? 'Last attempt · ' + utc(check.checkedAt) : 'Waiting for the first provider check.' }),
+      el('p', {
+        text: check.checkedAt ? (check.status === 'match' ? 'Checked · ' : 'Last attempt · ') + utc(check.checkedAt) : 'Waiting for the first provider check.',
+      }),
       check.rows.map((row) => {
         const voice = row.provider === 'deepgram';
         const name = voice ? 'Deepgram' : 'Replicate';
@@ -165,7 +169,15 @@
               ? 'Automatic check pending. The log showed ' + usd(row.priorLog.micros) + ' on ' + row.priorLog.date + '.'
               : 'Provider data unavailable.'
             : voice
-              ? 'Request log ' + usd(row.costMicros) + '.'
+              ? row.characters
+                ? 'Estimate ' +
+                  usd(row.costMicros) +
+                  ' for ' +
+                  row.characters +
+                  ' characters at ' +
+                  usd(BigInt(check.characterMicros) * 1000n) +
+                  ' per 1,000 characters.'
+                : 'Request log ' + usd(row.costMicros) + '.'
               : 'Estimate ' +
                 usd(row.costMicros) +
                 ' for ' +
@@ -181,9 +193,7 @@
           el('code', { text: row.id }),
         ];
       }),
-      check.rows.some((row) => row.provider === 'replicate')
-        ? el('p', { text: 'Replicate estimates use the current FLUX Schnell price. Final invoices can differ.' })
-        : null,
+      check.rows.some((row) => row.provider === 'replicate') ? el('p', { text: 'Estimates use published rates. Final invoices can differ.' }) : null,
     );
   }
 
@@ -303,7 +313,7 @@
               null,
               el('summary', { text: 'Transcript and cost' }),
               el('p', { text: '“' + voice.text + '”' }),
-              el('p', { text: '100 characters at $0.030 per 1,000 characters. The app reported $0.003 at the published rate.' }),
+              el('p', { text: 'The app reported $0.003 for this clip. See Cost check for the latest provider data.' }),
             ),
           )
         : null,
