@@ -1,7 +1,7 @@
 import type { ModelStore, Usage } from './model-usage.ts';
 import { grok, luna, type meters } from './monthly-invoices.ts';
 
-type Snapshot = ReturnType<typeof meters>;
+type Snapshot = ReturnType<typeof meters> & { source?: 'billing-export' | 'invoice-mail' };
 export type Capture = { facts: Usage; createdAt: number; receivedAt: number; estimatedNanoUSD: number | null };
 type Prediction = { model: string; id: string; status: string; created_at: string; completed_at: string };
 
@@ -88,7 +88,15 @@ export function reconcileMeters(a: Snapshot, b: Snapshot, id: string, c: Capture
 }
 
 type Result = NonNullable<ReturnType<typeof reconcileMeters>>;
-export type Match = { id: string; evidence?: Result; status: 'awaiting-invoice' | 'review' | 'draft' | 'final'; reason?: string };
+export type Match = {
+  id: string;
+  invoiceAt?: number;
+  apiAt?: number;
+  source?: 'billing-export' | 'invoice-mail';
+  evidence?: Result;
+  status: 'awaiting-invoice' | 'review' | 'draft' | 'final';
+  reason?: string;
+};
 const endpoint = 'https://api.replicate.com/v1/predictions';
 
 async function predictions(token: string, from: number, to: number, get: typeof fetch) {
@@ -161,7 +169,7 @@ export async function reconcileCaptures(kv: ModelStore, token: string, now: numb
     cache.set(index.name, parsed);
     return parsed;
   };
-  const intervals = new Map<string, Prediction[]>();
+  const intervals = new Map<string, { rows: Prediction[]; at: number }>();
   const results: Match[] = [];
   for (const key of captures) {
     const id = key.name.split(':')[2];
@@ -180,26 +188,36 @@ export async function reconcileCaptures(kv: ModelStore, token: string, now: numb
       continue;
     }
     const latest = indexes.findLast((i) => i.name.startsWith('meters:' + a.start + ':'));
-    const last = latest ? await read(latest) : b;
+    const recent = latest ? await read(latest) : b;
+    const mailed = JSON.parse((await kv.get('mail-final:' + a.start)) ?? 'null') as Snapshot | null;
+    const last =
+      mailed?.final && mailed.source === 'invoice-mail' && mailed.checkedAt >= b.checkedAt && mailed.checkedAt <= now && !recent.final ? mailed : recent;
     const raw = await kv.get(key.name);
     if (!raw) throw Error('Capture unavailable');
     const capture = JSON.parse(raw) as Capture;
     if (capture.createdAt !== at || capture.facts.model !== key.metadata.facts.model) throw Error('Inconsistent capture');
-    const proofKey = 'allocation:' + key.name;
-    const prior = await kv.get(proofKey);
-    let evidence: Result | undefined;
-    if (prior) {
-      const match = JSON.parse(prior) as Result;
-      if (match.from === a.checkedAt && match.to === b.checkedAt && match.model === capture.facts.model && match.start === a.start) evidence = match;
+    const proofKey = 'interval-v1:' + a.checkedAt + ':' + b.checkedAt;
+    let interval = intervals.get(proofKey);
+    if (!interval) {
+      const cacheEntry = await kv.get(proofKey);
+      const saved = cacheEntry ? JSON.parse(cacheEntry) : null;
+      if (saved && Array.isArray(saved.rows) && saved.at >= b.checkedAt && saved.at <= now && now - saved.at < 3600000) {
+        interval = { rows: saved.rows, at: saved.at };
+      } else {
+        const entries = await predictions(token, a.checkedAt, b.checkedAt, get);
+        const rows = entries.map(({ model, id, status, created_at, completed_at }) => ({ model, id, status, created_at, completed_at }));
+        interval = { rows, at: now };
+        await kv.put(proofKey, JSON.stringify(interval), { expirationTtl: 3600 });
+      }
+      intervals.set(proofKey, interval);
     }
-    if (!evidence) {
-      if (!intervals.has(prev.name)) intervals.set(prev.name, await predictions(token, a.checkedAt, b.checkedAt, get));
-      evidence = reconcileMeters(a, b, id, capture, intervals.get(prev.name) ?? []);
-      if (evidence) await kv.put(proofKey, JSON.stringify(evidence), { expirationTtl: 365 * 86400 });
-    }
-    if (!evidence) results.push({ id, status: 'review', reason: 'no unique matching invoice change' });
-    else if (!sameTotals(b, last, evidence.model)) results.push({ id, status: 'review', evidence, reason: 'model totals changed after allocation' });
-    else results.push({ id, status: last.final ? 'final' : 'draft', evidence });
+    const audit = { id, invoiceAt: last.checkedAt, apiAt: interval.at, source: last.source ?? ('billing-export' as const) };
+    const evidence = reconcileMeters(a, b, id, capture, interval.rows);
+    if (!evidence) results.push({ ...audit, status: 'review', reason: 'no unique matching invoice change' });
+    else if (!sameTotals(b, last, evidence.model)) results.push({ ...audit, status: 'review', evidence, reason: 'model totals changed after allocation' });
+    else if (!last.final && now - last.checkedAt > 2 * 3600000)
+      results.push({ ...audit, status: 'awaiting-invoice', evidence, reason: 'last billing evidence is older than two hours' });
+    else results.push({ ...audit, status: last.final ? 'final' : 'draft', evidence });
   }
   await kv.put('reconciliation', JSON.stringify({ checkedAt: now, results }), { expirationTtl: 45 * 86400 });
 }

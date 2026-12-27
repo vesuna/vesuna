@@ -1,5 +1,8 @@
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import PostalMime, { type Email } from 'postal-mime';
+import { finalKey } from '../invoice-state.ts';
+import { byModel, meters } from '../monthly-invoices.ts';
+import { reduceInvoice } from '../replicate-invoice.ts';
 
 interface Incoming {
   to: string;
@@ -10,13 +13,15 @@ interface Incoming {
 }
 interface Env {
   VESUNA_INVOICE_MAIL: { get(key: string): Promise<string | null>; put(key: string, value: string, opts: { expirationTtl: number }): Promise<void> };
+  VESUNA_MODEL_USAGE?: Env['VESUNA_INVOICE_MAIL'];
+  VESUNA_COSTS?: Env['VESUNA_INVOICE_MAIL'];
   ARCHIVE_KEY: string;
   OWNER: string;
   MAIL: { send(m: { from: string; to: string; subject: string; text: string }): Promise<unknown> };
 }
 
 // Cloudflare prepends its own field. Ignore all later results, including those copied by Gmail.
-export function aligned(email: Email, mx: string) {
+export function aligned(email: Email, mx: string, requireSignature = false) {
   const field = email.headers.find((h) => h.key === 'authentication-results')?.value;
   if (!field || field.length > 16384) return false;
   let plain = '',
@@ -50,6 +55,7 @@ export function aligned(email: Email, mx: string) {
     .toLowerCase()
     .split(';')
     .map((s) => s.trim());
+  if (requireSignature && !methods.some((m) => /^dkim\s*=\s*pass\s+/.test(m) && /(?:^|\s)header\.d=replicate\.com(?:\s|$)/.test(m))) return false;
   const dmarc = methods.filter((m) => /^dmarc\s*=/.test(m));
   return host === mx && dmarc.length === 1 && /^dmarc\s*=\s*pass(?:\s|$)/.test(dmarc[0] ?? '') && email.headers.filter((h) => h.key === 'from').length === 1;
 }
@@ -78,6 +84,64 @@ export function encryptFile(pdf: Buffer, key: string, secret: string) {
   return Buffer.concat([nonce, cipher.getAuthTag(), body]).toString('base64');
 }
 
+async function acceptUsage(mail: Email, env: Env) {
+  const files = mail.attachments.filter((a) => a.mimeType === 'application/json' || a.filename?.toLowerCase().endsWith('.json'));
+  if (!files.length) return false;
+  const file = files[0];
+  if (
+    !env.VESUNA_MODEL_USAGE ||
+    !env.VESUNA_COSTS ||
+    !aligned(mail, 'mx.cloudflare.net', true) ||
+    mail.to?.length !== 1 ||
+    mail.to[0]?.address?.toLowerCase() !== env.OWNER.toLowerCase() ||
+    !/^New invoice from Replicate, LLC\s+#[\w-]+$/i.test(mail.subject?.trim() ?? '') ||
+    !file ||
+    files.length !== 1 ||
+    typeof file.content === 'string' ||
+    /one-time credit purchase/i.test(mail.text ?? '')
+  )
+    throw Error('Untrusted usage mail');
+  const bytes = Buffer.from(new Uint8Array(file.content));
+  if (bytes.length > 4000000) throw Error('Oversize export');
+  const raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const invoice = JSON.parse(raw)?.invoice;
+  const now = Date.now();
+  const snapshot = meters(raw, invoice?.id, now);
+  if (!snapshot.final || snapshot.unsupported.length || !snapshot.lines.length) throw Error('Missing final usage');
+  const start = snapshot.start;
+  const slot = 'mail-final:' + start;
+  const store = env.VESUNA_MODEL_USAGE;
+  const identity = await store.get('invoice-identity:' + start);
+  if ((identity && identity !== snapshot.invoiceId) || (!identity && start !== '2026-12-02')) throw Error('Unknown billing period');
+  const report = byModel(raw, snapshot.invoiceId, now);
+  const prior = await store.get('invoice:' + start + ':final');
+  if (prior) {
+    const known = JSON.parse(prior);
+    if (known.beforeAdjustmentsNanoUSD !== report.beforeAdjustmentsNanoUSD || JSON.stringify(known.models) !== JSON.stringify(report.models))
+      throw Error('Conflicting final');
+  }
+  const rate = start === '2026-12-02' ? reduceInvoice(raw, now) : null;
+  const opts = { expirationTtl: 365 * 86400 };
+  const archive = 'usage:' + createHash('sha256').update(bytes).digest('hex');
+  if (await env.VESUNA_INVOICE_MAIL.get(archive)) return true;
+  const existing = JSON.parse((await store.get(slot)) ?? 'null');
+  if (existing && JSON.stringify(existing.lines) !== JSON.stringify(snapshot.lines)) throw Error('Conflicting usage');
+  if (rate) {
+    const known = JSON.parse((await env.VESUNA_COSTS.get(finalKey)) ?? 'null');
+    if (known && known.unit !== rate.unit) throw Error('Conflicting price');
+    if (!known) await env.VESUNA_COSTS.put(finalKey, JSON.stringify(rate), opts);
+  }
+  if (!prior) await store.put('invoice:' + start + ':final', JSON.stringify(report), opts);
+  if (!existing) {
+    const evidence = JSON.stringify({ ...snapshot, source: 'invoice-mail' });
+    await store.put('meters:' + start + ':' + now, evidence, opts);
+    await store.put(slot, evidence, opts);
+  }
+  await env.VESUNA_INVOICE_MAIL.put(archive, encryptFile(bytes, archive, env.ARCHIVE_KEY), opts);
+  await env.VESUNA_INVOICE_MAIL.put('last-mail', JSON.stringify({ at: now, source: 'usage-json' }), opts);
+  return true;
+}
+
 export default {
   async email(message: Incoming, env: Env) {
     const reject = () => message.setReject('Only authenticated invoice mail is accepted');
@@ -92,6 +156,7 @@ export default {
     if (sender !== 'invoice+statements@replicate.com') return reject();
     const kv = env.VESUNA_INVOICE_MAIL;
     try {
+      if (await acceptUsage(mail, env)) return;
       const file = invoiceFile(mail, env.OWNER);
       if (!file) throw Error('Unexpected invoice format');
       if (await kv.get(file.key)) return;

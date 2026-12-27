@@ -7,5 +7,9 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["sync@alerts.vesuna.app"] }],
-  "kv_namespaces": [{ "binding": "VESUNA_INVOICE_MAIL", "id": "6da60b7f7c3b4af18d8a509d1f47603a" }]
+  "kv_namespaces": [
+    { "binding": "VESUNA_MODEL_USAGE", "id": "67d9641d854146cf8cf752d53c888301" },
+    { "binding": "VESUNA_COSTS", "id": "556305708e694a4fa430830459e12e07" },
+    { "binding": "VESUNA_INVOICE_MAIL", "id": "6da60b7f7c3b4af18d8a509d1f47603a" }
+  ]
 }

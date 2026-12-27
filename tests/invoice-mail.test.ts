@@ -92,3 +92,101 @@ test('invalid PDFs and mismatched recipients are never archived and warnings are
   assert.deepEqual([...m.db.keys()], ['alert']);
   assert.deepEqual(m.counts(), [0, 1]);
 });
+
+test('only a signed, balanced, account-bound final export can supply monthly meter evidence', async () => {
+  const id = '00000000-0000-0000-0000-000000000011';
+  const key = '2025-09-01';
+  const db = new Map<string, string>();
+  const store = {
+    async get(k: string) {
+      return db.get(k) ?? null;
+    },
+    async put(k: string, v: string) {
+      db.set(k, v);
+    },
+  };
+  const env = {
+    OWNER: 'owner@example.org',
+    ARCHIVE_KEY: randomBytes(32).toString('base64'),
+    VESUNA_INVOICE_MAIL: store,
+    VESUNA_MODEL_USAGE: store,
+    VESUNA_COSTS: store,
+    MAIL: {
+      async send() {
+        return {};
+      },
+    },
+  };
+  const send = async (patch: object = {}, dkim = 'dkim=pass header.d=replicate.com') => {
+    const invoice = {
+      id,
+      started_on: key,
+      status: 'PAID',
+      type: 'monthly-usage',
+      total_cost_before_adjustments: '0.1',
+      total_adjustments: '-0.10',
+      total_cost: '0',
+      items: [
+        {
+          type: 'video_output_duration_seconds',
+          model: 'xai/grok-imagine-video',
+          label: 'grok-imagine-video-480p',
+          mode: 'predict',
+          instance_tenancy: 'shared',
+          unit: 'second',
+          quantity: '2',
+          unit_cost: '0.05',
+          cost: '0.1',
+        },
+      ],
+      ...patch,
+    };
+    const raw = [
+      'Authentication-Results: mx.cloudflare.net; dmarc=pass; ' + dkim,
+      'From: invoice+statements@replicate.com',
+      'To: owner@example.org',
+      'Subject: New invoice from Replicate, LLC #TEST-001',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary=invoice',
+      '',
+      '--invoice',
+      'Content-Type: application/json',
+      'Content-Disposition: attachment; filename="invoice.json"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      Buffer.from(JSON.stringify({ invoice })).toString('base64'),
+      '--invoice--',
+      '',
+    ].join('\r\n');
+    await worker.email(
+      {
+        to: 'mailbox@example.org',
+        rawSize: raw.length,
+        raw: new Response(raw).body!,
+        setReject() {
+          throw Error('rejected');
+        },
+        async forward() {
+          assert.fail('unexpected forwarding');
+        },
+      },
+      env,
+    );
+  };
+  await assert.rejects(send());
+  db.set('invoice-identity:' + key, id);
+  for (const auth of [
+    'dkim=fail header.d=replicate.com',
+    'dkim=pass header.d=replicate.com.example',
+    'dkim=pass (header.d=replicate.com) header.d=example.org',
+  ])
+    await assert.rejects(send({}, auth));
+  for (const patch of [{ status: 'DRAFT' }, { total_cost: '1' }, { items: [] }, { id: '00000000-0000-0000-0000-000000000099' }])
+    await assert.rejects(send(patch));
+  assert.equal(db.has('mail-final:' + key), false);
+  await send();
+  await send();
+  assert.equal(JSON.parse(db.get('mail-final:' + key)!).source, 'invoice-mail');
+  assert.equal([...db.keys()].filter((k) => k.startsWith('meters:')).length, 1);
+  assert.equal([...db.keys()].filter((k) => k.startsWith('usage:')).length, 1);
+});

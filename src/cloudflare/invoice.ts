@@ -125,6 +125,7 @@ async function check(env: Env, setup: boolean, saved: string | null) {
       if (meta.start >= '2026-12-02') {
         const key = `monthly:${meta.start}:${id}${meta.final ? ':final' : ':draft'}`;
         const meterStore = env.VESUNA_MODEL_USAGE;
+        await meterStore.put('invoice-identity:' + meta.start, id, { expirationTtl: 365 * 86400 });
         const archive = seal(raw, env.LOGIN_KEY, key);
         if (open<string>(archive, env.LOGIN_KEY, key) !== raw) throw Error('Archive verification failed');
         await store.put(key, archive, { expirationTtl: (meta.final ? 365 : 35) * 86400 });
