@@ -33,8 +33,9 @@ test('pages are served with a policy that allows only their own files', async ()
       path === '/developers'
         ? html.replace('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
         : html;
+    const hostedExample = path === '/docs' || path === '/developers';
     const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
-    let checkedMarkup = markup;
+    let checkedMarkup = hostedExample ? markup.replaceAll('https://vesuna.app/v1/jobs', '') : markup;
     for (const url of profiles) {
       const href = 'href="' + url + '"';
       assert.equal(markup.split(href).length - 1, 2, 'profile in the header and footer');
@@ -224,7 +225,7 @@ test('the official record is served as JSON and the links page names it', async 
   assert.ok('token' in body);
   const html = await (await fetch(`${app.url}/links`, { headers: { accept: 'text/html' } })).text();
   assert.ok(html.includes('href="/.well-known/vesuna.json"'));
-  assert.ok(html.includes('The product does not use a token.'));
+  assert.ok(html.includes('You can use Vesuna without holding a project token.'));
   // Every page links to it from the footer.
   for (const path of ['/', '/docs', '/developers', '/review', '/proof', '/status', '/dashboard']) {
     const page = await (await fetch(`${app.url}${path}`, { headers: { accept: 'text/html' } })).text();
