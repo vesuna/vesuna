@@ -1,9 +1,9 @@
-import type { ModelStore, Usage } from './model-usage.ts';
+import { type ModelStore, type Usage, usage } from './model-usage.ts';
 import { grok, luna, type meters } from './monthly-invoices.ts';
 
 type Snapshot = ReturnType<typeof meters> & { source?: 'billing-export' | 'invoice-mail' };
 export type Capture = { facts: Usage; createdAt: number; receivedAt: number; estimatedNanoUSD: number | null };
-type Prediction = { model: string; id: string; status: string; created_at: string; completed_at: string };
+type Prediction = { model: string; id: string; status: string; created_at: string; completed_at: string; facts?: Usage };
 
 function totals(s: Snapshot, model: string) {
   const result = new Map<string, { quantity: number; unit: bigint }>();
@@ -46,7 +46,16 @@ export function reconcileMeters(a: Snapshot, b: Snapshot, id: string, c: Capture
     p.id !== id ||
     p.status !== 'succeeded' ||
     Date.parse(p.created_at) !== c.createdAt ||
-    !(Date.parse(p.completed_at) <= b.checkedAt)
+    !(Date.parse(p.completed_at) >= c.createdAt && Date.parse(p.completed_at) <= b.checkedAt)
+  )
+    return;
+  const live = p.facts;
+  if (live && live.model !== model) return;
+  const duration = live?.measures?.video_output_duration_seconds;
+  if (
+    model === grok &&
+    ((duration !== undefined && duration !== c.facts.measures?.video_output_duration_seconds) ||
+      (live?.resolution !== undefined && live.resolution !== c.facts.resolution))
   )
     return;
   const before = totals(a, model),
@@ -67,7 +76,8 @@ export function reconcileMeters(a: Snapshot, b: Snapshot, id: string, c: Capture
     } else {
       if (!['token_input_count', 'token_output_count'].includes(metric)) return;
       const observed = metric === 'token_input_count' ? c.facts.input : c.facts.output;
-      if (observed !== undefined && observed !== quantity) return;
+      const apiCount = metric === 'token_input_count' ? live?.input : live?.output;
+      if ((observed !== undefined && observed !== quantity) || (apiCount !== undefined && apiCount !== quantity)) return;
     }
     const subtotal = BigInt(quantity) * value.unit;
     items.push({ metric, quantity, unitNano: String(value.unit), costNano: String(subtotal) });
@@ -84,6 +94,7 @@ export function reconcileMeters(a: Snapshot, b: Snapshot, id: string, c: Capture
     costNano: String(cost),
     estimatedNano: c.estimatedNanoUSD,
     source: 'isolated-model-delta',
+    apiMeasuresMatched: model === grok ? duration !== undefined && live?.resolution !== undefined : live?.input !== undefined && live.output !== undefined,
   };
 }
 
@@ -91,6 +102,7 @@ type Result = NonNullable<ReturnType<typeof reconcileMeters>>;
 export type Match = {
   id: string;
   invoiceAt?: number;
+  repeatedAt?: number;
   apiAt?: number;
   source?: 'billing-export' | 'invoice-mail';
   evidence?: Result;
@@ -118,7 +130,9 @@ async function predictions(token: string, from: number, to: number, get: typeof 
       const created = Date.parse(row.created_at);
       if (!Number.isFinite(created)) throw Error('Invalid timestamp');
       if (created > to || Date.parse(row.completed_at) <= from - 60000) continue;
-      rows.push(row);
+      const { id, model, status, created_at, completed_at } = row;
+      const facts = usage({ model, status, metrics: row.metrics });
+      rows.push({ id, model, status, created_at, completed_at, facts });
     }
     next = data.next ?? null;
   }
@@ -138,14 +152,16 @@ async function keys(kv: ModelStore, prefix: string) {
   } while (cursor);
   return out;
 }
-function sameTotals(a: Snapshot, b: Snapshot, model: string) {
+function sameTotals(a: Snapshot, b: Snapshot, evidence: Result) {
+  const { model, items } = evidence;
   if (b.unsupported.includes(model) || a.invoiceId !== b.invoiceId || a.start !== b.start) return false;
   const l = totals(a, model),
     r = totals(b, model);
-  if (!l || !r || l.size !== r.size) return false;
+  if (!l || !r || (model !== grok && l.size !== r.size)) return false;
   for (const [metric, x] of l) {
     const y = r.get(metric);
-    if (!y || x.quantity !== y.quantity || x.unit !== y.unit) return false;
+    if (!y || x.unit !== y.unit || y.quantity < x.quantity) return false;
+    if (x.quantity !== y.quantity && (model !== grok || items.some((item) => item.metric === metric))) return false;
   }
   return true;
 }
@@ -196,7 +212,7 @@ export async function reconcileCaptures(kv: ModelStore, token: string, now: numb
     if (!raw) throw Error('Capture unavailable');
     const capture = JSON.parse(raw) as Capture;
     if (capture.createdAt !== at || capture.facts.model !== key.metadata.facts.model) throw Error('Inconsistent capture');
-    const proofKey = 'interval-v1:' + a.checkedAt + ':' + b.checkedAt;
+    const proofKey = 'interval-v2:' + a.checkedAt + ':' + b.checkedAt;
     let interval = intervals.get(proofKey);
     if (!interval) {
       const cacheEntry = await kv.get(proofKey);
@@ -204,8 +220,7 @@ export async function reconcileCaptures(kv: ModelStore, token: string, now: numb
       if (saved && Array.isArray(saved.rows) && saved.at >= b.checkedAt && saved.at <= now && now - saved.at < 3600000) {
         interval = { rows: saved.rows, at: saved.at };
       } else {
-        const entries = await predictions(token, a.checkedAt, b.checkedAt, get);
-        const rows = entries.map(({ model, id, status, created_at, completed_at }) => ({ model, id, status, created_at, completed_at }));
+        const rows = await predictions(token, a.checkedAt, b.checkedAt, get);
         interval = { rows, at: now };
         await kv.put(proofKey, JSON.stringify(interval), { expirationTtl: 3600 });
       }
@@ -214,10 +229,13 @@ export async function reconcileCaptures(kv: ModelStore, token: string, now: numb
     const audit = { id, invoiceAt: last.checkedAt, apiAt: interval.at, source: last.source ?? ('billing-export' as const) };
     const evidence = reconcileMeters(a, b, id, capture, interval.rows);
     if (!evidence) results.push({ ...audit, status: 'review', reason: 'no unique matching invoice change' });
-    else if (!sameTotals(b, last, evidence.model)) results.push({ ...audit, status: 'review', evidence, reason: 'model totals changed after allocation' });
-    else if (!last.final && now - last.checkedAt > 2 * 3600000)
-      results.push({ ...audit, status: 'awaiting-invoice', evidence, reason: 'last billing evidence is older than two hours' });
-    else results.push({ ...audit, status: last.final ? 'final' : 'draft', evidence });
+    else if (!sameTotals(b, last, evidence)) results.push({ ...audit, status: 'review', evidence, reason: 'meter changed after allocation' });
+    else {
+      const repetition = last.checkedAt > b.checkedAt ? { repeatedAt: last.checkedAt } : {};
+      if (!last.final && now - last.checkedAt > 2 * 3600000)
+        results.push({ ...audit, ...repetition, status: 'awaiting-invoice', evidence, reason: 'last billing evidence is older than two hours' });
+      else results.push({ ...audit, ...repetition, status: last.final ? 'final' : 'draft', evidence });
+    }
   }
   await kv.put('reconciliation', JSON.stringify({ checkedAt: now, results }), { expirationTtl: 45 * 86400 });
 }

@@ -43,6 +43,13 @@ if (key === 'reconciliation') {
       );
     const evidence = match.evidence;
     if (!evidence || match.status === 'review') continue;
+    if (match.repeatedAt) console.log('A later invoice snapshot confirms unchanged quantities and prices for the matched meters.');
+    if (evidence.apiMeasuresMatched !== undefined)
+      console.log(
+        evidence.apiMeasuresMatched
+          ? 'Prediction API metrics match the captured usage. The invoice supplies the billed units.'
+          : 'Prediction ID and completion matched. The API omitted usage details. Billed units come from the invoice delta.',
+      );
     if (match.status === 'awaiting-invoice') console.log('Historical draft only. Waiting for fresh billing evidence.\n');
     console.log('Interval ' + new Date(evidence.from).toISOString() + ' to ' + new Date(evidence.to).toISOString() + '\n');
     console.log('| Unit | Quantity | USD per unit | USD |\n|---|---:|---:|---:|');
