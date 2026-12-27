@@ -34,7 +34,14 @@ function provider(cost: number, removed = false): typeof fetch {
     }
     if (path.includes('api.deepgram.com'))
       return Response.json({ request_id: id, project_uuid: 'project', path: '/v1/speak?model=test', response: { code: 200, details: { usd: cost } } });
-    return Response.json({ id, model, status: 'succeeded', output: removed ? null : ['https://example.org/image'], data_removed: removed });
+    return Response.json({
+      id,
+      model,
+      created_at: '2026-12-27T14:00:00Z',
+      status: 'succeeded',
+      output: removed ? null : ['https://example.org/image'],
+      data_removed: removed,
+    });
   };
 }
 test('cost comparison checks individual charges, job totals, dispatches and freshness', async () => {
@@ -116,4 +123,20 @@ test('cloud collector skips fresh data, retries missing results and never persis
   await trigger(20);
   assert.equal(writes, 3);
   assert.equal(compare(publication, job, (await env.VESUNA_COSTS.get()) ?? undefined, Date.now())?.status, 'match');
+});
+
+test('draft rates stay separate from direct charges and cannot cover future predictions', async () => {
+  const snapshot = await refresh(access, undefined, provider(0.003, true));
+  const now = Date.parse('2026-12-28T00:00:00Z');
+  snapshot.checkedAt = now;
+  snapshot.invoice = { unit: 4000, draft: true, downloadedAt: now - 1 };
+  const result = compare(publication, job, snapshot, now)!;
+  assert.equal(result.status, 'different');
+  assert.equal(result.rows[0]?.source, 'request_log');
+  assert.equal(result.rows[1]?.source, 'invoice_rate');
+  assert.equal(result.rows[1]?.costMicros, 4000);
+  snapshot.invoice.downloadedAt = Date.parse('2026-12-27T12:00:00Z');
+  assert.equal(compare(publication, job, snapshot, now)?.rows[1]?.source, 'public_rate');
+  snapshot.invoice.downloadedAt = now + 1;
+  assert.equal(compare(publication, job, snapshot, now)?.rows[1]?.source, 'public_rate');
 });

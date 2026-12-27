@@ -144,10 +144,12 @@
   function billingCheck(job) {
     const check = job.billing;
     if (!check) return null;
+    const invoice = check.rows.find((row) => row.invoice)?.invoice;
+    const estimated = check.rows.some((row) => row.source === 'public_rate' || (!row.source && (row.provider === 'replicate' || row.characters)));
     const titles = {
       match:
         usd(job.totals.confirmedMicros) +
-        (check.rows.some((row) => row.provider === 'replicate' || row.characters) ? ' matches estimated usage' : ' matches Deepgram'),
+        (estimated ? ' matches estimated usage' : invoice ? (invoice.draft ? ' matches draft pricing' : ' matches invoice pricing') : ' matches Deepgram'),
       incomplete: 'Some costs are unavailable',
       different: 'Amounts differ',
       stale: 'Waiting for fresh data',
@@ -163,37 +165,43 @@
         const voice = row.provider === 'deepgram';
         const name = voice ? 'Deepgram' : 'Replicate';
         const label = job.operations.find((op) => op.providerRequestId === row.id)?.label;
-        const detail =
-          row.costMicros === null
-            ? row.priorLog
-              ? 'Automatic check pending. The log showed ' + usd(row.priorLog.micros) + ' on ' + row.priorLog.date + '.'
-              : 'Provider data unavailable.'
-            : voice
-              ? row.characters
-                ? 'Estimate ' +
-                  usd(row.costMicros) +
-                  ' for ' +
-                  row.characters +
-                  ' characters at ' +
-                  usd(BigInt(check.characterMicros) * 1000n) +
-                  ' per 1,000 characters.'
-                : 'Request log ' + usd(row.costMicros) + '.'
-              : 'Estimate ' +
-                usd(row.costMicros) +
-                ' for ' +
-                row.images +
-                (row.images === 1 ? ' image' : ' images') +
-                ' at ' +
-                usd(check.unitMicros) +
-                ' each.' +
-                (row.archived ? ' Output count from the archived response.' : '');
+        let detail = 'Provider data unavailable.';
+        if (row.costMicros === null) {
+          if (row.priorLog) detail = 'Automatic check pending. The log showed ' + usd(row.priorLog.micros) + ' on ' + row.priorLog.date + '.';
+        } else if (voice) {
+          detail = row.characters
+            ? 'Estimate ' + usd(row.costMicros) + ' for ' + row.characters + ' characters.'
+            : 'Deepgram recorded ' + usd(row.costMicros) + ' for this request.';
+        } else {
+          const rate = row.invoice?.unitMicros ?? check.unitMicros;
+          detail =
+            (row.invoice ? 'Invoice rate ' : 'Public rate ') +
+            usd(rate) +
+            ' × ' +
+            row.images +
+            (row.images === 1 ? ' image' : ' images') +
+            ' = ' +
+            usd(row.costMicros) +
+            '.';
+        }
         return [
           el('h3', { text: name + ' · ' + label }),
           el('p', { text: 'Vesuna ' + (row.reportedMicros === null ? 'pending' : usd(row.reportedMicros)) + '. ' + detail }),
           el('code', { text: row.id }),
         ];
       }),
-      check.rows.some((row) => row.provider === 'replicate') ? el('p', { text: 'Estimates use published rates. Final invoices can differ.' }) : null,
+      invoice
+        ? el('p', {
+            text:
+              'Replicate groups charges by model. We applied the FLUX Schnell rate from the ' +
+              (invoice.draft ? 'draft ' : '') +
+              'invoice exported ' +
+              utc(invoice.exportedAt) +
+              '.' +
+              (check.rows.some((row) => row.archived) ? ' Image counts come from archived prediction results.' : ''),
+          })
+        : null,
+      estimated ? el('p', { text: 'Estimates use published rates. Final invoices can differ.' }) : null,
     );
   }
 
