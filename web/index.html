@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vesuna · Job budgets for AI agents</title>
-    <meta name="description" content="Set one budget for each AI task. Try a simulated client report and see how Vesuna blocks requests before your agent spends too much." />
+    <title>Vesuna · The spending control layer for AI agents</title>
+    <meta name="description" content="Give every AI task a budget. Enforce spending limits across models, APIs, and supported paid tools before costs occur." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
-    <meta property="og:title" content="Vesuna · Job budgets for AI agents" />
-    <meta property="og:description" content="Set one budget for each AI task. Try a simulated client report and see how Vesuna blocks requests before your agent spends too much." />
+    <meta property="og:title" content="Vesuna · The spending control layer for AI agents" />
+    <meta property="og:description" content="Give every AI task a budget. Enforce spending limits across models, APIs, and supported paid tools before costs occur." />
     <meta property="og:url" content="{{origin}}/" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -25,17 +25,14 @@
     <script src="/assets/motion.js" defer></script>
     <script src="/assets/wallet.js" defer></script>
     <script src="/assets/signin.js" defer></script>
-    <script src="/assets/guide.js" defer></script>
-    <script src="/assets/budget.js" defer></script>
-    <script src="/assets/explore.js" defer></script>
   </head>
-  <body>
+  <body class="landing">
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
-        <a href="/" aria-current="page">Budget</a>
+        <a href="/example">Example</a>
         <a href="/review">Review</a>
         <a href="/dashboard">Workspace</a>
         <a href="/developers">Developers</a>
@@ -51,233 +48,75 @@
       <video muted loop playsinline preload="none"></video>
     </div>
     <main id="main">
-      <section class="intro home-intro" id="try">
-        <div class="hero-message">
-          <p class="eyebrow">Spending limits for AI agents</p>
-          <h1>Give AI autonomy. <em>Keep the authority.</em></h1>
-          <p class="lede">Give an AI task a spending limit. Your agent asks Vesuna before each paid step. A step that costs more than the task has left is blocked.</p>
+      <section class="intro home-intro">
+        <p class="eyebrow">The spending control layer for AI agents</p>
+        <h1>Autonomous agents. <em>Controlled spending.</em></h1>
+        <p class="lede">Give every AI task a budget. Enforce spending limits across models, APIs, and supported paid tools before costs occur.</p>
+        <div class="launch-links">
+          <a class="primary" href="/dashboard">Open workspace</a>
+          <a href="/example">Try a budget example</a>
         </div>
-        <form class="composer" id="composer" novalidate>
-          <div class="budget-heading"><span>Try a client report</span><span>Example</span></div>
-          <div class="composer-row">
-            <div class="amount" id="amount">
-              <label for="limit">Budget (USD)</label>
-              <span aria-hidden="true">$</span>
-              <input id="limit" name="limit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0.50" aria-describedby="limit-error price-note" />
-            </div>
-          </div>
-          <div class="quote-preview" hidden>
-            <div><span>First step · AI summary</span><strong id="quote-cost"></strong></div>
-            <progress id="quote-share" aria-label="First step’s maximum share of the job budget"></progress>
-            <p id="quote-caption" aria-live="polite"></p>
-          </div>
-          <button class="primary" id="run" type="submit">Try a $0.50 budget</button>
-          <p class="field-error" id="limit-error" hidden></p>
-          <p class="price-note" id="price-note">Simulated prices · No key or payment required</p>
-          <noscript><p class="price-note">This page needs JavaScript to run a check. The same replay runs from the command line with npm run replay.</p></noscript>
-        </form>
-        <nav class="tour-links" aria-label="Guides">
-          <a href="/docs#quickstart">Guide to your first report</a>
-          <a href="/developers#runner">Try the API</a>
-        </nav>
       </section>
-
-      <section class="frame" aria-labelledby="frame-title">
-        <div class="frame-head">
-          <h2 id="frame-title">Client report</h2>
-          <span class="mode">Example statement</span>
-          <fieldset class="chart-units" aria-label="Show maximum cost as">
-            <button type="button" aria-pressed="true">USD</button>
-            <button type="button" aria-pressed="false">Budget %</button>
-          </fieldset>
-        </div>
-        <p class="frame-status" id="status" role="status" aria-live="polite">Loading the planned requests.</p>
-        <div class="notice" id="notice" role="alert" hidden></div>
-        <p class="plan-context"><strong>Planned steps</strong> Each bar shows the most that step can cost. Run the report to see the actual decisions.</p>
-        <div class="frame-body" id="result"></div>
-
-      </section>
-
-      <section class="compare" id="compare" aria-labelledby="compare-title" hidden>
-        <h2 id="compare-title">Compare runs</h2>
-        <div class="compare-scroll" id="compare-body"></div>
-      </section>
-
-      <section class="sheet-wrap" id="sheet" aria-labelledby="sheet-title" hidden>
-        <h2 id="sheet-title" tabindex="-1">Statement</h2>
-        <div class="paper" id="paper"></div>
-      </section>
-
-      <div class="help-row">
-        <details>
-          <summary>How the limit works</summary>
-          <p>Two calls use $0.43 of a $0.50 budget. The next call needs $0.10. Change the limit and see which calls go through.</p>
-          <p>Each run here is a separate job with its own limit. Nothing is approved or raised on this page.</p>
-        </details>
-        <a id="watch" href="/assets/report.mp4">Watch the 37s film</a>
-        <a href="/review">Try the owner’s decision</a>
-      </div>
       <div class="story coastal-story">
+        <section class="split cost-risk">
+          <div>
+            <p class="chapter">The cost of a retry</p>
+            <h2>One more call can <em>eat into your margin.</em></h2>
+            <p>A research agent can keep buying data and retrying a model long after a fixed-fee report stops paying for itself. Give that report its own limit so a single task can’t spend the whole account budget.</p>
+          </div>
+          <div class="provider-run">
+            <p class="chapter">Recorded run · Replicate</p>
+            <h3>One image delivered. A second request blocked.</h3>
+            <dl>
+              <div><dt>Task budget</dt><dd>$0.003</dd></div>
+              <div><dt>FLUX Schnell image</dt><dd>$0.003</dd></div>
+              <div><dt>Second request</dt><dd>Never sent</dd></div>
+            </dl>
+            <p>One local test with a live Replicate adapter. Cost uses the published price, pending invoice verification.</p>
+            <a href="/proof#provider-record">Inspect the image and statement →</a>
+          </div>
+        </section>
         <section id="how" aria-labelledby="flow-title">
           <p class="chapter">How Vesuna works</p>
-          <h2 id="flow-title">One report. <em>One budget.</em></h2>
-          <p class="overview">You quoted a fixed fee for a client report. Your AI agent uses a model and a paid data service. Both costs come out of your fee, so you set a $0.50 limit for the report.</p>
-          <div class="journey" data-step="3">
-            <fieldset class="step-picks" aria-label="Explore a step in the $0.50 example">
-              <button type="button" aria-pressed="false">1. Summary</button>
-              <button type="button" aria-pressed="false">2. Market data</button>
-              <button type="button" aria-pressed="true">3. Follow-up</button>
-            </fieldset>
-            <div class="pathway" aria-live="polite" aria-atomic="true">
-              <div><span>Your agent</span><strong id="ask">Needs $0.10</strong></div>
-              <div class="connection" aria-hidden="true"></div>
-              <div><span><img src="/assets/mark.svg" width="24" height="24" alt="" />Vesuna</span><strong id="available">$0.07 left</strong></div>
-              <div class="connection" aria-hidden="true"></div>
-              <div><span id="target">AI model</span><strong id="sent">Blocked</strong></div>
-            </div>
-            <p id="why" aria-live="polite">Only $0.07 remains. Vesuna blocks the $0.10 request before it reaches the model. No charge for this step.</p>
-          </div>
-          <p class="scope">Example with simulated prices. Vesuna can check only requests your app routes through it.</p>
+          <h2 id="flow-title">One budget <em>across every step.</em></h2>
+          <ol class="control-steps">
+            <li><h3>Set a task limit</h3><p>Choose the most you’ll spend on a report, ticket, or batch of images.</p></li>
+            <li><h3>Check before spending</h3><p>Your app asks Vesuna to reserve the maximum cost. It sends the request only if the amount fits.</p></li>
+            <li><h3>Track the total</h3><p>Your app reports the actual charge. Vesuna returns any unused amount to the task budget.</p></li>
+          </ol>
         </section>
-        <section class="lab-console" id="budget-lab" aria-labelledby="lab-title">
-          <div class="lab-copy"><p class="chapter">Budget explorer · Simulated prices</p>
-            <h2 id="lab-title">How far will <em>your budget go?</em></h2>
-            <p>Slide the limit to see how many steps the client report can finish. Each step must fit its maximum price before it starts.</p>
-            <label for="lab-limit">Report budget <output id="lab-value" for="lab-limit">$0.50</output></label>
-            <input type="range" id="lab-limit" min="10" max="60" step="1" value="50" />
-            <a href="#try" id="use-limit" class="go">Try this budget yourself</a>
-          </div>
-          <figure class="budget-plot"><figcaption>Cost through the report</figcaption>
-            <svg viewBox="0 0 420 158" aria-hidden="true" focusable="false">
-              <defs><pattern id="plot-grid" width="34" height="24" patternUnits="userSpaceOnUse"><path d="M34 0H0V24" fill="none" stroke="#b9a384" stroke-opacity=".22"/></pattern></defs>
-              <rect width="420" height="158" fill="url(#plot-grid)"/>
-              <path id="plot-fill" fill="#c6986540"/><path id="plot-line" fill="none" stroke="#f1c99c" stroke-width="3"/>
-              <line id="plot-ceiling" x1="8" x2="412" stroke="#a8c9bc" stroke-width="2" stroke-dasharray="5 5"/>
-              <g id="plot-points" fill="#f7d6b3"></g>
-            </svg>
-            <div class="plot-key"><span>Spent</span><span>Budget limit</span></div>
-            <fieldset class="plot-stages" id="plot-stages"><legend>Inspect a step</legend></fieldset>
-            <p id="plot-detail" role="status"></p>
-            <p id="plot-reading" aria-live="polite"></p>
-          </figure>
-        </section>
-        <section class="owner-landscape" id="decision-preview" data-outcome="0" aria-labelledby="decide">
-          <div class="decision-scene">
-            <div class="scene-brand"><img src="/assets/mark.svg" width="30" height="30" alt="" />Vesuna</div>
-            <div class="scene-heading">
-              <p class="chapter">Client report · Example</p>
-              <h2 id="decide">The next call<br /><em>costs ten cents.</em></h2>
-              <p>Your agent has seven cents left. See what happens when you stop the report, change the route, or approve a higher limit.</p>
-            </div>
-            <ol class="decision-route">
-              <li><small>01 · Summary</small><strong>$0.18 spent</strong></li>
-              <li><small>02 · Market data</small><strong>$0.25 spent</strong></li>
-              <li><small>03 · Follow-up</small><strong id="preview-result">Blocked</strong></li>
-            </ol>
-          </div>
-          <div class="decision-paper">
-            <div>
-              <h3>Your decision</h3>
-              <fieldset hidden><legend>Preview a simulated outcome</legend>
-                <button type="button" aria-pressed="true">Stop here</button>
-                <button type="button" aria-pressed="false">Use compact</button>
-                <button type="button" aria-pressed="false">Raise and retry</button>
-              </fieldset>
-              <a href="/review">Try owner review</a>
-            </div>
-            <div class="scene-receipt" role="status" aria-atomic="true">
-              <dl><div><dt>Job limit</dt><dd id="preview-limit">$0.50</dd></div>
-              <div><dt>Total spent</dt><dd id="preview-spent">$0.43</dd></div>
-              <div><dt>Left</dt><dd id="preview-left">$0.07</dd></div></dl>
-              <p id="outcome-note">Keep the summary and market data. The follow-up stays blocked.</p>
-            </div>
-          </div>
-        </section>
-        <section class="split use-story" aria-labelledby="who">
+        <section class="split use-story">
           <div>
-            <p class="chapter">Who it’s for</p>
+            <p class="chapter">Spending controls</p>
+            <h2>Know when to stop <em>and who can approve more.</em></h2>
+          </div>
+          <div class="questions">
+            <details open><summary>Prevent runaway retries</summary><p>Each approved request holds its share of the budget. Parallel calls and retries can use only what remains.</p></details>
+            <details><summary>Keep increases in the owner’s hands</summary><p>When a step costs too much, the operator can request a higher limit. The owner decides whether to grant it.</p><a href="/review">Try an owner decision</a></details>
+            <details><summary>Trace costs back to a task</summary><p>Check the statement for confirmed charges, pending amounts and blocked calls. Export it as CSV for a margin review.</p><a href="/docs#statements">Read a statement</a></details>
+          </div>
+        </section>
+        <section class="split build-story" aria-labelledby="who">
+          <div>
+            <p class="chapter">Use cases</p>
             <h2 id="who">Where would you <em>set a limit?</em></h2>
-            <p>Your provider may cap spending for a whole account. Vesuna lets you cap one client’s report across the model and data services it uses.</p>
           </div>
           <div class="questions">
-            <details name="uses" open><summary>Agencies quoting a fixed fee</summary><p>Set a ceiling for research on one client report. Download its statement to see how much of your fee went to models and data.</p><a href="#budget-lab">Estimate a report budget</a></details>
-            <details name="uses"><summary>Teams running recurring research</summary><p>Start each weekly brief as a new job. One unusually long investigation can reach its own limit without using the next report’s allowance.</p><a href="#try">Try a separate report</a></details>
-            <details name="uses"><summary>Developers building agent workflows</summary><p>Route supported paid steps through the same job ID. Handle a block in your app before another attempt reaches a provider.</p><a href="/developers#runner">Send a test request</a></details>
+            <details name="uses" open><summary>Client research</summary><p>Protect the margin on a fixed-fee report by counting model calls and paid data lookups against the same allowance.</p></details>
+            <details name="uses"><summary>Support automation</summary><p>Give each ticket its own budget. Escalate a difficult case to a person when another model call would exceed the limit.</p></details>
+            <details name="uses"><summary>Creative production</summary><p>Set a cap for a batch of product images so a series of regenerations can’t consume another campaign’s allocation.</p></details>
           </div>
         </section>
-        <section class="split build-story" aria-labelledby="integrate">
-          <div>
-            <p class="chapter">For developers</p>
-            <h2 id="integrate">Check the cost <em>before sending.</em></h2>
-            <p>Put Vesuna between your agent and its paid tools. Create one job per task and submit each operation through its ID. Vesuna reserves the quoted maximum, then releases any unused amount.</p>
-            <a href="/developers#runner" class="go">Send a test request</a>
-          </div>
-          <div class="trace">
-            <p class="trace-title">Workspace API · Simulated quote</p>
-            <div class="quote-case">
-              <fieldset hidden><legend>Check a follow-up with $0.07 left</legend>
-                <button type="button" aria-pressed="true" data-quote="standard">$0.10 standard</button>
-                <button type="button" aria-pressed="false" data-quote="compact">$0.06 compact</button>
-              </fieldset>
-              <code>POST /v1/jobs/{id}/operations</code>
-              <div class="quote-decision" data-state="blocked" role="status" aria-atomic="true">
-                <strong>Blocked before dispatch</strong>
-                <p>The $0.10 quote exceeds the $0.07 remaining. Nothing is sent.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section class="checks" aria-labelledby="check-title">
-          <div class="proof-intro"><p class="chapter">Verification</p>
-          <h2 id="check-title">See what went through.</h2>
-          <p>Run the example and check the <strong>Sent</strong> column on the statement. A blocked request shows 0. Export the same record as JSON or CSV.</p></div>
-          <a class="live-slip" href="/proof#provider-record">
-            <span class="slip-head"><strong>Recorded provider run</strong><span>Replicate / FLUX.1</span></span>
-            <span class="slip-flow">
-              <span><small>Job limit</small><strong>$0.003</strong></span>
-              <span><small>First image</small><strong>Sent once</strong></span>
-              <span><small>Next request</small><strong>Blocked</strong></span>
-            </span>
-            <span class="slip-end">Inspect the provider receipt <b aria-hidden="true">↗</b></span>
-          </a>
-          <p class="evidence" id="evidence">Checks pending. <a href="/proof">Open the proof page</a></p>
-        </section>
-        <section class="split" id="faq" aria-labelledby="faq-title">
-          <div>
-            <p class="chapter">FAQ</p>
-            <h2 id="faq-title">Before your <em>first run.</em></h2>
-            <div id="faq-search-tools" hidden><label for="faq-search">Find a question</label><input id="faq-search" type="search" placeholder="Try “API key” or “payment”" /><button type="button" id="faq-clear" hidden>Clear search</button><p id="faq-count" role="status"></p></div>
-            <nav class="faq-links" aria-label="FAQ topics">
-              <a href="#faq-start">Getting started</a>
-              <a href="#faq-cost">Budgets and payments</a>
-              <a href="#faq-connect">Connecting an agent</a>
-            </nav>
-          </div>
-          <div class="questions">
-            <h3 class="faq-group" id="faq-start">Getting started</h3>
-            <details><summary>What does Vesuna do?</summary><p>It controls what an AI agent can spend on one task. You choose a limit. Vesuna checks each paid step against what’s left before sending it.</p></details>
-            <details><summary>Who needs a budget per job?</summary><p>Start with work that has a fixed price or allowance. Examples include a client report, a research brief or one automated task in a larger workflow.</p></details>
-            <details><summary>Is Vesuna an AI model or a wallet?</summary><p>Vesuna is software that checks costs. Your agent plans the work and your configured providers run approved requests.</p></details>
-            <details><summary>Do I need an API key to try it?</summary><p>No. <a href="#try">Run the example</a> with the budget already filled in. The separate workspace API uses a server-side token.</p></details>
-            <details><summary>Does the example cost real money?</summary><p>No. All prices here are simulated. The example shows spending decisions and a statement. It does not buy data or generate a real report.</p></details>
-            <h3 class="faq-group" id="faq-cost">Budgets and payments</h3>
-            <details><summary>Does Vesuna hold my money?</summary><p>No. A reservation earmarks part of the job budget in a ledger. It does not transfer funds. In a live setup the provider bills its own account.</p></details>
-            <details><summary>How does it stop a request?</summary><p>The full quoted maximum has to fit after confirmed costs and outstanding reservations. If it doesn’t fit, Vesuna records the block and keeps the request from the provider.</p></details>
-            <details><summary>How is this different from an API spending limit?</summary><p>An account limit can cover an entire team at one provider. A Vesuna limit follows a single job across supported providers. You can use both limits together.</p></details>
-            <h3 class="faq-group" id="faq-connect">Connecting an agent</h3>
-            <details><summary>Can my agent bypass Vesuna?</summary><p>Yes, if it can call a provider directly. Keep provider credentials on the server and route paid actions through Vesuna. Direct calls are outside the job budget.</p></details>
-            <details><summary>Which providers can I use?</summary><p>The example on this page uses simulated model and data services. The self-hosted code includes an optional Anthropic adapter for fixed tools. That adapter has been tested with a stand-in. A separate <a href="/proof#provider-record">recorded Replicate image request</a> shows a live dispatch. Invoice reconciliation is pending.</p></details>
-            <details><summary>How do I connect my agent?</summary><p>In your backend, create a job, then submit supported operations using its ID. Follow the <a href="/developers#workspace">backend setup guide</a>. The example on this page accepts predefined actions, not arbitrary prompts or URLs.</p></details>
+        <section class="connect-agent">
+          <p class="chapter">For developers</p>
+          <h2>Connect <em>your agent.</em></h2>
+          <p>Keep your provider keys in your backend. Before each paid call, check the budget through the workspace API. Vesuna tracks the charges your app reports. Calls that bypass the check fall outside the limit.</p>
+          <div class="launch-links">
+            <a class="primary" href="/developers#runner">Try the API</a>
+            <a href="/docs#workspace-api">Read the integration guide →</a>
           </div>
         </section>
       </div>
-      <dialog id="film" aria-labelledby="film-title">
-        <div><h2 id="film-title">One client report, one budget</h2><form method="dialog"><button type="submit" class="secondary">Close</button></form></div>
-        <video playsinline controls preload="none" aria-label="Vesuna budget walkthrough" src="/assets/report.mp4">
-          <track kind="captions" src="/assets/report.vtt" srclang="en" label="English" default />
-        </video>
-        <p>Example job with simulated prices. <a href="/review">Try the decision yourself</a></p>
-      </dialog>
     </main>
     <footer class="site-footer">
       <div class="engraving" aria-hidden="true">
@@ -288,12 +127,12 @@
       <div class="rules">
         <div class="footer-brand">
           <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
-          <p>Job budgets for AI agents</p>
+          <p>Spending control for AI agents</p>
           <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
         </div>
         <nav class="footer-links" aria-label="Product">
           <h2>Product</h2>
-          <a href="/#try">Try a budget</a>
+          <a href="/example">Try a budget</a>
           <a href="/docs#quickstart">First-report guide</a>
           <a href="/#how">How it works</a>
           <a href="/review">Owner review</a>
@@ -310,13 +149,13 @@
           <a href="/proof">Test results</a>
           <a href="/status">System status</a>
           <a href="/links">Official links</a>
-          <a href="/#faq">FAQ</a>
+          <a href="/example#faq">FAQ</a>
         </nav>
       </div>
       <div class="build">
         <span>© 2026 Vesuna</span>
-        <span>Examples · Simulated prices</span>
-        <span>Build <span data-build>not loaded</span></span>
+
+        <a href="/status">Service status</a>
         <a href="#top">Back to top ↑</a>
       </div>
     </footer>

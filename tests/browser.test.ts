@@ -61,7 +61,7 @@ async function open(options: { width?: number; height?: number; reducedMotion?: 
   });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => requests.push(request.url()));
-  await page.goto(`${app.url}${options.path ?? '/'}`);
+  await page.goto(`${app.url}${options.path ?? '/example'}`);
   if (!options.path) await page.getByText('Planned', { exact: true }).first().waitFor();
   return { context, page, errors, requests };
 }
@@ -495,7 +495,7 @@ test('a scenario that cannot load says so and offers a retry that works', async 
   const page = await context.newPage();
   let fail = true;
   await page.route('**/api/example/scenario', (route) => (fail ? route.abort('connectionfailed') : route.continue()));
-  await page.goto(`${app.url}/`);
+  await page.goto(`${app.url}/example`);
   await page.getByText('The planned requests could not be loaded.').waitFor();
   assert.ok(await page.locator('#run').isDisabled());
   fail = false;

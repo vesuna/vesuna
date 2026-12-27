@@ -97,6 +97,7 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
   const origin = publicOrigin(configuredOrigin);
   const routes = [
     route('GET', '/', () => page(files, 'index.html', origin)),
+    route('GET', '/example', () => page(files, 'example.html', origin)),
     route('GET', '/review', () => page(files, 'review.html', origin)),
     route('GET', '/proof', () => page(files, 'proof.html', origin)),
     route('GET', '/assets/veil\\.mp4', ({ req }) => video(files, 'veil', req.headers.range)),
