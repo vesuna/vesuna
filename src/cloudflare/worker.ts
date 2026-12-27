@@ -83,7 +83,7 @@ export class Ledger extends DurableObject<Env> {
         const store = env.VESUNA_COSTS;
         if (!store) return;
         try {
-          return (await store.get<import('../provider-costs.ts').Snapshot>('current', 'json')) ?? undefined;
+          return (await store.get<import('../provider-costs.ts').Snapshot>('cloud-v1', 'json')) ?? undefined;
         } catch {
           return undefined;
         }
