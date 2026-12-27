@@ -3426,3 +3426,35 @@ body.inner-coast main + .site-footer .engraving {
     font-size: 0.8rem;
   }
 }
+
+.run-covers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+#run-proof .run-covers .run-art {
+  width: 100%;
+  margin: 0;
+  display: block;
+  text-decoration: none;
+}
+#run-proof .run-covers .run-art img {
+  height: auto;
+  mask-image: linear-gradient(transparent, black 10%, black 88%, transparent);
+}
+.run-covers .run-art span {
+  position: static;
+  display: block;
+  color: #ffcea0;
+  padding-top: 0.3rem;
+}
+.run-timeline [data-outcome="approved"] {
+  background: linear-gradient(90deg, transparent, #eaa05c19, transparent);
+}
+.run-timeline [data-outcome="approved"] strong {
+  color: #ffda96;
+}
+.run-timeline [data-outcome="approved"] strong::before {
+  content: "↑";
+}

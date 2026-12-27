@@ -8,7 +8,8 @@
     [
       pairedId,
       {
-        label: 'Voice + image',
+        label: 'Owner approval',
+        retry: { id: 'gg088bsyedrzw0d2pz8rw6rpar', src: '/assets/lighthouse-alternate.webp', alt: 'Open the alternate cover generated after approval' },
         description: description?.textContent,
         image: { id: 'pjvwygtah1rzw0d2pz4snak2jm', src: '/assets/lighthouse.webp', alt: 'Open the generated image of a lighthouse and a sailboat at dawn' },
         voice: {
@@ -74,6 +75,37 @@
     );
   }
 
+  function cover(asset, caption, landscape) {
+    return el(
+      'a',
+      { class: 'run-art', href: asset.src },
+      el('img', { src: asset.src, alt: asset.alt, width: landscape ? 1344 : 1024, height: landscape ? 768 : 1024 }),
+      el('span', { text: caption + ' ↗' }),
+    );
+  }
+
+  function approvalRow(request) {
+    const increase = usd(BigInt(request.requestedMicros) - BigInt(request.fromMicros));
+    return el(
+      'li',
+      { 'data-outcome': 'approved' },
+      el('strong', { text: 'Approved' }),
+      el(
+        'div',
+        null,
+        el('b', { text: 'Owner approved an extra ' + increase }),
+        el('p', {
+          text:
+            'The operator requested a new limit of ' +
+            usd(request.requestedMicros) +
+            '. Approval raised the budget from ' +
+            usd(request.fromMicros) +
+            ' without sending a request.',
+        }),
+      ),
+    );
+  }
+
   function showStatement(job, path) {
     const totals = job.totals;
     const operations = job.operations;
@@ -84,12 +116,31 @@
     const image = matches(run?.image, 'replicate') && run.image;
     const voice = matches(run?.voice, 'deepgram') && run.voice;
     if (homeLink && (job.mode !== 'live' || (run.image && !image) || (run.voice && !voice))) throw new Error('Featured run unavailable');
+    const retry = matches(run?.retry, 'replicate') && run.retry;
+    const approval =
+      retry &&
+      job.limitRequests.find(
+        (request) =>
+          request.requestId === '959297f5-db23-4089-9f20-b11199200ad2' &&
+          request.state === 'approved' &&
+          job.limitHistory.some((change) => change.fromMicros === request.fromMicros && change.toMicros === request.requestedMicros),
+      );
+    const timeline = operations.map((op, i) => {
+      if (approval && op.operationId === '50a8b04c-1162-43bb-9629-4d1e60a55ee7' && op.state === 'denied') {
+        const spent = operations.slice(0, i).reduce((sum, prior) => sum + BigInt(prior.confirmedMicros ?? 0), 0n);
+        return [decisionRow(op, BigInt(approval.fromMicros) - spent, true), approvalRow(approval)];
+      }
+      if (approval && op.providerRequestId === retry.id) {
+        return decisionRow({ ...op, label: op.label + ' (retry)' }, null, true);
+      }
+      return decisionRow(op, !job.limitHistory.length && i > lastSpend ? totals.availableMicros : null, voice);
+    });
     const model = [voice && 'Deepgram · Aura-2 Thalia', image && 'Replicate · FLUX Schnell'].filter(Boolean).join(' / ');
     const providers = [...new Set(operations.map((op) => op.provider))].join(', ');
     const budget = el(
       'dl',
       { class: 'run-budget' },
-      fact('Budget', usd(job.limitMicros)),
+      fact(approval ? 'Final limit' : 'Budget', usd(job.limitMicros)),
       fact('Spent', usd(totals.confirmedMicros)),
       fact('Left', usd(totals.availableMicros)),
     );
@@ -107,15 +158,9 @@
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
           BigInt(totals.heldMicros) > 0n ? el('p', { text: usd(totals.heldMicros) + ' still on hold' }) : null,
         ),
-        image
-          ? el(
-              'a',
-              { class: 'run-art', href: image.src },
-              el('img', { src: image.src, alt: image.alt, width: voice ? 1344 : 1024, height: voice ? 768 : 1024 }),
-              el('span', { text: 'View output ↗' }),
-            )
-          : null,
+        image && !retry ? cover(image, 'View output', voice) : null,
       ),
+      image && retry ? el('div', { class: 'run-covers' }, cover(image, 'Original', true), cover(retry, 'After approval', true)) : null,
       voice
         ? el(
             'div',
@@ -130,13 +175,7 @@
             ),
           )
         : null,
-      operations.length
-        ? el(
-            'ol',
-            { class: 'run-timeline' },
-            operations.map((op, i) => decisionRow(op, !job.limitHistory.length && i > lastSpend ? totals.availableMicros : null, voice)),
-          )
-        : el('p', { text: 'No requests recorded yet.' }),
+      operations.length ? el('ol', { class: 'run-timeline' }, timeline) : el('p', { text: 'No requests recorded yet.' }),
       !homeLink
         ? el('a', { href: path, text: 'Inspect this statement (JSON) →' })
         : el('p', { class: 'run-source', text: 'The Vesuna team reported the cost at the published rate. Invoice verification is pending.' }),
