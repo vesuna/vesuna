@@ -370,7 +370,7 @@
     $('wallet-part').hidden = !walletEnabled;
     $('wallet-out').hidden = wallet !== null;
     $('wallet-in').hidden = wallet === null;
-    $('wallet-title').textContent = wallet ? 'Your workspaces' : 'Sign in with a wallet';
+    $('wallet-title').textContent = wallet ? 'Your workspaces' : 'Use a linked wallet';
     // The wallet may have just signed in or out while this view was open, so the shell around it is chosen again.
     if (!$('signed-out').hidden) show('out');
     if (!wallet) return;

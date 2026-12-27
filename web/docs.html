@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vesuna documentation</title>
-    <meta name="description" content="Learn how Vesuna checks job budgets, handles approvals and retries, and records each provider request in a statement." />
+    <meta name="description" content="Set a budget for an AI task, connect your backend, handle a blocked request and check charges against the job statement." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Vesuna documentation" />
-    <meta property="og:description" content="Learn how Vesuna checks job budgets, handles approvals and retries, and records each provider request in a statement." />
+    <meta property="og:description" content="Set a budget for an AI task, connect your backend, handle a blocked request and check charges against the job statement." />
     <meta property="og:url" content="{{origin}}/docs" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -48,9 +48,9 @@
     <main id="main" class="manual">
       <header class="manual-heading">
         <div><p class="chapter">Vesuna documentation</p>
-          <h1>The job budget <em>manual.</em></h1>
-          <p>Choose how much an AI agent can spend on one task. Run a sample report and see exactly which paid step Vesuna stops.</p>
-          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Run your first report</a><a href="/developers#runner">Try the API</a></nav></div>
+          <h1>Control spending <em>per AI task.</em></h1>
+          <p>Start with a sample report or connect your own agent. Vesuna tracks each task as a job with one spending limit.</p>
+          <nav class="manual-start" aria-label="Start here"><a href="#quickstart">Run your first report</a><a href="#workspace-api">Connect your agent</a></nav></div>
         <figure class="manual-ledger">
           <figcaption>Client report <span>Simulated prices</span></figcaption>
           <dl><div><dt>Job limit</dt><dd>$0.50</dd></div><div><dt>Already spent</dt><dd>$0.43</dd></div><div><dt>Available for the next call</dt><dd>$0.07</dd></div></dl>
@@ -112,31 +112,36 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
 
-            <p>The example on this site uses a session cookie and CSRF token. For your own integration, <a href="/dashboard">open a workspace</a> and keep its token on your backend. The command below runs against your own copy of the server instead: <a href="/developers#workspace">set up the local server and its token</a> first.</p>
-            <p>With the local server running on port 8787 and <code>VESUNA_TOKEN</code> set in your shell, create a $0.50 job:</p>
-            <pre><code>curl --fail-with-body -sS localhost:8787/v1/jobs \
+            <p><a href="/dashboard">Open a workspace</a> and save its operator token as <code>VESUNA_TOKEN</code> on your backend. Keep the owner token for approvals. The command below creates a $0.50 budget on the hosted service. It makes no provider call.</p>
+            <pre><code>curl --fail-with-body -sS https://vesuna.app/v1/jobs \
   -H "Authorization: Bearer $VESUNA_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"policyId":"market-brief","clientRef":"client-report","limitMicros":"500000"}'</code></pre>
-            <p>Amounts use decimal strings in millionths of one US dollar. Keep the returned <code>jobId</code>. Submit each step to <code>POST /v1/jobs/{id}/operations</code> with the registered provider, tool, a label, and an <code>Idempotency-Key</code>. Read the response’s <code>decision</code> and <code>state</code>: a blocked operation can return HTTP 200.</p>
+  -d '{"policyId":"caller-reported","clientRef":"client-report","limitMicros":"500000"}'</code></pre>
+            <p>Save the returned <code>jobId</code>. Amounts are strings in millionths of a US dollar. Use the same job for every paid step of this task.</p>
+            <dl>
+              <div><dt>Reserve</dt><dd>Post the maximum cost to <code>/v1/jobs/{id}/reservations</code> with a unique <code>Idempotency-Key</code>. Check <code>decision</code> even on HTTP 200. Only <code>allowed</code> lets your app call the provider.</dd></div>
+              <div><dt>Report the charge</dt><dd>Send <code>chargedMicros</code> and the provider request ID to <code>POST /v1/jobs/{id}/operations/{operationId}/settlement</code>. Vesuna returns any unused amount to the budget.</dd></div>
+              <div><dt>Release a hold</dt><dd>If you confirm the call cost nothing, send <code>{}</code> to <code>POST /v1/jobs/{id}/operations/{operationId}/release</code>.</dd></div>
+            </dl>
+            <p><a href="/developers#workspace">See the reservation example</a> or <a href="/developers#runner">try the API without a token</a>.</p>
           </section>
           <section id="approval"><h2>Decide what happens after a block</h2>
             <p>With $0.07 left, the operator can stop the job, choose an eligible cheaper route, or request a new total limit. In the example a compact short answer quotes at most $0.06 and costs $0.05.</p>
             <dl><div><dt>Request</dt><dd>The operator posts the proposed total to <code>/v1/jobs/{id}/amendments</code>. For a $0.03 increase from $0.50, send <code>{"limitMicros":"530000"}</code>.</dd></div>
             <div><dt>Approve or reject</dt><dd>The owner posts the amendment ID, decision, and expected policy version to <code>/v1/jobs/{id}/approvals</code>. Approval raises the ceiling. The blocked step is still unsent.</dd></div>
-            <div><dt>Continue</dt><dd>Submit a new operation with a new key. Vesuna checks a fresh quote against the updated balance before dispatch.</dd></div></dl>
+            <div><dt>Continue</dt><dd>Request a new reservation with a new key. Send the provider call only if the new amount fits and Vesuna returns <code>allowed</code>.</dd></div></dl>
             <a href="/review">Play both roles on one example job</a>
           </section>
-          <section id="recovery"><h2>Retries and recovery</h2><p>First check whether the provider already received the request. The job statement shows dispatches and any money still on hold.</p>
-            <dl><div><dt>Lost HTTP response</dt><dd>Repeat the same operation with the original payload and idempotency key. Reusing that key with different input can return <code>409</code>.</dd></div>
-            <div><dt>Unknown provider result</dt><dd>A pending hold still counts against the budget. Use <code>POST /v1/jobs/{id}/operations/{operationId}/reconcile</code> to check the provider record before starting another operation.</dd></div>
+          <section id="recovery"><h2>Retries and recovery</h2><p>Check the provider record before retrying. For workspace calls, your backend tracks delivery and reports the charge. A reservation alone does not confirm delivery.</p>
+            <dl><div><dt>Lost HTTP response</dt><dd>Retry a reservation with the original payload and idempotency key. Check whether your app already sent the provider call before sending it again. Reusing that key with different input can return <code>409</code>.</dd></div>
+            <div><dt>Unknown provider result</dt><dd>A pending hold still counts against the budget. For a workspace call, verify the outcome with your provider before settling or releasing the hold.</dd></div>
             <div><dt>Stale approval</dt><dd>Reload the job before deciding. Check the current limit and policy version so the owner sees what they are approving.</dd></div>
             <div><dt>Rate limit</dt><dd>For <code>429</code>, respect the <code>Retry-After</code> header. For a <code>403</code>, check the actor’s role or the browser session’s CSRF token and origin.</dd></div></dl>
           </section>
-          <section id="statements"><h2>Read the statement</h2><p>Start with three questions: What was charged? Which calls reached a provider? Is any money still on hold? After you <a href="#quickstart">run the sample report</a>, open its JSON statement to see those answers for your own job.</p>
-            <p>Fetch <code>GET /v1/jobs/{id}/statement</code> for the itemized record. Append <code>?format=csv</code> for a spreadsheet. In the homepage example, use the statement export buttons on the completed or blocked job.</p>
-            <p>Compare confirmed charges, outstanding holds, dispatch counts, and limit changes. A blocked step has zero dispatches. An unresolved provider reply can leave money on hold until reconciliation finishes.</p>
-            <p>Open <a href="/proof">Proof</a> for checks tied to the serving build and the <a href="/proof#provider-record">recorded Replicate request</a> for live dispatch evidence. The recorded price uses the published unit price. Invoice reconciliation is pending. For the server’s current database response, open <a href="/status">Status</a>.</p>
+          <section id="statements"><h2>Read the statement</h2><p>Start with three questions: What was charged? Which requests were blocked? Is any money still on hold? After you <a href="#quickstart">run the sample report</a>, open its JSON statement to see those answers for your own job.</p>
+            <p>Fetch <code>GET /v1/jobs/{id}/statement</code> for the itemized record. Append <code>?format=csv</code> for a spreadsheet. In the <a href="/example">budget example</a>, use the statement export buttons on the completed or blocked job.</p>
+            <p>Compare the confirmed charges and remaining holds with your limit. Workspace charges come from your backend. Match the provider request ID to your own records to verify a charge.</p>
+            <p>Inspect the <a href="/proof#workspace-records">hosted workspace statement</a> to see why a second image request was blocked. <a href="/proof#proof-body">Release checks</a> cover the current build. For the server’s current database response, open <a href="/status">Status</a>.</p>
           </section>
         </div>
       </div>
@@ -150,7 +155,7 @@ npm run replay -- --cap 0.53</code></pre></details>
       <div class="rules">
         <div class="footer-brand">
           <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
-          <p>Job budgets for AI agents</p>
+          <p>Spending control for AI agents</p>
           <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
         </div>
         <nav class="footer-links" aria-label="Product">
@@ -163,7 +168,7 @@ npm run replay -- --cap 0.53</code></pre></details>
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
           <a href="/developers#runner">Try the API</a>
-          <a href="/developers#workspace">Local setup</a>
+          <a href="/developers#local">Local setup</a>
           <a href="/dashboard">Open a workspace</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
@@ -177,7 +182,7 @@ npm run replay -- --cap 0.53</code></pre></details>
       </div>
       <div class="build">
         <span>© 2026 Vesuna</span>
-        <span>Examples · Simulated prices</span>
+        <span>Documentation</span>
         <span>Build <span data-build>not loaded</span></span>
         <a href="#top">Back to top ↑</a>
       </div>

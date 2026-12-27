@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vesuna example: one job, one owner decision</title>
-    <meta name="description" content="Your agent is $0.03 short. Do you approve? Try both decisions on a simulated job and inspect the record of each call." />
+    <meta name="description" content="Practice an owner decision when an AI task exceeds its budget. Compare a cheaper route, stopping the task and approving an increase." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Vesuna example: one job, one owner decision" />
-    <meta property="og:description" content="Your agent is $0.03 short. Do you approve? Try both decisions on a simulated job and inspect the record of each call." />
+    <meta property="og:description" content="Practice an owner decision when an AI task exceeds its budget. Compare a cheaper route, stopping the task and approving an increase." />
     <meta property="og:url" content="{{origin}}/review" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -53,7 +53,7 @@
     <main id="main">
       <section class="intro review-intro">
         <div class="review-brief">
-        <p class="eyebrow">Owner review</p>
+        <p class="eyebrow">Owner review · Example</p>
         <h1>Your agent is $0.03 short. <em>Do you approve?</em></h1>
         <p class="lede">Your agent has used $0.43 of a $0.50 budget. Its next call needs $0.10. Choose a cheaper option, stop the job or ask the owner for the extra $0.03. You play both roles here.</p>
           <dl class="review-equation">
@@ -117,11 +117,12 @@
       <div class="help-row">
         <details>
           <summary>What the owner decides</summary>
-          <p>The operator can ask for a higher limit. Asking changes nothing. Only the owner can raise the limit, and raising it sends nothing: the blocked request stays blocked, and the operator has to send a new one, which gets a fresh quote and must fit in full.</p>
+          <p>Approval increases the budget. The operator still has to request the next step, and its full cost must fit the new balance.</p>
           <p>On this page you play both people, inside one disposable example job. In a workspace the server checks the caller's role, and an operator who tries to approve is refused.</p>
           <p>A higher limit never widens the data policy. A route the policy excludes stays excluded at any budget.</p>
         </details>
-        <a href="/">Compare two separate jobs at different limits</a>
+        <a href="/example">Compare two budgets</a>
+        <a href="/docs#approval">Handle approvals in your app</a>
       </div>
     </main>
     <footer class="site-footer">
@@ -133,7 +134,7 @@
       <div class="rules">
         <div class="footer-brand">
           <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
-          <p>Job budgets for AI agents</p>
+          <p>Spending control for AI agents</p>
           <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
         </div>
         <nav class="footer-links" aria-label="Product">
@@ -146,7 +147,7 @@
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
           <a href="/developers#runner">Try the API</a>
-          <a href="/developers#workspace">Local setup</a>
+          <a href="/developers#local">Local setup</a>
           <a href="/dashboard">Open a workspace</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
@@ -160,7 +161,7 @@
       </div>
       <div class="build">
         <span>© 2026 Vesuna</span>
-        <span>Examples · Simulated prices</span>
+        <span>Simulated decisions</span>
         <span>Build <span data-build>not loaded</span></span>
         <a href="#top">Back to top ↑</a>
       </div>

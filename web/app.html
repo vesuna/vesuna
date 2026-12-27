@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dashboard: Vesuna</title>
-    <meta name="description" content="Open a Vesuna workspace, give each job a dollar limit, and see what your agent's code holds and spends against it." />
+    <meta name="description" content="Set a spending limit for each AI task. Track reported charges, review requests for more budget and export a statement for each job." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vesuna" />
     <meta property="og:title" content="Dashboard: Vesuna" />
-    <meta property="og:description" content="Open a Vesuna workspace, give each job a dollar limit, and see what your agent's code holds and spends against it." />
+    <meta property="og:description" content="Set a spending limit for each AI task. Track reported charges, review requests for more budget and export a statement for each job." />
     <meta property="og:url" content="{{origin}}/dashboard" />
     <meta property="og:image" content="{{origin}}/assets/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -48,7 +48,7 @@
     </header>
     <main id="main">
       <div class="page records-page console">
-        <header class="records-head"><h1>Workspace console</h1><p>Give each job a dollar limit, then see what your agent's code holds and spends against it.</p></header>
+        <header class="records-head"><h1>Control agent spending</h1><p>Create a workspace to set task budgets and review charges. Returning users can sign in with a linked wallet or a workspace token.</p></header>
         <p class="lede" id="console-state">Checking this server.</p>
         <p class="actions" id="boot-retry-row" hidden><button type="button" class="secondary" id="boot-retry">Try again</button></p>
         <p class="visually-hidden" id="console-live" role="status" aria-live="polite"></p>
@@ -74,9 +74,9 @@
         </aside>
         <div class="entry" id="signed-out" hidden>
           <section class="console-block wallet-block" id="wallet-part" aria-labelledby="wallet-title" hidden>
-            <h2 id="wallet-title" tabindex="-1">Sign in with a wallet</h2>
+            <h2 id="wallet-title" tabindex="-1">Use a linked wallet</h2>
             <div id="wallet-out">
-              <p>A wallet linked to your workspace opens it without a token and can replace a token you lost. Your wallet signs one message. No transaction is sent.</p>
+              <p>Sign one message to access linked workspaces. This sends no transaction. You can also create a workspace below without a wallet.</p>
               <p class="form-error" role="alert" id="wallet-error"></p>
               <div class="actions"><button type="button" class="primary" id="wallet-connect">Sign in</button></div>
             </div>
@@ -91,7 +91,7 @@
           <section class="console-block" aria-labelledby="open-title">
             <h2 id="open-title" tabindex="-1">Open a workspace</h2>
             <div id="create-part">
-              <p>A workspace has no email and no password. You get two tokens: an owner token for you and an operator token for your agent's code.</p>
+              <p>Choose a name to get started. Keep the owner token for approvals and use the operator token on your backend.</p>
               <form id="create-form" novalidate>
                 <label for="workspace-name">Workspace name</label>
                 <input id="workspace-name" name="name" type="text" maxlength="80" autocomplete="organization" aria-describedby="workspace-name-hint" />
@@ -140,7 +140,7 @@
             <div class="dash-first" id="dash-first" hidden>
               <div>
                 <h3>Create your first job</h3>
-                <p>Give one piece of client work a dollar limit. Your agent's code then asks that job before each paid request.</p>
+                <p>A job tracks one AI task. Set its budget, then open the code example to connect your agent.</p>
               </div>
               <div class="actions"><button type="button" class="primary" data-go="new">Create a job</button><button type="button" class="secondary" data-go="code">See the code</button></div>
             </div>
@@ -178,9 +178,9 @@
 
             <section class="console-block" data-pane="new" aria-labelledby="new-job-title">
               <h2 id="new-job-title" tabindex="-1">New job</h2>
-              <p>A job is one piece of client work with a fixed dollar limit. Your agent's code asks this job before each paid request.</p>
+              <p>Set one limit across the models, APIs and tools your task uses. Your backend must check this budget before each paid call.</p>
               <form id="job-form" novalidate>
-                <label for="job-ref">Client reference</label>
+                <label for="job-ref">Task reference</label>
                 <input id="job-ref" name="clientRef" type="text" maxlength="200" autocomplete="off" aria-describedby="job-ref-hint" />
                 <p class="hint" id="job-ref-hint">Your own name for the work, such as an invoice or ticket number.</p>
                 <label for="job-limit">Limit in dollars</label>
@@ -310,11 +310,11 @@
         </div>
 
         <section class="console-block" data-pane="code" id="from-code" aria-labelledby="code-title">
-          <h2 id="code-title" tabindex="-1">Use it from your code</h2>
+          <h2 id="code-title" tabindex="-1">Connect your agent</h2>
           <p>The limit only works if your code asks before every paid request and stops when the answer is blocked. Vesuna never calls the provider and never sees your provider key. Your code makes the call and reports what it cost.</p>
           <div class="block-head"><p id="code-note">Node 20 or newer. Set <code>VESUNA_TOKEN</code> to your operator token.</p><button type="button" class="copy" data-copy="agent-code" data-copy-name="example">Copy code</button></div>
           <pre><code id="agent-code"></code></pre>
-          <p>Every route and field is in <a href="/docs">the docs</a>. The <a href="/developers">developer guide</a> has an example you can run on simulated prices.</p>
+          <p>Follow the <a href="/docs#workspace-api">workspace API guide</a> or <a href="/developers#runner">test a request with simulated prices</a>.</p>
         </section>
       </div>
     </main>
@@ -327,7 +327,7 @@
       <div class="rules">
         <div class="footer-brand">
           <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
-          <p>Job budgets for AI agents</p>
+          <p>Spending control for AI agents</p>
           <nav class="social-links footer-social" aria-label="Vesuna profiles"><a href="https://x.com/useVesuna" rel="noreferrer" aria-label="Vesuna on X"><img src="/assets/x.svg" alt="X" width="19" height="20" /></a><a href="https://github.com/vesuna/vesuna" rel="noreferrer" aria-label="Vesuna on GitHub"><img src="/assets/github.svg" alt="GitHub" width="21" height="21" /></a></nav>
         </div>
         <nav class="footer-links" aria-label="Product">
@@ -340,7 +340,7 @@
         <nav class="footer-links" aria-label="Developers">
           <h2>Developers</h2>
           <a href="/developers#runner">Try the API</a>
-          <a href="/developers#workspace">Local setup</a>
+          <a href="/developers#local">Local setup</a>
           <a href="/dashboard">Open a workspace</a>
         </nav>
         <nav class="footer-links" aria-label="Resources">
