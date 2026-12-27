@@ -10,7 +10,17 @@ export default {
     const previous = await env.VESUNA_COSTS.get('cloud-v1', 'json');
     if (previous?.scheduledAt && event.scheduledTime - previous.scheduledAt < interval && Object.values(previous.records).every((row) => row.cost !== null))
       return;
-    const current = await refresh(env, previous ?? undefined);
+    const current = await refresh(env, previous ?? undefined, async (input, init) => {
+      const host = new URL(String(input)).hostname;
+      try {
+        const result = await fetch(input, init);
+        console.log(JSON.stringify({ host, status: result.status }));
+        return result;
+      } catch (error) {
+        console.log(JSON.stringify({ host, error: error instanceof Error ? error.name : 'unknown' }));
+        throw error;
+      }
+    });
     current.scheduledAt = event.scheduledTime;
     await env.VESUNA_COSTS.put('cloud-v1', JSON.stringify(current));
     const missing = Object.values(current.records).filter((row) => row.cost === null).length;

@@ -76,7 +76,7 @@ export async function refresh(access: Access, previous?: Snapshot, get: typeof f
   const checkedAt = Date.now();
   const records: Snapshot['records'] = {};
   async function request(url: string, authorization?: string) {
-    const response = await get(url, { redirect: 'error', signal: AbortSignal.timeout(6000), headers: authorization ? { authorization } : {} });
+    const response = await get(url, { redirect: 'manual', signal: AbortSignal.timeout(6000), headers: authorization ? { authorization } : {} });
     if (!response.ok) throw new Error('Unavailable');
     return response;
   }
