@@ -2,6 +2,10 @@
 (() => {
   document.documentElement.classList.add('js');
 
+  if (location.pathname === '/' && ['#try', '#faq', '#budget-lab', '#decision-preview', '#watch', '#sheet', '#compare'].includes(location.hash)) {
+    location.replace('/example' + location.search + location.hash);
+  }
+
   const MICROS = 1000000n;
 
   /** Formats a microdollar string from the server. Display only: no result is derived here. */

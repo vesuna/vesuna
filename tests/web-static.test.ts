@@ -118,8 +118,12 @@ test('the two example pages describe the budget and shortfall their fixtures pro
   assert.deepEqual([preferred.maxMicros, preferred.tool], [followUp!.maxMicros, followUp!.tool]);
   const shortfall = preferred.maxMicros - (start - used);
 
-  const compare = await (await fetch(`${app.url}/`)).text();
-  assert.ok(compare.includes('<h1>Give AI autonomy. <em>Keep the authority.</em></h1>'));
+  const landing = await (await fetch(`${app.url}/`)).text();
+  assert.ok(landing.includes('<h1>Autonomous agents. <em>Controlled spending.</em></h1>'));
+  assert.ok(landing.includes('href="/example"'));
+  assert.ok(!landing.includes('/assets/budget.js'));
+  const compare = await (await fetch(`${app.url}/example`)).text();
+  assert.ok(compare.includes('<h1>What can your agent do <em>with $0.50?</em></h1>'));
   assert.ok(
     compare.includes(
       '<p class="lede">Give an AI task a spending limit. Your agent asks Vesuna before each paid step. A step that costs more than the task has left is blocked.</p>',
@@ -156,7 +160,8 @@ test('every page carries the one brand name, its mark and its tab icon, and the 
 
 test('every page carries link-preview tags, and the preview image is a 1200 by 630 PNG', async () => {
   const pages = {
-    '/': 'Vesuna · Job budgets for AI agents',
+    '/': 'Vesuna · The spending control layer for AI agents',
+    '/example': 'Vesuna · Budget example',
     '/docs': 'Vesuna documentation',
     '/developers': 'Vesuna developer guide',
     '/review': 'Vesuna example: one job, one owner decision',

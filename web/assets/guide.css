@@ -3060,3 +3060,138 @@ body.inner-coast main + .site-footer .engraving {
     justify-self: start;
   }
 }
+
+.landing .home-intro {
+  display: block;
+  text-align: center;
+  padding: clamp(4rem, 10vh, 8rem) 0 6rem;
+  min-height: clamp(530px, 44vw, 760px);
+  text-shadow: 0 2px 20px #080907;
+}
+.landing .home-intro .eyebrow {
+  justify-content: center;
+}
+.landing .home-intro .eyebrow::before {
+  display: none;
+}
+.landing .home-intro h1 {
+  margin: auto;
+  font-size: clamp(1.9rem, 8.85vw, 6.4rem);
+}
+.landing .home-intro .lede {
+  max-width: 37rem;
+  margin: 1.35rem auto;
+  text-wrap: balance;
+}
+.landing .coastal-story {
+  background: linear-gradient(transparent, #10150f 17%, #0c100d 80%, var(--canvas));
+}
+.launch-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.6rem;
+  margin-top: 1.8rem;
+}
+.launch-links a,
+.provider-run a {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  color: #ffe0c2;
+  text-underline-offset: 0.28em;
+}
+.launch-links .primary {
+  padding: 0.8rem 1.45rem;
+  background: #ffcca5;
+  color: #20170f;
+  text-shadow: none;
+  text-decoration: none;
+  border-radius: 100px;
+  font-weight: 600;
+}
+.launch-links a:hover {
+  filter: brightness(1.15);
+}
+.landing .cost-risk {
+  align-items: center;
+  padding-inline: clamp(0.5rem, 3vw, 2rem);
+}
+.provider-run h3,
+.control-steps h3 {
+  font: 450 1.85rem / 1.12 var(--serif);
+  color: var(--heading);
+  letter-spacing: -0.03em;
+}
+.provider-run dl {
+  margin-block: 1rem;
+}
+.provider-run dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.55rem;
+  border-bottom: var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.provider-run dd {
+  color: var(--action);
+  margin: 0;
+}
+.provider-run dl + p {
+  font-size: 0.9rem;
+  color: #c7c4b8;
+}
+.control-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 2.6rem 0 0;
+  padding: 0;
+  gap: 2rem;
+  list-style: none;
+  counter-reset: step;
+}
+.control-steps li {
+  counter-increment: step;
+}
+.control-steps li::before {
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  color: var(--action);
+  border-bottom: 1px solid #deb68761;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+.control-steps p {
+  margin-top: 0.8rem;
+  color: #ddd8cd;
+}
+.landing .connect-agent {
+  text-align: center;
+  border: 0;
+}
+.connect-agent h2 + p {
+  margin: 1.25rem auto;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .control-steps {
+    grid-template-columns: 1fr;
+  }
+  .landing .home-intro {
+    padding-block: 3rem;
+    min-height: 0;
+  }
+  .landing .launch-links {
+    flex-direction: column;
+  }
+  .landing .eyebrow {
+    text-wrap: balance;
+    line-height: 1.6;
+  }
+  .landing .provider-run dl {
+    font-size: 0.9rem;
+  }
+}
