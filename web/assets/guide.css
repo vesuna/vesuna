@@ -3331,6 +3331,23 @@ body.inner-coast main + .site-footer .engraving {
 .run-timeline [data-outcome="settled"] strong::before {
   content: "✓";
 }
+.run-refusal {
+  margin-top: 1rem;
+  padding-left: 1rem;
+  border-left: 2px solid #acdebf;
+}
+.run-refusal strong {
+  color: #acdebf;
+}
+#run-proof .run-refusal p {
+  margin: 0.25rem 0 0;
+  color: #d8cdbb;
+  font-size: 0.95rem;
+}
+.run-timeline [data-outcome="rejected"] strong::before {
+  content: "−";
+}
+.run-timeline [data-outcome="rejected"] strong,
 .run-timeline [data-outcome="denied"] strong {
   color: #ffb38c;
 }
