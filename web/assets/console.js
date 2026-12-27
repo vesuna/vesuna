@@ -291,7 +291,7 @@
     $('token-toggle').setAttribute('aria-pressed', 'false');
     for (const alert of document.querySelectorAll('.console .form-error')) alert.textContent = '';
     $('check-answer').hidden = true;
-    renderCode();
+    updateCodeJobs();
     const said =
       message ??
       (viaWallet
@@ -514,6 +514,7 @@
 
   function renderJobs() {
     renderTiles();
+    updateCodeJobs();
     const wrap = $('jobs-wrap');
     const state = $('jobs-state');
     wrap.hidden = jobs.length === 0;
@@ -779,7 +780,7 @@
     $('statement-empty').hidden = true;
     show('job');
     setPane('jobs');
-    renderCode();
+    updateCodeJobs();
     focusOn($('job-title'));
     try {
       await refreshJob(`Opened the job ${job?.clientRef ?? jobId}.`, $('job-title'));
@@ -797,14 +798,38 @@
     openJobId = null;
     statement = null;
     show('jobs');
-    renderCode();
     focusOn($('jobs-title'));
   }
 
   // The example at the bottom. Built here so the address is this server's own.
 
+  const codeJob = $('code-job');
+  codeJob.addEventListener('change', renderCode);
+
+  function updateCodeJobs() {
+    const selected = openJobId ?? codeJob.value;
+    const eligible = jobs.filter((job) => job.policyId === CALLER_REPORTED && job.status === 'open');
+    put(
+      codeJob,
+      eligible.map((job) =>
+        el('option', {
+          value: job.jobId,
+          text: `${job.clientRef} · ${job.jobId.slice(0, 8)} · ${usd(job.budget.availableMicros)} left`,
+        }),
+      ),
+    );
+    if (eligible.some((job) => job.jobId === selected)) {
+      codeJob.value = selected;
+    } else if (eligible.length && (selected || eligible.length > 1)) {
+      codeJob.prepend(el('option', { value: '', text: 'Choose an open job', disabled: true }));
+      codeJob.value = '';
+    }
+    $('code-choice').hidden = !eligible.length;
+    renderCode();
+  }
+
   function renderCode() {
-    const jobId = openJobId && canOperate() ? openJobId : 'YOUR_JOB_ID';
+    const jobId = codeJob.value || 'YOUR_JOB_ID';
     $('agent-code').textContent = `const BASE = '${location.origin}';
 const TOKEN = process.env.VESUNA_TOKEN;
 const JOB = '${jobId}';
@@ -863,8 +888,8 @@ console.log('Left on this job:', settled.balance.availableMicros);
       'Node 20 or newer. Save it as agent.mjs and set ',
       el('code', { text: 'VESUNA_TOKEN' }),
       jobId === 'YOUR_JOB_ID'
-        ? ' to your operator token. Replace YOUR_JOB_ID with a job ID from this page.'
-        : ' to your operator token. The job ID of the open job is already filled in.',
+        ? ' to your operator token. Create or select an open job to fill in YOUR_JOB_ID.'
+        : ' to your operator token. The selected job ID is filled in. Adjust the provider and maximum cost for your request.',
     );
   }
 
