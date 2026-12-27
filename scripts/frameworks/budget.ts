@@ -7,6 +7,7 @@ export interface Budget {
   tool: string;
   maxMicros: string;
   origin?: string;
+  reportSdk?: boolean;
 }
 export interface Receipt<T> {
   providerRequestId: string;
@@ -14,7 +15,9 @@ export interface Receipt<T> {
   output: T;
 }
 
-export async function request(origin: string, token: string, path: string, body?: object, key?: string) {
+const packageTag: string = '';
+
+export async function request(origin: string, token: string, path: string, body?: object, key?: string, reportSdk = true) {
   if (!token.trim() || !(origin === 'https://vesuna.app' || /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin)))
     throw Error('Invalid Vesuna origin or operator token');
   const response = await fetch(origin + '/v1/jobs' + path, {
@@ -26,6 +29,7 @@ export async function request(origin: string, token: string, path: string, body?
       accept: 'application/json',
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...(key ? { 'idempotency-key': key } : {}),
+      ...(key && reportSdk && packageTag ? { 'x-vesuna-sdk': packageTag } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -37,7 +41,7 @@ export async function withBudget<T>(budget: Budget, call: () => Promise<Receipt<
   const { token, jobId, requestId, provider, tool, label, maxMicros, origin = 'https://vesuna.app' } = budget;
   if (!/^[a-zA-Z0-9_-]{6,100}$/.test(jobId) || !/^[a-zA-Z0-9_-]{8,128}$/.test(requestId) || !/^([1-9]\d{0,17})$/.test(maxMicros))
     throw Error('Invalid budget settings');
-  const { status, data: op } = await request(origin, token, '/' + jobId + '/reservations', { provider, tool, label, maxMicros }, requestId);
+  const { status, data: op } = await request(origin, token, '/' + jobId + '/reservations', { provider, tool, label, maxMicros }, requestId, budget.reportSdk);
   if (op.decision === 'blocked' && op.state === 'denied')
     return { decision: 'blocked' as const, reason: String(op.reason), operationId: String(op.operationId) };
   if (op.replayed === true) return { decision: 'replayed' as const, operationId: String(op.operationId) };

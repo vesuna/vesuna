@@ -54,6 +54,7 @@ export interface Operation {
 }
 
 export interface OperationRequest {
+  sdk?: string;
   clientKey: string;
   label: string;
   provider: string;

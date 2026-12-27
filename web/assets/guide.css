@@ -3402,6 +3402,73 @@ body.inner-coast main + .site-footer .engraving {
   }
 }
 
+#sdk-usage {
+  margin: 2rem 0 4rem;
+  scroll-margin-top: 6rem;
+}
+#sdk-sources {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin: 1rem 0;
+}
+.sdk-line {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  align-items: center;
+  padding: 1.15rem 0;
+  border-bottom: var(--rule);
+}
+.sdk-line code {
+  display: block;
+  font-size: 0.76rem;
+  color: #bbb6ac;
+  margin-top: 0.35rem;
+}
+.sdk-line dl {
+  display: grid;
+  grid-template-columns: 1.45fr repeat(5, 1fr);
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sdk-line dt {
+  font-size: 0.79rem;
+  color: #c7c3bb;
+}
+.sdk-line dd {
+  font-size: 1.4rem;
+  margin: 0.3rem 0 0;
+}
+.sdk-line dl div:last-child dd {
+  color: #ffd6ac;
+}
+@media (max-width: 820px) {
+  .sdk-line {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  .sdk-line dl {
+    text-align: left;
+  }
+}
+@media (max-width: 540px) {
+  #sdk-sources {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.4rem;
+  }
+  #sdk-sources button {
+    font-size: 0.78rem;
+  }
+  .sdk-line dl {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    row-gap: 0.65rem;
+  }
+}
 #workspace-records {
   margin: 2rem 0;
   overflow-wrap: anywhere;
@@ -3416,6 +3483,7 @@ body.inner-coast main + .site-footer .engraving {
   margin: 1rem 0 1.6rem;
   border-bottom: var(--rule);
 }
+#sdk-sources button,
 #run-choices button {
   background: transparent;
   white-space: nowrap;
@@ -3426,6 +3494,7 @@ body.inner-coast main + .site-footer .engraving {
   min-height: 46px;
   font: 500 0.86rem var(--sans);
 }
+#sdk-sources button[aria-pressed="true"],
 #run-choices button[aria-pressed="true"] {
   border-color: #ffc18a;
   color: #ffd6ac;

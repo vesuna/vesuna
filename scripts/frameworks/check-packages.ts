@@ -26,7 +26,7 @@ try {
   for (const [name, invoke] of adapters) {
     const dir = mkdtempSync(resolve(tmpdir(), 'vesuna-consumer-'));
     try {
-      const file = name + '-0.1.0.tgz';
+      const file = name + '-0.1.1.tgz';
       const src = process.argv[2] === 'registry' ? name : process.argv[2] ? process.argv[2] + '/' + file : resolve('artifacts/sdk', file);
       writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ type: 'module', private: true }));
       execFileSync('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', src], { cwd: dir, stdio: 'inherit' });
@@ -64,6 +64,9 @@ export async function run(origin:string,token:string,jobId:string){
         stmt.data.operations.map((op: { dispatches: number }) => op.dispatches),
         [1, 0],
       );
+      const stats = await (await fetch(app.url + '/api/usage')).json();
+      const row = stats.sdkUsage.packages.find((entry: { name: string }) => entry.name === name);
+      assert.deepEqual(row.unclassified, { workspaces: 1, activated: 1, jobs: 1, requests: 2, settled: 1, blocked: 1 });
       console.log(name, 'passed: TypeScript, native tool, settlement, replay and block');
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -335,7 +335,14 @@ export async function requestOperation(db: Db, actor: Actor, jobId: string, requ
       ],
     );
     const operation = toOperation(inserted.rows[0]);
-    const shared = { label: request.label, provider: request.provider, tool: request.tool, maxMicros: max.toString(), policyVersion: job.policyVersion };
+    const shared = {
+      ...(request.sdk ? { sdk: request.sdk } : {}),
+      label: request.label,
+      provider: request.provider,
+      tool: request.tool,
+      maxMicros: max.toString(),
+      policyVersion: job.policyVersion,
+    };
     if (denied) {
       await append(
         client,

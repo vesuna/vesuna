@@ -22,6 +22,7 @@ import { CALLER_REPORTED, currentPolicyId } from '../policies.ts';
 import type { AppState } from './app.ts';
 import { type Caller, issueToken, sha256 } from './auth.ts';
 import { type Context, HttpError, idempotencyKey, type Reply, type Route, readJson, route, shape } from './http.ts';
+import { adapters, tagFor } from './sdk.ts';
 import { caller, operationView, PRIVATE, PROVIDER_NAME } from './v1.ts';
 import { linkWallet } from './wallet.ts';
 import { walletCookie, walletSession } from './wallet-session.ts';
@@ -245,11 +246,14 @@ async function postReservation(app: AppState, ctx: Context): Promise<Reply> {
   const maxMicros = parseMicros(body.maxMicros);
   const job = await callerJob(app, who, ctx.params.jobId!);
 
+  const tag = ctx.req.headers['x-vesuna-sdk'];
+  const sdk = adapters.some((name) => tag === tagFor(name)) ? String(tag) : undefined;
   const decision = await requestOperation(
     app.db,
     who,
     job.id,
     {
+      sdk,
       clientKey: key,
       label: body.label,
       provider: body.provider,

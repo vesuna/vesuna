@@ -177,3 +177,47 @@ test('activity separates labelled team use, counts workspaces once and measures 
   await usedJob(team.operator);
   assert.deepEqual(await counts(), [1, 1, 1, 1]);
 });
+
+test('SDK usage counts first decisions, separates starters and internal runs and ignores invalid or missing tags', async (t) => {
+  t.after(done);
+  for (const [name, group] of [
+    ['Acme', 'unclassified'],
+    ['Automated check run', 'checks'],
+    ['Vesuna team QA', 'team'],
+    ['Dev', 'examples'],
+  ] as const) {
+    const { operator } = await workspace(name);
+    const id = await operator.job('1000', { policyId: 'caller-reported', clientRef: group === 'examples' ? 'vesuna-sdk-example' : 'private-reference' });
+    const reserve = async (requestId: string, tag: string) => {
+      const response = await fetch(`${app.url}/v1/jobs/${id}/reservations`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + operator.token,
+          'idempotency-key': requestId,
+          ...(tag ? { 'x-vesuna-sdk': tag } : {}),
+        },
+        body: JSON.stringify({ label: 'Private label', provider: 'local', tool: 'test', maxMicros: '1000' }),
+      });
+      assert.ok(response.ok);
+      return response.json();
+    };
+    const first = key();
+    const tag = 'vesuna-langchain/0.1.1';
+    const held = await reserve(first, tag);
+    assert.equal((await reserve(first, 'vesuna-vercel-ai/0.1.1')).replayed, true);
+    assert.equal(
+      (await operator.post(`/v1/jobs/${id}/operations/${held.operationId}/settlement`, { chargedMicros: '600', providerRequestId: 'private-receipt' })).status,
+      200,
+    );
+    const denied = key();
+    await reserve(denied, tag);
+    await reserve(denied, tag);
+    await reserve(key(), 'untrusted');
+    await reserve(key(), '');
+    const usage = (await open('/api/usage')).sdkUsage;
+    assert.deepEqual(usage.packages[0][group], { workspaces: 1, activated: 1, jobs: 1, requests: 2, settled: 1, blocked: 1 });
+    assert.equal(usage.packages[2][group].requests, 0);
+    assert.doesNotMatch(JSON.stringify(usage), /Acme|private-reference|Private label|private-receipt|untrusted/);
+  }
+});

@@ -3,10 +3,11 @@
   const install = document.getElementById('package-install');
   const check = document.getElementById('package-test');
   const sample = document.getElementById('package-example');
-  const templates = [install, check, sample].map((node) => node.textContent);
+  const first = document.getElementById('package-first');
+  const templates = [install, check, sample, first].map((node) => node.textContent);
   function selectPackage() {
     const name = choice.value;
-    [install, check, sample].forEach((node, index) => {
+    [install, check, sample, first].forEach((node, index) => {
       node.textContent = templates[index]
         .replaceAll('vesuna-langchain', name)
         .replace('const tools = [lookup];', name === 'vesuna-vercel-ai' ? 'const tools = { lookup };' : 'const tools = [lookup];');
