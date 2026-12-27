@@ -24,6 +24,8 @@ const RULES: { name: string; pattern: RegExp; skip?: RegExp }[] = [
 const REVIEWED_BINARIES: Record<string, string> = {
   'web/assets/report.mp4': 'd82bdda4b0158ea7ad1b5c6e996665281b9b6b0701627db8b7d0e966508d9b2d',
   'web/assets/veil.mp4': '5fe5f4143854ac11778ce368e46a19af1d9768e9d7205c76e9ac432292f45f37',
+  'web/assets/lighthouse.webp': '261e42f566ac4432a6e1119817b11231f7356fc417ba86c80bb22d170fa1d7cd',
+  'web/assets/lighthouse.mp3': '9c7de221dd43939f2224b343b6b74f6dc1838d66cc2dede61ffceeb8fd6c26b6',
   'web/assets/deepgram-voice.mp3': '102de770991bccb05c80df29885799ef9c947262aecbcf62fc35d5654ef8cb4d',
   'web/assets/replicate-cover.webp': 'b98bdcfc45c06c41935121f9432e5d9893c36887b50c4120e0d2014957294b78',
   'web/assets/headland.webp': '3aefcb967fa39a7ae395971d95c0bf5405cbd081dadfe4ffb607aae5038b4c15',
