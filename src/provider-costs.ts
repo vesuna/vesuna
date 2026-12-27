@@ -20,12 +20,18 @@ export interface Access {
   REPLICATE_READ?: string;
 }
 
+export interface InvoiceRate {
+  unit: number;
+  downloadedAt: number;
+  draft: boolean;
+}
 export interface Snapshot {
+  invoice?: InvoiceRate;
   checkedAt: number;
   scheduledAt?: number;
   voiceRate?: number | null;
   unitMicros: number | null;
-  records: Record<string, { cost: number | null; characters?: number; images: number | null; archived: boolean }>;
+  records: Record<string, { cost: number | null; createdAt?: number; characters?: number; images: number | null; archived: boolean }>;
 }
 
 function scaled(value: unknown, digits: number) {
@@ -115,6 +121,8 @@ export async function refresh(access: Access, previous?: Snapshot, get: typeof f
           const response = await request('https://api.replicate.com/v1/predictions/' + id, 'Bearer ' + access.REPLICATE_READ);
           const row = await response.json();
           if (row.id !== id || row.status !== 'succeeded' || row.model !== model) return;
+          const createdAt = Date.parse(row.created_at);
+          if (Number.isFinite(createdAt)) item.createdAt = createdAt;
           if (Array.isArray(row.output) && row.output.length && row.output.every((v: unknown) => typeof v === 'string' && v.startsWith('https://')))
             item.images = row.output.length;
           else if (row.data_removed === true) {
@@ -142,7 +150,22 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
   const rows = calls.map((op) => {
     const id = op.providerRequestId;
     const item = id && ids.includes(id) && (id.includes('-') ? 'deepgram' : 'replicate') === op.provider ? snapshot?.records[id] : null;
-    const amount = item?.cost ?? null;
+    const invoice = snapshot?.invoice;
+    const applies =
+      invoice &&
+      item?.images &&
+      item.createdAt &&
+      item.createdAt >= Date.parse('2026-12-02T00:00:00Z') &&
+      item.createdAt < Date.parse('2027-01-01T00:00:00Z') &&
+      item.createdAt <= invoice.downloadedAt &&
+      invoice.downloadedAt <= now &&
+      Number.isSafeInteger(invoice.downloadedAt) &&
+      typeof invoice.draft === 'boolean' &&
+      Number.isSafeInteger(invoice.unit) &&
+      invoice.unit > 0 &&
+      Number.isSafeInteger(invoice.unit * item.images);
+    const amount = applies ? invoice.unit * item.images! : (item?.cost ?? null);
+    const source = amount === null ? 'unavailable' : applies ? 'invoice_rate' : item?.images || item?.characters ? 'public_rate' : 'request_log';
     return {
       id,
       provider: op.provider,
@@ -150,6 +173,8 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
       priorLog:
         id === '01a2b7c9-349d-70e4-9911-b28511c960f8' && op.provider === 'deepgram' && amount === null ? { date: '2026-12-27', micros: 3000 } : undefined,
       costMicros: amount,
+      source,
+      invoice: applies ? { draft: invoice.draft, unitMicros: invoice.unit, exportedAt: new Date(invoice.downloadedAt).toISOString() } : undefined,
       characters: item?.characters ?? null,
       images: item?.images ?? null,
       archived: item?.archived ?? false,
@@ -177,6 +202,6 @@ export function compare(publicId: string, job: StatementExport, snapshot: Snapsh
     collector: snapshot?.scheduledAt ? 'cloudflare' : 'local',
     characterMicros: snapshot?.voiceRate ?? null,
     basis:
-      'Deepgram request cost when available, otherwise character count at the public rate. Replicate estimates use output counts and current pricing. Not a final invoice.',
+      'Deepgram reports request costs when available. Replicate groups charges by model. Each image allocation uses the imported invoice rate when available. Public pricing is a fallback estimate.',
   };
 }

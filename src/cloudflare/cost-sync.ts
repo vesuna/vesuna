@@ -8,7 +8,11 @@ export default {
   async scheduled(event: { scheduledTime: number }, env: Collector) {
     if (!env.DG_USAGE || !env.DG_PROJECT || !env.REPLICATE_READ) throw new Error('Missing cost collector configuration');
     const previous = await env.VESUNA_COSTS.get('cloud-v1', 'json');
-    if (previous?.scheduledAt && event.scheduledTime - previous.scheduledAt < interval && Object.values(previous.records).every((row) => row.cost !== null))
+    if (
+      previous?.scheduledAt &&
+      event.scheduledTime - previous.scheduledAt < interval &&
+      Object.values(previous.records).every((row) => row.cost !== null && (!row.images || row.createdAt))
+    )
       return;
     const current = await refresh(env, previous ?? undefined, async (input, init) => {
       const host = new URL(String(input)).hostname;
