@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { type BrowserWorker, launch } from '@cloudflare/playwright';
 import type { BrowserContext, Page } from 'playwright-core';
 import { draftKey, finalKey } from '../invoice-state.ts';
+import { invoiceIds, monthly } from '../monthly-invoices.ts';
 import { reduceInvoice } from '../replicate-invoice.ts';
 import { downloadInvoice } from './invoice-export.ts';
 
@@ -20,15 +21,17 @@ interface Env {
 
 type State = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-function seal(state: State, key: string) {
+function seal(state: State | string, key: string, purpose = '') {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(key, 'base64'), nonce);
+  if (purpose) cipher.setAAD(Buffer.from(purpose));
   const data = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(state))), cipher.final()]);
   return Buffer.concat([nonce, cipher.getAuthTag(), data]).toString('base64');
 }
-function openState(raw: string, key: string): State {
+function open<T>(raw: string, key: string, purpose = ''): T {
   const data = Buffer.from(raw, 'base64');
   const cipher = createDecipheriv('aes-256-gcm', Buffer.from(key, 'base64'), data.subarray(0, 12));
+  if (purpose) cipher.setAAD(Buffer.from(purpose));
   cipher.setAuthTag(data.subarray(12, 28));
   return JSON.parse(Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]).toString());
 }
@@ -39,11 +42,12 @@ async function check(env: Env, setup: boolean, saved: string | null) {
   if (target.origin !== 'https://replicate.com' || !/^\/users\/[\w-]+\/invoices\/[a-f0-9-]+$/.test(target.pathname)) throw Error('Invalid billing address');
   const browser = await launch(env.BROWSER, { recording: false, keep_alive: setup ? 600000 : 60000 });
   try {
-    const context: BrowserContext = await browser.newContext({ storageState: saved && !setup ? openState(saved, env.LOGIN_KEY) : undefined });
+    const context: BrowserContext = await browser.newContext({ storageState: saved && !setup ? open<State>(saved, env.LOGIN_KEY) : undefined });
     const page: Page = await context.newPage();
-    await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    const ready = page.getByRole('button', { name: 'Download JSON', exact: true });
     if (setup) {
+      await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      const ready = page.getByRole('button', { name: 'Download JSON', exact: true });
+
       await store.put('status', 'waiting-for-login');
       if (new URL(page.url()).pathname === '/signin') {
         await page
@@ -56,41 +60,92 @@ async function check(env: Env, setup: boolean, saved: string | null) {
           void page.goto(target.href, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
         }
       });
+      try {
+        await ready.waitFor({ timeout: 540000 });
+      } catch {
+        return 'login-required';
+      }
+      if (new URL(page.url()).origin !== target.origin || new URL(page.url()).pathname !== target.pathname) return 'wrong-invoice';
     }
-    try {
-      await ready.waitFor({ timeout: setup ? 540000 : 18000 });
-    } catch {
-      return 'login-required';
-    }
-    if (new URL(page.url()).origin !== target.origin || new URL(page.url()).pathname !== target.pathname) return 'wrong-invoice';
-    const cookies = (await context.cookies(target.href)).filter((c) => c.domain === 'replicate.com' || c.domain === '.replicate.com');
-    if (!cookies.length) return 'login-required';
-    try {
+    const anchor = target.pathname.split('/').pop()!;
+    const save = async () => {
+      const cookies = (await context.cookies(target.href)).filter((c) => c.domain === 'replicate.com' || c.domain === '.replicate.com');
+      if (!cookies.length) throw Error('Missing session');
       const encrypted = seal({ cookies, origins: [] }, env.LOGIN_KEY);
-      openState(encrypted, env.LOGIN_KEY);
+      open<State>(encrypted, env.LOGIN_KEY);
       await store.put('state', encrypted, { expirationTtl: 7 * 86400 });
-    } catch {
-      return 'session-save-failed';
+      const session = cookies.find((c) => /^(sessionid|session|_replicate_session)$/i.test(c.name));
+      return session && session.expires > 0 ? session.expires * 1000 : undefined;
+    };
+    if (setup) await save();
+    await page.goto('https://replicate.com/account/billing', { waitUntil: 'load', timeout: 30000 });
+    if (new URL(page.url()).pathname === '/signin') return 'login-required';
+    if (new URL(page.url()).origin !== target.origin) return 'wrong-invoice';
+    await page
+      .locator('a[href*="/invoices/"]')
+      .first()
+      .waitFor({ timeout: 10000 })
+      .catch(() => undefined);
+    const links = await page.evaluate(() => Array.from(document.links, (a) => a.href));
+    const ids = invoiceIds(target, links);
+    if (!ids.length) return 'discovery-failed';
+
+    const known: Record<string, ReturnType<typeof monthly>> = JSON.parse((await store.get('periods')) ?? '{}');
+    const candidates = [...new Set([anchor, ...ids, ...Object.keys(known)])]
+      .filter((id) => !known[id]?.final)
+      .sort((a, b) => (known[a]?.checkedAt ?? 0) - (known[b]?.checkedAt ?? 0));
+    let downloaded = 0;
+    for (const id of candidates) {
+      if (known[id]?.final) continue;
+      if (downloaded >= 6) break;
+      const url = new URL(id, target);
+      if (invoiceIds(target, [url.href])[0] !== id) return 'wrong-invoice';
+      await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      if (new URL(page.url()).pathname === '/signin') return 'login-required';
+      if (page.url() !== url.href) return 'wrong-invoice';
+      let raw: string;
+      try {
+        raw = await downloadInvoice(page);
+      } catch {
+        return 'download-failed';
+      }
+      let meta: ReturnType<typeof monthly>;
+      try {
+        meta = monthly(raw, id, Date.now());
+      } catch {
+        return 'invalid-export';
+      }
+      if (known[id] && known[id]?.start !== meta.start) return 'wrong-period';
+      if (meta.start >= '2026-12-02') {
+        const key = `monthly:${meta.start}:${id}${meta.final ? ':final' : ':draft'}`;
+        const archive = seal(raw, env.LOGIN_KEY, key);
+        if (open<string>(archive, env.LOGIN_KEY, key) !== raw) throw Error('Archive verification failed');
+        await store.put(key, archive, { expirationTtl: (meta.final ? 365 : 35) * 86400 });
+        if (id === anchor) {
+          const line = reduceInvoice(raw, meta.checkedAt);
+          await env.VESUNA_COSTS.put(line.draft ? draftKey : finalKey, JSON.stringify(line));
+        }
+      }
+      known[id] = meta;
+      downloaded++;
     }
-    let raw: string;
-    try {
-      raw = await downloadInvoice(page);
-    } catch {
-      return 'download-failed';
-    }
-    let line: ReturnType<typeof reduceInvoice>;
-    try {
-      line = reduceInvoice(raw, Date.now());
-    } catch {
-      return 'invalid-export';
-    }
-    if (!line.draft) {
-      await env.VESUNA_COSTS.put(finalKey, JSON.stringify(line));
-      await store.delete('state');
-      return 'final';
-    }
-    await env.VESUNA_COSTS.put(draftKey, JSON.stringify(line));
-    return 'draft';
+    const expiresAt = await save();
+    await store.put('periods', JSON.stringify(known));
+    await store.put(
+      'summary',
+      JSON.stringify({
+        links: ids.length,
+        downloaded,
+        latest: Object.values(known)
+          .map((row) => row.start)
+          .sort()
+          .pop(),
+        expiresAt,
+      }),
+    );
+    const latest = Math.max(...Object.values(known).map((row) => Date.parse(row.start)));
+    if (Date.now() - latest > 40 * 86400000) return 'no-new-period';
+    return known[anchor]?.final ? 'current' : 'draft';
   } finally {
     await browser.close().catch(() => undefined);
   }
@@ -103,25 +158,26 @@ export default {
     const last = await store.get('status');
     const retry = (await store.get('retry')) === 'once';
     if (!setup && !retry && last !== 'draft-initial' && new Date(event.scheduledTime).getUTCMinutes() !== 0) return;
-    if ((await env.VESUNA_COSTS.get(finalKey)) || event.scheduledTime >= Date.parse('2027-02-01T00:00:00Z')) {
-      await store.delete('state');
-      return;
-    }
     const previous = await store.get('state');
-    if (!setup && (!previous || last === 'login-required' || last === 'waiting-for-login')) return;
+    if (!setup && last === 'waiting-for-login' && (await store.get('setup-active'))) return;
+    if (setup) await store.put('setup-active', '1', { expirationTtl: 660 });
     if (setup) await store.delete('start');
     if (retry) await store.delete('retry');
     let status = 'export-failed';
     try {
-      status = await check(env, setup, previous);
+      status = !setup && !previous ? 'login-required' : await check(env, setup, previous);
     } catch {
       /* Browser errors can include private URLs. */
     }
-    if (setup && status === 'download-failed') await store.put('retry', 'once', { expirationTtl: 1200 });
-    if (setup && status === 'draft') status = 'draft-initial';
+
+    if (setup) await store.delete('setup-active');
+    if (!retry && ['download-failed', 'export-failed', 'discovery-failed'].includes(status)) await store.put('retry', 'once', { expirationTtl: 1200 });
+    if (setup && ['draft', 'current'].includes(status)) await store.put('retry', 'once', { expirationTtl: 1200 });
     const result = JSON.stringify({ status, setup, checkedAt: Date.now() });
     await store.put(setup ? 'lastSetup' : 'lastAutomatic', result);
     await store.put('status', status);
+    const summary = JSON.parse((await store.get('summary')) ?? '{}');
+    await env.VESUNA_COSTS.put('invoice-health', JSON.stringify({ status, checkedAt: Date.now(), expiresAt: summary.expiresAt }));
     console.log(result);
   },
 };
