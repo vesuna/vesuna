@@ -110,13 +110,45 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="frameworks">
             <h2>Agent frameworks</h2>
-            <p>Try LangChain, OpenAI Agents SDK or Vercel AI SDK with Node.js 24 or later. Each example invokes a real SDK tool twice against a local Vesuna ledger. The provider is simulated. No keys or account required.</p>
-            <pre><code>git clone https://github.com/vesuna/vesuna.git
-cd vesuna
-npm ci
-npm run frameworks</code></pre>
-            <p>Look for <code>settled</code>, then <code>blocked</code> and <code>calls: 1</code>. The first call used part of the budget. The next call needed the full budget again.</p>
+            <p>Use Node.js 24+ with ES modules. Choose LangChain, OpenAI Agents SDK or Vercel AI SDK. Install the matching 0.1.0 release in your app with npm.</p>
             <p><a href="/developers#frameworks">Choose an SDK and inspect its live run</a></p>
+            <label for="package-choice">Framework</label>
+            <select id="package-choice">
+              <option value="vesuna-langchain">LangChain</option>
+              <option value="vesuna-openai-agents">OpenAI Agents SDK</option>
+              <option value="vesuna-vercel-ai">Vercel AI SDK</option>
+            </select>
+            <pre><code id="package-install">npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-langchain-0.1.0.tgz</code></pre>
+            <p>Check the import locally. This command prints <code>function</code> without calling a model or creating a job.</p>
+            <pre><code id="package-test">node -e "import('vesuna-langchain').then(m => console.log(typeof m.createTool))"</code></pre>
+            <p>Create a <a href="#workspace-api">workspace job</a> that allows the provider <code>data-api</code>. Set the operator token, job ID and request ID in your server environment. Replace <code>yourBackend.lookup</code> with your own service.</p>
+            <pre><code id="package-example">import { createTool } from 'vesuna-langchain';
+import { z } from 'zod';
+
+const lookup = createTool({
+  budget: {
+    token: process.env.VESUNA_TOKEN,
+    jobId: process.env.VESUNA_JOB_ID,
+    requestId: process.env.VESUNA_REQUEST_ID,
+    provider: 'data-api',
+    tool: 'lookup',
+    label: 'Account lookup',
+    maxMicros: '1000'
+  },
+  description: 'Look up one account',
+  schema: z.object({ reference: z.string() }).strict(),
+  execute: async ({ reference }) => {
+    const result = await yourBackend.lookup(reference);
+    return {
+      providerRequestId: result.id,
+      chargedMicros: String(result.costMicros),
+      output: result.summary
+    };
+  }
+});
+
+const tools = [lookup];</code></pre>
+            <p>Pass <code>tools</code> to your agent. The example reserves up to $0.001. A <code>blocked</code> or <code>replayed</code> decision skips the callback. A <code>settled</code> decision includes its output and the cost your app reported.</p>
             <h3>Connect a paid tool</h3>
             <p>Keep your operator token, job ID, provider and maximum cost in your backend. Pass a stable request ID for each logical step. Reuse the ID for a retry so Vesuna can recognize it. Use the same job ID across tools for one shared budget.</p>
             <p>The wrapper covers the tool callback. Agent planning, model selection and calls outside that callback need separate checks. If a response is lost, <a href="#recovery">reconcile the hold</a> before sending anything again.</p>

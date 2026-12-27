@@ -1,5 +1,31 @@
 # Budget a tool call with Vesuna
 
+## Install an adapter
+
+Choose one GitHub release archive. Each command installs the adapter, its SDK peer and Zod in a Node.js 24+ ESM app.
+
+### LangChain
+
+```sh
+npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-langchain-0.1.0.tgz
+```
+
+### OpenAI Agents SDK
+
+```sh
+npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-openai-agents-0.1.0.tgz
+```
+
+### Vercel AI SDK
+
+```sh
+npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-vercel-ai-0.1.0.tgz
+```
+
+Use [the interactive guide](https://vesuna.app/docs#frameworks) for a custom tool with your own input schema. The package exports `createTool`, `withBudget` and a ticket classifier factory. We tested these archives in three clean projects with a local ledger and a simulated provider. The linked live statements below record earlier source integrations.
+
+## Run the optional repository examples
+
 Run the examples from a checkout with Node.js 24 or later. Each SDK invokes a ticket classifier twice. An in-memory Vesuna server checks the limits and a simulated provider supplies the response. No API key is required.
 
 ```sh
@@ -25,7 +51,7 @@ The examples invoke the SDK tool directly. They do not run a planning model. The
 
 ## Register a tool in your agent
 
-The [tool factories](../scripts/frameworks/tools.ts) accept a server-side budget and a callback that returns a provider receipt. Use the tool for one logical step. Supply the same request ID when retrying that step and create a new tool with a different ID for the next step. Keep the job ID stable across steps that share a budget.
+The [tool factories](../scripts/frameworks/tools.ts) accept a server-side budget and a callback that returns a provider receipt. When using the package, replace the local tools import with the named factory from your package, such as `import { langchain } from "vesuna-langchain"`. The Workers AI callback below comes from the example repository. Use the tool for one logical step. Supply the same request ID when retrying that step and create a new tool with a different ID for the next step. Keep the job ID stable across steps that share a budget.
 
 ```ts
 import { langchain, openai, vercel } from './scripts/frameworks/tools.ts';

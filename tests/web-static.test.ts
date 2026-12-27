@@ -36,6 +36,14 @@ test('pages are served with a policy that allows only their own files', async ()
     const hostedExample = path === '/docs' || path === '/developers';
     const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
     let checkedMarkup = hostedExample ? markup.replaceAll('https://vesuna.app/v1/jobs', '') : markup;
+    if (hostedExample) {
+      const packages = path === '/docs' ? ['vesuna-langchain'] : ['vesuna-langchain', 'vesuna-openai-agents', 'vesuna-vercel-ai'];
+      for (const name of packages) {
+        const command = 'npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/' + name + '-0.1.0.tgz';
+        assert.ok(checkedMarkup.includes(command));
+        checkedMarkup = checkedMarkup.replace(command, '');
+      }
+    }
     if (path === '/developers') {
       for (const link of [
         'https://developers.cloudflare.com/workers-ai/get-started/rest-api/',
