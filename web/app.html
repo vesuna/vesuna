@@ -312,6 +312,10 @@
         <section class="console-block" data-pane="code" id="from-code" aria-labelledby="code-title">
           <h2 id="code-title" tabindex="-1">Connect your agent</h2>
           <p>The limit only works if your code asks before every paid request and stops when the answer is blocked. Vesuna never calls the provider and never sees your provider key. Your code makes the call and reports what it cost.</p>
+          <div id="code-choice" hidden>
+            <label for="code-job">Job for this example</label>
+            <select id="code-job"></select>
+          </div>
           <div class="block-head"><p id="code-note">Node 20 or newer. Set <code>VESUNA_TOKEN</code> to your operator token.</p><button type="button" class="copy" data-copy="agent-code" data-copy-name="example">Copy code</button></div>
           <pre><code id="agent-code"></code></pre>
           <p>Follow the <a href="/docs#workspace-api">workspace API guide</a> or <a href="/developers#runner">test a request with simulated prices</a>.</p>
