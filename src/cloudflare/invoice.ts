@@ -113,7 +113,12 @@ async function check(env: Env, setup: boolean, saved: string | null) {
       let meta: ReturnType<typeof monthly>;
       try {
         meta = monthly(raw, id, Date.now());
-      } catch {
+      } catch (err) {
+        const reason =
+          err instanceof Error && ['Invalid amount', 'Excess precision', 'Inconsistent invoice totals', 'Unexpected invoice state'].includes(err.message)
+            ? err.message
+            : 'Invalid structure';
+        await store.put('validation-error', JSON.stringify({ reason, checkedAt: Date.now() }), { expirationTtl: 86400 });
         return 'invalid-export';
       }
       if (known[id] && known[id]?.start !== meta.start) return 'wrong-period';
