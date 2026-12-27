@@ -6,6 +6,53 @@
 
   const details = document.getElementById('proof-details');
 
+  const activity = document.getElementById('activity');
+  activity.addEventListener('toggle', async () => {
+    if (!activity.open) return;
+    const target = document.getElementById('activity-result');
+    put(target, 'Reading workspace activity…');
+    try {
+      const { ok, body } = await getJson('/api/usage');
+      if (!ok || !body.activity) throw Error();
+      const measures = [
+        ['requested', 'Made a request'],
+        ['reportedCost', 'Reported a cost'],
+        ['costAndBlockOnSameJob', 'Cost and block on one job'],
+        ['multipleJobsWithCost', 'Reported costs on multiple jobs'],
+      ];
+      put(
+        target,
+        el(
+          'table',
+          null,
+          el(
+            'thead',
+            null,
+            el(
+              'tr',
+              null,
+              ['Activity', 'Unclassified', 'Team', 'Checks'].map((text) => el('th', { scope: 'col', text })),
+            ),
+          ),
+          el(
+            'tbody',
+            null,
+            measures.map(([key, label]) =>
+              el(
+                'tr',
+                null,
+                el('th', { scope: 'row', text: label }),
+                ['unclassified', 'team', 'checks'].map((group) => el('td', { text: String(body.activity[group][key]) })),
+              ),
+            ),
+          ),
+        ),
+        el('p', { text: 'Read ' + utc(body.readAt) }),
+      );
+    } catch {
+      put(target, 'Activity unavailable. Reopen to retry.');
+    }
+  });
   const VERDICT = {
     passed: 'Every case passed for this build',
     failed: 'Some checks failed for this build',

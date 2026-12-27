@@ -3729,3 +3729,35 @@ body.inner-coast main + .site-footer .engraving {
 #run-proof .run-billing > p:last-child {
   margin-block: 1rem;
 }
+#activity-result table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin-block: 1rem;
+}
+#activity-result :is(th, td) {
+  text-align: right;
+  font-weight: 450;
+  padding: 0.8rem 0.2rem;
+  border-bottom: 1px solid #eedac22b;
+}
+#activity-result th:first-child {
+  text-align: left;
+}
+#activity-result thead {
+  color: var(--action);
+}
+#starters code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  #activity-result table {
+    font-size: 0.78rem;
+  }
+  #activity-result th {
+    overflow-wrap: anywhere;
+  }
+  #activity-result th:first-child {
+    width: 32%;
+  }
+}

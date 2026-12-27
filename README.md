@@ -4,9 +4,13 @@ Job budgets for AI agents: a cost controller for one client job.
 
 An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
 
+## Try a provider integration
+
+[Run the free sandbox](https://vesuna.app/developers#runner) or [connect Cloudflare Workers AI with Node.js](docs/provider-starters.md). The live example classifies one ticket, accounts for token usage and blocks the next reservation. [Inspect the team statement](https://vesuna.app/proof?run=cd6dc60601ae4a4bb14d09bef7d167c0#workspace-records).
+
 ## Try one client report
 
-Start the local server as described below. Open `/` and try the $0.50 budget. The first two simulated charges total $0.43. The last request needs $0.10, so its statement shows zero sends. Try $0.53 to compare a separate job.
+Start the local server as described below. Open `/example` and try the $0.50 budget. The first two simulated charges total $0.43. The last request needs $0.10, so its statement shows zero sends. Try $0.53 to compare a separate job.
 
 Open `/review` to keep the same job and test the owner's decision. Approval changes the limit. A separate retry checks the price again before sending. At `/developers`, run both budgets against the example API and follow the Node.js example to route individual operations through a local workspace. Only calls routed through Vesuna count toward the job.
 

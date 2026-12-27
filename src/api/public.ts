@@ -122,6 +122,31 @@ async function usage(app: AppState, ctx: Context): Promise<Reply> {
       WHERE j.policy_id = $1 AND w.name NOT LIKE '${CHECK_NAME}'`,
     [CALLER_REPORTED],
   );
+  const activity = await app.db.query(
+    `SELECT cohort, COUNT(*) AS started, SUM(charged) AS charged, SUM(enforced) AS enforced, SUM(repeated) AS repeated
+     FROM (
+       SELECT cohort, workspace_id, MAX(paid) AS charged, MAX(paid * blocked) AS enforced,
+              CASE WHEN SUM(paid) >= 2 THEN 1 ELSE 0 END AS repeated
+       FROM (
+         SELECT CASE WHEN w.name LIKE '${CHECK_NAME}' THEN 'checks' WHEN w.name LIKE 'Vesuna team%' THEN 'team' ELSE 'unclassified' END AS cohort,
+                w.id AS workspace_id, j.id AS job_id,
+                MAX(CASE WHEN o.state = 'settled' AND o.confirmed_micros > 0 THEN 1 ELSE 0 END) AS paid,
+                MAX(CASE WHEN o.state = 'denied' AND o.reason = 'over_limit' THEN 1 ELSE 0 END) AS blocked
+         FROM jobs j JOIN workspaces w ON j.workspace_id = w.id JOIN operations o ON o.job_id = j.id
+         WHERE j.policy_id = $1 GROUP BY w.id, w.name, j.id
+       ) per_job GROUP BY cohort, workspace_id
+     ) per_workspace GROUP BY cohort`,
+    [CALLER_REPORTED],
+  );
+  const metrics = (group: string) => {
+    const row = activity.rows.find((item) => item.cohort === group);
+    return {
+      requested: count(row?.started),
+      reportedCost: count(row?.charged),
+      costAndBlockOnSameJob: count(row?.enforced),
+      multipleJobsWithCost: count(row?.repeated),
+    };
+  };
   const published = await listPublications(app.db);
   const of = (name: string) => {
     const mine = operations.rows.filter((row) => row.source === name);
@@ -148,6 +173,13 @@ async function usage(app: AppState, ctx: Context): Promise<Reply> {
         'A workspace needs no identity, so a count of workspaces is not a count of people or companies.',
         'The "other" group is everything except the automated check, which includes the project team\'s own use.',
       ],
+      activity: {
+        scope:
+          'Distinct workspaces with reservations, grouped by workspace name prefix. Automated check and Vesuna team labels are self-declared. Unclassified workspaces can include internal tests. No identity or invoice verification.',
+        checks: metrics('checks'),
+        team: metrics('team'),
+        unclassified: metrics('unclassified'),
+      },
       automatedCheck: of('automated-check'),
       other: { ...of('other'), lastActivityAt: instant(last.rows[0]?.last_at) },
       publishedStatements: published.length,

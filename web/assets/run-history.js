@@ -61,7 +61,9 @@
     document.addEventListener('visibilitychange', refreshPreview);
     return;
   }
+  const inferenceId = 'cd6dc60601ae4a4bb14d09bef7d167c0';
   const featured = new Map([
+    [inferenceId, { label: 'Workers AI' }],
     [
       pairedId,
       {
@@ -103,7 +105,7 @@
     let detail = 'Waiting for a confirmed outcome.';
     if (op.state === 'settled') {
       label = 'Completed';
-      detail = usd(op.confirmedMicros) + ' charged';
+      detail = usd(op.confirmedMicros) + ' reported';
     } else if (op.state === 'released') {
       label = 'Released';
       detail = 'Hold returned. No charge.';
@@ -360,12 +362,22 @@
       return decisionRow(op, !job.limitHistory.length && i > lastSpend ? totals.availableMicros : null, voice);
     });
     const model = [voice && 'Deepgram · Aura-2 Thalia', image && 'Replicate · FLUX Schnell'].filter(Boolean).join(' / ');
+    const inference =
+      job.publication.publicId === inferenceId &&
+      job.mode === 'live' &&
+      operations[0]?.provider === 'cloudflare' &&
+      operations[0].state === 'settled' &&
+      operations[0].confirmedMicros === '50' &&
+      operations[0].providerRequestId === 'a70b525b0cbbb1b6-LAX' &&
+      operations[1]?.state === 'denied' &&
+      operations[1].dispatches === 0 &&
+      operations[1].reason === 'over_limit';
     const providers = [...new Set(operations.map((op) => op.provider))].join(', ');
     const budget = el(
       'dl',
       { class: 'run-budget' },
       fact(approval ? 'Final limit' : 'Budget', usd(job.limitMicros)),
-      fact('Spent', usd(totals.confirmedMicros)),
+      fact(inference ? 'List price' : 'Spent', usd(totals.confirmedMicros)),
       fact('Left', usd(totals.availableMicros)),
     );
     put(
@@ -376,7 +388,7 @@
         el(
           'div',
           { class: 'run-numbers' },
-          el('p', { class: 'chapter', text: image || voice ? model : providers || 'Workspace' }),
+          el('p', { class: 'chapter', text: inference ? 'Cloudflare Workers AI · Gemma 4' : image || voice ? model : providers || 'Workspace' }),
           el('p', { class: 'run-date', text: job.publication.workspaceName + ' · ' + utc(job.publication.publishedAt) }),
           budget,
           el('progress', { max: job.limitMicros, value: totals.confirmedMicros, 'aria-label': 'Share of budget spent' }),
@@ -394,6 +406,14 @@
         ),
         image && !retry ? cover(image, 'View output', voice) : null,
       ),
+      inference
+        ? el(
+            'p',
+            { class: 'run-source' },
+            'Team test · Gemma classified a missing invoice as Billing. The team recorded 35 input and 155 output tokens at list price before credits. The next reservation exceeded the remaining budget. ',
+            el('a', { href: '/developers#starters', text: 'Run the Node.js example →' }),
+          )
+        : null,
       billing,
       image && retry ? el('div', { class: 'run-covers' }, cover(image, 'Original', true), cover(retry, 'After approval', true)) : null,
       voice

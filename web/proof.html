@@ -45,7 +45,7 @@
     </header>
     <main id="main">
       <div class="page records-page">
-        <header class="records-head"><h1>Proof</h1><p>See how two owner decisions changed the same job. Approval let the agent retry and create a second cover. After the owner declined the next increase, the retry stayed blocked at no extra cost.</p></header>
+        <header class="records-head"><h1>Proof</h1><p>Inspect published jobs, compare each request with its budget and see which calls stopped before reaching a provider.</p></header>
         <section id="workspace-records" aria-labelledby="history-title">
           <h2 id="history-title">Public run history</h2>
           <fieldset id="run-choices" aria-label="Choose a published job"></fieldset>
@@ -53,6 +53,12 @@
           <p class="run-source">Workspace owners choose what to publish. Their apps report charges to Vesuna. Check the provider invoice for final billing.</p>
           <div class="run-links"><a href="/api/statements">Read the public statements</a><a href="/api/usage">Workspace totals</a><a href="/dashboard">My workspace</a></div>
         </section>
+        <details class="sample" id="activity">
+          <summary>Workspace activity</summary>
+          <p>Each column counts distinct workspaces with requests. Workspace names identify team runs and automated checks. Unclassified activity may include internal use. Costs come from the calling apps.</p>
+          <div id="activity-result" aria-live="polite"></div>
+          <a href="/api/usage">Inspect the counts and definitions</a>
+        </details>
         <section id="provider-record" class="provider-record">
           <h2>Local test with Replicate</h2>
           <p>A local Vesuna job reserved $0.003 for one image. Replicate returned the image. Vesuna recorded one dispatch and blocked a second request when the budget ran out. The recorded cost uses the published unit price. Invoice reconciliation is pending.</p>

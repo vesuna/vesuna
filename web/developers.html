@@ -49,7 +49,7 @@
       <h1>Check the budget <em>before each call.</em></h1>
       <p class="overview">Test a spending decision here or connect your backend. Your app keeps the provider keys and sends a paid request only when Vesuna allows it.</p>
       </div>
-      <nav aria-label="Guide" class="doc-jumps"><a href="#runner">Send a request</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
+      <nav aria-label="Guide" class="doc-jumps"><a href="#runner">Send a request</a><a href="#starters">Run a live model</a><a href="#workspace">Connect a backend</a><a href="#decisions">Handle a block</a></nav>
       </div>
       <section id="runner">
         <p class="chapter">Simulated prices · No token required</p>
@@ -84,6 +84,18 @@
           <pre><code id="client-code"></code></pre>
         </details>
         <p>Want to understand why a step was blocked? <a href="/docs#balance">See how Vesuna calculates the available balance.</a></p>
+      </section>
+      <section id="starters" aria-labelledby="starter-title">
+        <p class="chapter">Node.js 24+ · Cloudflare Workers AI</p>
+        <h2 id="starter-title">Run one call. <em>Block the next.</em></h2>
+        <p>Classify a support ticket with Gemma 4. The script reserves $0.001, reports the token cost at list price and asks for the same maximum again. The second request no longer fits.</p>
+        <p>Save your <a href="/dashboard">workspace operator token</a> as <code>VESUNA_TOKEN</code>. Set <code>CLOUDFLARE_ACCOUNT_ID</code> and a <a href="https://developers.cloudflare.com/workers-ai/get-started/rest-api/">Workers AI token</a> in <code>CLOUDFLARE_API_TOKEN</code> on your backend.</p>
+        <p>Each run creates a new job and can incur a provider charge. No package install required.</p>
+        <pre><code>git clone https://github.com/vesuna/vesuna.git
+cd vesuna
+node scripts/workers-ai.ts --live</code></pre>
+        <p>Look for <code>second: 'blocked'</code>. Open the job ID in your workspace to inspect both decisions. If the provider times out, check its usage before resolving the hold.</p>
+        <div class="run-links"><a href="/proof?run=cd6dc60601ae4a4bb14d09bef7d167c0#workspace-records">See the team run</a><a href="https://github.com/vesuna/vesuna/blob/main/docs/provider-starters.md">Setup and recovery</a></div>
       </section>
       <section id="workspace">
         <p class="chapter">Workspace API</p>

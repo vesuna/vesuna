@@ -31,11 +31,21 @@ test('pages are served with a policy that allows only their own files', async ()
     const html = await page.text();
     const markup =
       path === '/developers'
-        ? html.replace('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
+        ? html.replaceAll('git clone https://github.com/vesuna/vesuna.git', '').replace("const base = 'http://127.0.0.1:8787/v1/jobs';", '')
         : html;
     const hostedExample = path === '/docs' || path === '/developers';
     const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
     let checkedMarkup = hostedExample ? markup.replaceAll('https://vesuna.app/v1/jobs', '') : markup;
+    if (path === '/developers') {
+      for (const link of [
+        'https://developers.cloudflare.com/workers-ai/get-started/rest-api/',
+        'https://github.com/vesuna/vesuna/blob/main/docs/provider-starters.md',
+      ]) {
+        const anchor = '<a href="' + link + '">';
+        assert.ok(checkedMarkup.includes(anchor));
+        checkedMarkup = checkedMarkup.replace(anchor, '');
+      }
+    }
     for (const url of profiles) {
       const href = 'href="' + url + '"';
       assert.equal(markup.split(href).length - 1, 2, 'profile in the header and footer');
