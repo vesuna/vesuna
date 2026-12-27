@@ -97,6 +97,14 @@
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
       const runs = result.body.statements;
+      if (!choices) {
+        const featured = runs.find((item) => item.publicId === featuredId);
+        if (featured) {
+          document.getElementById('open-run').href = '/proof?run=' + featuredId + '#workspace-records';
+          await selectRun(featured);
+        } else put(proof, 'This server has no public statement for the featured test.');
+        return;
+      }
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
         return;
@@ -119,10 +127,5 @@
     }
   }
 
-  if (choices) {
-    loadHistory();
-  } else {
-    document.getElementById('open-run').href = '/proof?run=' + featuredId + '#workspace-records';
-    selectRun({ publicId: featuredId });
-  }
+  loadHistory();
 })();
