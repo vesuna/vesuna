@@ -102,11 +102,34 @@ test('reconciliation reuses the original evidence, demotes revisions and keeps f
       calls++;
       assert.equal(new URL(String(url)).origin, 'https://api.replicate.com');
       assert.equal(opts?.redirect, 'manual');
-      return Response.json({ results: [row] });
+      return Response.json({
+        results: [
+          {
+            ...row,
+            metrics: { resolution_target: '480p', video_output_duration_seconds: 1.042 },
+            input: { prompt: 'sensitive-example' },
+            output: 'sensitive-example',
+          },
+        ],
+      });
     });
     return JSON.parse(db.get('reconciliation')!).results[0];
   };
   assert.equal((await run()).status, 'draft');
+  const other = { model: grok, metric: '720p', quantity: 70, unitNano: '70000000', costNano: '4900000000' };
+  put({ ...before, lines: [...before.lines, other] });
+  put({ ...after, lines: [...after.lines, other] });
+  const later = { ...after, checkedAt: t + 110000 };
+  put({ ...later, lines: [...later.lines, { ...other, quantity: 76, costNano: '5320000000' }] });
+  const unchanged = await run();
+  assert.equal(unchanged.status, 'draft');
+  assert.equal(unchanged.evidence.costNano, '100000000');
+  assert.equal(unchanged.repeatedAt, later.checkedAt);
+  put({ ...later, lines: [...later.lines, { ...other, quantity: 69, costNano: '4830000000' }] });
+  assert.equal((await run()).status, 'review');
+  put(after);
+  put(before);
+  db.delete('meters:' + start + ':' + later.checkedAt);
   put(snapshot(t + 120000, 33, 25, 3));
   assert.equal((await run()).status, 'review');
   put({ ...after, checkedAt: t + 150000, final: true });
@@ -123,7 +146,29 @@ test('reconciliation reuses the original evidence, demotes revisions and keeps f
   const byMail = await run(t + 5 * 3600000);
   assert.equal(byMail.status, 'final');
   assert.equal(byMail.source, 'invoice-mail');
+  assert.equal(byMail.repeatedAt, final.checkedAt);
+  assert.equal(byMail.evidence.apiMeasuresMatched, true);
+  assert.doesNotMatch(JSON.stringify([...db]), /sensitive-example/);
   db.set('mail-final:' + start, JSON.stringify({ ...final, invoiceId: 'other' }));
   assert.equal((await run(t + 5 * 3600000)).status, 'review');
   assert.doesNotMatch(db.get('reconciliation')!, /private-test-token/);
+});
+test('API measurements can veto allocation but cannot turn a draft into a final charge', () => {
+  const live = { ...row, facts: capture.facts };
+  assert.equal(reconcileMeters(before, after, row.id, capture, [live])?.apiMeasuresMatched, true);
+  for (const facts of [
+    { model: grok, resolution: '720p' },
+    { model: grok, measures: { video_output_duration_seconds: 1.2 } },
+  ])
+    assert.equal(reconcileMeters(before, after, row.id, capture, [{ ...row, facts }]), undefined);
+  const text = { ...row, model: luna };
+  assert.equal(reconcileMeters(before, after, row.id, language, [text])?.apiMeasuresMatched, false);
+  for (const input of [12, 13]) {
+    const proof = reconcileMeters(before, after, row.id, language, [{ ...text, facts: { model: luna, input, output: 5 } }]);
+    if (input === 12) assert.equal(proof, undefined);
+    else {
+      assert.equal(proof?.apiMeasuresMatched, true);
+      assert.equal(proof?.final, false);
+    }
+  }
 });
