@@ -1,0 +1,36 @@
+const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+
+export function invoiceIds(anchor: URL, links: string[]) {
+  const folder = new URL('.', anchor);
+  if (folder.origin !== 'https://replicate.com' || !/^\/users\/[\w-]+\/invoices\/$/.test(folder.pathname)) throw Error('Invalid account');
+  const ids = new Set<string>();
+  for (const href of links) {
+    if (!href.startsWith(folder.href)) continue;
+    const id = href.slice(folder.href.length).split(/[?#]/)[0]?.replace(/\/$/, '');
+    if (id && idPattern.test(id)) ids.add(id);
+  }
+  return Array.from(ids);
+}
+
+function amount(value: unknown) {
+  if (typeof value !== 'string' || !/^-?\d{1,12}(\.\d{1,6})?$/.test(value)) throw Error('Invalid amount');
+  const [whole, fraction = ''] = value.replace('-', '').split('.');
+  return BigInt(whole + fraction.padEnd(6, '0')) * (value.startsWith('-') ? -1n : 1n);
+}
+
+export function monthly(raw: string, id: string, now: number) {
+  const { invoice: i } = JSON.parse(raw);
+  if (!idPattern.test(id) || i?.id !== id || i.type !== 'monthly-usage' || !Array.isArray(i.items)) throw Error('Unexpected invoice');
+  const start = i.started_on;
+  if (
+    typeof start !== 'string' ||
+    !/^\d{4}-\d\d-\d\d$/.test(start) ||
+    new Date(start).toISOString().slice(0, 10) !== start ||
+    Date.parse(start) > now + 86400000
+  )
+    throw Error('Invalid start date');
+  if (!['DRAFT', 'PAID', 'FINALIZED'].includes(i.status)) throw Error('Unexpected invoice state');
+  const sum = i.items.reduce((s: bigint, row: { cost: unknown }) => s + amount(row.cost), 0n);
+  if (sum !== amount(i.total_cost_before_adjustments) || sum + amount(i.total_adjustments) !== amount(i.total_cost)) throw Error('Inconsistent invoice totals');
+  return { start, final: i.status !== 'DRAFT', checkedAt: now };
+}

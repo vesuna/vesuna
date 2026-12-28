@@ -14,11 +14,11 @@ Replicate provides the model charge in the monthly usage JSON from Billing. The 
 
 Download the December usage JSON from the account that ran the three predictions. Keep the original private. Run `node scripts/import-replicate.ts /path/to/invoice.json` to validate the period, invoice ID, line type, quantity and arithmetic. Add `--publish` to replace the rate in the production KV namespace. The file modification time is the export timestamp, so use a fresh download. Only the unit price, draft flag and export timestamp go to KV. This check trusts the operator's download and cannot authenticate edited files.
 
-A local Codex check uses the signed-in Replicate billing page to download a fresh JSON export. It needs Chrome and the authorized desktop session. Run the importer with --publish --final-only to leave a draft untouched. Only PAID or FINALIZED exports for this specific invoice can populate the separate final rate key. Unknown states require review. Both public pages read the same statement and poll every minute while visible. A late draft cannot overwrite a final rate. If a final rate differs, the comparison reports the discrepancy and preserves the ledger amounts.
+The paused desktop fallback uses the signed-in Replicate billing page to download a fresh JSON export. It needs Chrome and the authorized desktop session. Run the importer with --publish --final-only to leave a draft untouched. Only PAID or FINALIZED exports for this specific invoice can populate the separate final rate key. Unknown states require review. Both public pages read the same statement and poll every minute while visible. A late draft cannot overwrite a final rate. If a final rate differs, the comparison reports the discrepancy and preserves the ledger amounts.
 
-The browser check is separate from Cloudflare's ongoing usage sync. The collector has no browser credentials. Without a matching invoice rate, the UI identifies the amount as an estimate. Importing an export never changes ledger charges. A new billing period requires reviewing its invoice ID, date range and covered predictions.
+The browser check is separate from Cloudflare's ongoing usage sync. The collector has no browser credentials. Without a matching invoice rate, the UI identifies the amount as an estimate. Importing an export never changes ledger charges. Only December evidence can update the three original public reports. Publishing a new report requires mapping its predictions to the correct period.
 
-## Cloud browser for the December invoice
+## Monthly Replicate sync
 
 The private vesuna-replicate-invoice Worker has its own Browser Run binding and private KV namespace. Deploy with wrangler.invoice.jsonc, node compatibility and two secrets. BILLING_PAGE is the exact HTTPS invoice URL. LOGIN_KEY is a random 32-byte base64 key used to encrypt Replicate session state. The public app never receives these secrets or the private namespace. Recording is off. Limit dashboard access to trusted operators.
 
@@ -28,6 +28,20 @@ To start a new sign-in window, use an authenticated operator CLI.
 npx wrangler kv key put start login --ttl 1500 --remote --binding VESUNA_INVOICE_PRIVATE -c wrangler.invoice.jsonc
 ```
 
-At the next five-minute trigger, open Browser Run → Live Sessions in the Cloudflare dashboard and complete sign-in in Live View within nine minutes. If the account opens a different landing page, navigate to the pinned December invoice. The Worker validates the export before saving only Replicate-domain cookies, encrypted for up to seven days between successful runs. It never copies an existing desktop session. After the initial draft, the next five-minute trigger checks the saved session in a new browser. Compare lastSetup and lastAutomatic in private KV. Subsequent checks run hourly until the invoice is final or February 1, 2027 UTC. The separate usage collector keeps its own schedule.
+At the next five-minute trigger, open Browser Run → Live Sessions in the Cloudflare dashboard and complete sign-in in Live View within nine minutes. If the account opens a different landing page, navigate to the pinned December invoice. The Worker validates the export before saving only Replicate-domain cookies, encrypted for up to seven days between successful runs. It never copies an existing desktop session. A successful login triggers a second check in a fresh browser. The Mac fallback stays paused.
 
-Check the private status key and Worker logs for draft, final, wrong-invoice, login-required or export-failed. Login expiry requires a new sign-in window. Keep the desktop fallback until a real draft download and an unattended follow-up both succeed. The website uses the same validated rate keys for both paths. A final invoice takes priority, and the browser Worker removes saved session state on completion.
+Every hour the Worker reads the billing page, checks invoice links against the configured account and downloads new or unfinished monthly usage exports. It validates the ID, period, line totals and adjustments before archiving. It processes up to six files per run, starting with unseen periods and the least recently checked drafts. Final invoices are skipped on later runs. Keep LOGIN_KEY stable. Private KV stores encrypted JSON under monthly keys for 35 days after the last draft and 365 days after finalization. Invoice IDs and period metadata remain private. The Worker refreshes its encrypted copy of the cookies issued by Replicate. Only Replicate can extend the underlying login.
+
+Check lastAutomatic, summary and status in private KV. If login-required appears, start a new sign-in using the command above. To retry a failed export immediately at the next five-minute trigger, replace `start login` with `retry once`. A failed check leaves the last validated public rate in place.
+
+## Email monitoring
+
+Deploy wrangler.monitor.jsonc separately. Set ALERT_TO as a Worker secret with the verified operator address. The monitor can read the shared cost snapshot and invoice health. It cannot read the private session or invoices. Every five minutes it checks for sync failures, missing usage costs, stale invoice checks (80 minutes), stale usage (30 minutes), and a known session expiry within 48 hours. A 40-day gap without a new billing period prompts a review even if the account had no activity.
+
+The monitor sends a message when the issue changes, once per day while it persists and once on recovery. A failed send is retried on the next check. Inspect sync-notice and mail-error in shared KV. For a single delivery test on a healthy deployment run the following command.
+
+```sh
+npx wrangler kv key put monitor-test once --ttl 1800 --remote --binding VESUNA_COSTS -c wrangler.monitor.jsonc
+```
+
+Both checks and email depend on Cloudflare. A platform-wide outage can delay notification.
