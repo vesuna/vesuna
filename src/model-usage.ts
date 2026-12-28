@@ -89,7 +89,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
     const url: URL = new URL(next, endpoint);
     if (url.pathname === '/v1/predictions/') url.pathname = '/v1/predictions';
     if (url.origin + url.pathname !== endpoint || url.username || url.password) throw Error('Unexpected pagination');
-    const list = (url: string) => get(url, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { authorization: `Bearer ${token}` } });
+    const list = (url: string) => get(url, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { authorization: `Bearer ${token}` } });
     let res: Response = await list(url.href);
     if (page === 0 && [400, 422].includes(res.status)) res = await list(endpoint);
     if (!res.ok) throw Error('Prediction list unavailable ' + res.status);
@@ -137,7 +137,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
       if (cached) prices = JSON.parse(cached);
       else if (requests < 32) {
         requests++;
-        const resp = await get(`https://replicate.com/${model}`, { redirect: 'error', signal: AbortSignal.timeout(6500) });
+        const resp = await get(`https://replicate.com/${model}`, { redirect: 'manual', signal: AbortSignal.timeout(6500) });
         if (!resp.ok && resp.status !== 404) throw Error();
         prices = resp.ok ? tiers(await resp.text(), model) : [];
         await kv.put(cache, JSON.stringify(prices), { expirationTtl: 21600 });
