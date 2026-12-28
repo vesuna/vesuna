@@ -61,7 +61,7 @@
           <input id="manual-search" type="search" placeholder="Try “retry” or “CSV”" hidden />
           <button type="button" id="manual-clear" hidden>Clear search</button>
           <p id="manual-count" role="status"></p>
-          <a href="#quickstart">Quickstart</a><a href="#balance">How the balance works</a><a href="#workspace-api">Workspace API</a><a href="#approval">Owner decisions</a><a href="#recovery">Retries and recovery</a><a href="#statements">Statements and proof</a>
+          <a href="#quickstart">Quickstart</a><a href="#balance">How the balance works</a><a href="#frameworks">Agent frameworks</a><a href="#workspace-api">Workspace API</a><a href="#approval">Owner decisions</a><a href="#recovery">Retries and recovery</a><a href="#statements">Statements and proof</a>
         </nav>
         <div class="manual-articles">
           <section id="quickstart"><h2>Run your first report</h2>
@@ -107,6 +107,19 @@ npm run replay -- --cap 0.53</code></pre></details>
             <dl><div><dt>Reserve</dt><dd>The full quoted maximum must fit before Vesuna sends a call. A $0.20 quote temporarily reserves $0.20.</dd></div>
             <div><dt>Settle</dt><dd>If the call costs $0.18, Vesuna confirms $0.18 and releases the remaining $0.02.</dd></div>
             <div><dt>Block</dt><dd>When the quote exceeds the available amount, Vesuna records the decision. No provider call or charge occurs for that attempt.</dd></div></dl>
+          </section>
+          <section id="frameworks">
+            <h2>Agent frameworks</h2>
+            <p>Try LangChain, OpenAI Agents SDK or Vercel AI SDK with Node.js 24 or later. Each example invokes a real SDK tool twice against a local Vesuna ledger. The provider is simulated. No keys or account required.</p>
+            <pre><code>git clone https://github.com/vesuna/vesuna.git
+cd vesuna
+npm ci
+npm run frameworks</code></pre>
+            <p>Look for <code>settled</code>, then <code>blocked</code> and <code>calls: 1</code>. The first call used part of the budget. The next call needed the full budget again.</p>
+            <p><a href="/developers#frameworks">Choose an SDK and inspect its live run</a></p>
+            <h3>Connect a paid tool</h3>
+            <p>Keep your operator token, job ID, provider and maximum cost in your backend. Pass a stable request ID for each logical step. Reuse the ID for a retry so Vesuna can recognize it. Use the same job ID across tools for one shared budget.</p>
+            <p>The wrapper covers the tool callback. Agent planning, model selection and calls outside that callback need separate checks. If a response is lost, <a href="#recovery">reconcile the hold</a> before sending anything again.</p>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
             <p>For a working Node.js integration, <a href="/developers#starters">run the Workers AI starter</a>. To test the budget without calling a provider, follow the steps below.</p>

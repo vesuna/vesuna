@@ -676,3 +676,32 @@ test('the landing page separates the local budget example from published provide
     await context.close();
   }
 });
+
+test('SDK links select the matching Proof record and never substitute another withdrawn run', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { page, context, errors } = await open({ width: 390, path: '/developers#sdk-vercel', reducedMotion: 'reduce' });
+  try {
+    await page.locator('#sdk-vercel[open] code').waitFor({ timeout: 3500 });
+    const links = await page.locator('#frameworks details a').evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).href));
+    assert.equal(links.length, 3);
+    const ids = links.map((url) => new URL(url).searchParams.get('run'));
+    const labels = ['LangChain', 'OpenAI Agents SDK', 'Vercel AI SDK'];
+    let published = ids.slice();
+    await page.route('**/api/statements', (route) => route.fulfill({ json: { statements: published.map((publicId) => ({ publicId })) } }));
+    await page.route('**/api/statements/*', (route) => route.fulfill({ status: 200, json: {} }));
+    await page.locator('#sdk-vercel a').click();
+    for (const i of [2, 0, 1]) {
+      const choice = page.getByRole('button', { name: labels[i]!, exact: true });
+      if (i !== 2) await choice.click();
+      await page.locator('#run-choices button[aria-pressed="true"]').filter({ hasText: labels[i] }).waitFor({ timeout: 3000 });
+      assert.equal(page.url(), links[i]);
+    }
+    published = ids.slice(2);
+    await page.reload();
+    await page.getByText('This statement is unavailable. Choose another published job.').waitFor({ timeout: 3000 });
+    assert.equal(await page.locator('#run-choices button[aria-pressed=true]').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

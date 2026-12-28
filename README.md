@@ -4,6 +4,10 @@ Job budgets for AI agents: a cost controller for one client job.
 
 An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
 
+## Test agent tools locally
+
+With Node.js 24 or later, run `npm ci` and `npm run frameworks`. The examples use LangChain, OpenAI Agents SDK and Vercel AI SDK with a local ledger and simulated provider. No keys required. [Use the adapters and inspect the live runs](docs/frameworks.md).
+
 ## Try a provider integration
 
 [Run the free sandbox](https://vesuna.app/developers#runner) or [connect Cloudflare Workers AI with Node.js](docs/provider-starters.md). The live example classifies one ticket, accounts for token usage and blocks the next reservation. [Inspect the team statement](https://vesuna.app/proof?run=cd6dc60601ae4a4bb14d09bef7d167c0#workspace-records).
