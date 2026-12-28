@@ -32,8 +32,18 @@ if (key === 'reconciliation') {
   for (const match of data.results as Match[]) {
     console.log('### ' + name(match.evidence?.model ?? 'Replicate') + ' · ' + name(match.id) + '\n');
     console.log('Status ' + match.status + (match.reason ? ' (' + match.reason + ')' : '') + '\n');
+    if (match.apiAt) console.log('Prediction history checked ' + new Date(match.apiAt).toISOString() + '.');
+    if (match.invoiceAt)
+      console.log(
+        'Billing evidence from ' +
+          (match.source === 'invoice-mail' ? 'authenticated email' : 'saved provider export') +
+          ' dated ' +
+          new Date(match.invoiceAt).toISOString() +
+          '.\n',
+      );
     const evidence = match.evidence;
     if (!evidence || match.status === 'review') continue;
+    if (match.status === 'awaiting-invoice') console.log('Historical draft only. Waiting for fresh billing evidence.\n');
     console.log('Interval ' + new Date(evidence.from).toISOString() + ' to ' + new Date(evidence.to).toISOString() + '\n');
     console.log('| Unit | Quantity | USD per unit | USD |\n|---|---:|---:|---:|');
     for (const line of evidence.items)

@@ -97,8 +97,8 @@ test('reconciliation reuses the original evidence, demotes revisions and keeps f
     },
   };
   let calls = 0;
-  const run = async () => {
-    await reconcileCaptures(kv, 'private-test-token', t + 200000, async (url, opts) => {
+  const run = async (now = t + 200000) => {
+    await reconcileCaptures(kv, 'private-test-token', now, async (url, opts) => {
       calls++;
       assert.equal(new URL(String(url)).origin, 'https://api.replicate.com');
       assert.equal(opts?.redirect, 'manual');
@@ -112,5 +112,18 @@ test('reconciliation reuses the original evidence, demotes revisions and keeps f
   put({ ...after, checkedAt: t + 150000, final: true });
   assert.equal((await run()).status, 'final');
   assert.equal(calls, 1);
+  db.delete('meters:' + start + ':' + (t + 150000));
+  db.delete('meters:' + start + ':' + (t + 120000));
+  const stale = await run(t + 3 * 3600000);
+  assert.equal(stale.status, 'awaiting-invoice');
+  assert.equal(stale.apiAt, t + 3 * 3600000);
+  assert.equal(calls, 2);
+  const final = { ...after, source: 'invoice-mail', checkedAt: t + 4 * 3600000, final: true };
+  db.set('mail-final:' + start, JSON.stringify(final));
+  const byMail = await run(t + 5 * 3600000);
+  assert.equal(byMail.status, 'final');
+  assert.equal(byMail.source, 'invoice-mail');
+  db.set('mail-final:' + start, JSON.stringify({ ...final, invoiceId: 'other' }));
+  assert.equal((await run(t + 5 * 3600000)).status, 'review');
   assert.doesNotMatch(db.get('reconciliation')!, /private-test-token/);
 });
