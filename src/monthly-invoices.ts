@@ -13,9 +13,16 @@ export function invoiceIds(anchor: URL, links: string[]) {
 }
 
 function amount(value: unknown) {
-  if (typeof value !== 'string' || !/^-?\d{1,12}(\.\d{1,6})?$/.test(value)) throw Error('Invalid amount');
-  const [whole, fraction = ''] = value.replace('-', '').split('.');
-  return BigInt(whole + fraction.padEnd(6, '0')) * (value.startsWith('-') ? -1n : 1n);
+  const match = typeof value === 'string' ? /^(-?)(\d{1,12})(?:\.(\d{1,24}))?(?:[Ee]([+-]?\d{1,2}))?$/.exec(value) : null;
+  if (!match) throw Error('Invalid amount');
+  const [, sign, whole, fraction = '', exponent = '0'] = match;
+  const coefficient = BigInt(String(whole) + fraction) * (sign === '-' ? -1n : 1n);
+  const shift = 9 + Number(exponent) - fraction.length;
+  if (shift > 9) throw Error('Invalid amount');
+  if (shift >= 0) return coefficient * 10n ** BigInt(shift);
+  const divisor = 10n ** BigInt(-shift);
+  if (coefficient % divisor !== 0n) throw Error('Excess precision');
+  return coefficient / divisor;
 }
 
 export function monthly(raw: string, id: string, now: number) {
@@ -46,8 +53,17 @@ export function byModel(raw: string, id: string, checkedAt: number) {
   return {
     ...meta,
     source: 'monthly-usage',
-    beforeAdjustmentsMicros: String(amount(invoice.total_cost_before_adjustments)),
-    models: [...sums].map(([model, micros]) => ({ model, costMicros: String(micros) })),
+    beforeAdjustmentsNanoUSD: String(amount(invoice.total_cost_before_adjustments)),
+    models: [...sums].map(([model, micros]) => ({ model, costNanoUSD: String(micros) })),
+  };
+}
+
+type LegacyReport = { beforeAdjustmentsMicros: string; models: { model: string; costMicros: string }[] };
+export function invoiceAmounts(report: ReturnType<typeof byModel> | LegacyReport) {
+  if ('beforeAdjustmentsNanoUSD' in report) return report;
+  return {
+    beforeAdjustmentsNanoUSD: String(BigInt(report.beforeAdjustmentsMicros) * 1000n),
+    models: report.models.map((r) => ({ model: r.model, costNanoUSD: String(BigInt(r.costMicros) * 1000n) })),
   };
 }
 
@@ -63,15 +79,16 @@ export function withChanges(current: ReturnType<typeof byModel>, previousRaw: st
       !Number.isSafeInteger(previous.checkedAt)
     )
       return current;
-    const old = new Map(previous.models.map((r) => [r.model, BigInt(r.costMicros)]));
-    if (old.size !== previous.models.length || [...old.values()].reduce((a, b) => a + b, 0n) !== BigInt(previous.beforeAdjustmentsMicros)) return current;
+    const normalized = invoiceAmounts(previous);
+    const old = new Map(normalized.models.map((r) => [r.model, BigInt(r.costNanoUSD)]));
+    if (old.size !== previous.models.length || [...old.values()].reduce((a, b) => a + b, 0n) !== BigInt(normalized.beforeAdjustmentsNanoUSD)) return current;
     const changes = current.models.map((row) => {
-      const delta = BigInt(row.costMicros) - (old.get(row.model) ?? 0n);
+      const delta = BigInt(row.costNanoUSD) - (old.get(row.model) ?? 0n);
       old.delete(row.model);
-      return { model: row.model, deltaMicros: String(delta) };
+      return { model: row.model, deltaNanoUSD: String(delta) };
     });
-    for (const [model, cost] of old) changes.push({ model, deltaMicros: String(-cost) });
-    return { ...current, comparedAt: previous.checkedAt, changes: changes.filter((r) => r.deltaMicros !== '0') };
+    for (const [model, cost] of old) changes.push({ model, deltaNanoUSD: String(-cost) });
+    return { ...current, comparedAt: previous.checkedAt, changes: changes.filter((r) => r.deltaNanoUSD !== '0') };
   } catch {
     return current;
   }

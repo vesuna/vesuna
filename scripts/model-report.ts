@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { syncModels } from '../src/model-usage.ts';
-import type { byModel } from '../src/monthly-invoices.ts';
+import { invoiceAmounts } from '../src/monthly-invoices.ts';
 
 const key = process.argv[2] ?? 'estimates:' + new Date().toISOString().slice(0, 7);
 if (!/^(capture:\d{4}-\d{2}:[a-zA-Z0-9_-]{6,100}|estimates:\d{4}-\d{2}|invoice:\d{4}-\d{2}-\d{2}:(draft|final))$/.test(key)) throw Error('Invalid report key');
@@ -24,9 +24,9 @@ if (key.startsWith('capture:')) {
 }
 console.log('## Replicate · ' + key + '\n\nChecked ' + new Date(data.checkedAt).toISOString() + '\n');
 if (key.startsWith('invoice:')) {
-  const report: ReturnType<typeof byModel> = data;
-  console.log('Usage before credits and adjustments, USD ' + usd(report.beforeAdjustmentsMicros, 6) + '\n\n| Model | USD |\n|---|---:|');
-  for (const row of report.models) console.log('| ' + name(row.model) + ' | ' + usd(row.costMicros, 6) + ' |');
+  const report = invoiceAmounts(data);
+  console.log('Usage before credits and adjustments, USD ' + usd(report.beforeAdjustmentsNanoUSD, 9) + '\n\n| Model | USD |\n|---|---:|');
+  for (const row of report.models) console.log('| ' + name(row.model) + ' | ' + usd(row.costNanoUSD, 9) + ' |');
   if (Array.isArray(data.changes) && Number.isSafeInteger(data.comparedAt)) {
     console.log(
       '\n### Changes since ' +
@@ -36,7 +36,8 @@ if (key.startsWith('invoice:')) {
     if (!data.changes.length) console.log('No changes recorded.');
     else {
       console.log('| Model | Change in USD |\n|---|---:|');
-      for (const change of data.changes) console.log('| ' + name(change.model) + ' | ' + usd(change.deltaMicros, 6) + ' |');
+      for (const change of data.changes)
+        console.log('| ' + name(change.model) + ' | ' + (change.deltaNanoUSD !== undefined ? usd(change.deltaNanoUSD, 9) : usd(change.deltaMicros, 6)) + ' |');
     }
   }
 } else {
@@ -60,7 +61,7 @@ if (key.startsWith('invoice:')) {
       stats.predictions +
       ' observed successful predictions. Amounts exclude unpriced runs. Billing periods can differ.\n',
   );
-  console.log('Successful predictions received via webhook in this period: ' + (stats.captured ?? 0) + '. Included once in the run counts.\n');
+  console.log('The run counts include ' + (stats.captured ?? 0) + ' successful predictions received via webhook. Each prediction counts once.\n');
   if (stats.captured && stats.capturedPriced !== undefined) {
     console.log('After reconciliation, ' + stats.capturedPriced + ' of ' + stats.captured + ' webhook predictions have an estimate.\n');
     for (const row of stats.results)
@@ -70,7 +71,8 @@ if (key.startsWith('invoice:')) {
             name(row.model) +
             ' has ' +
             (row.webhookRuns - row.webhookPriced) +
-            ' webhook predictions without a price. Check usage counters and the current rate card.',
+            (row.webhookRuns - row.webhookPriced === 1 ? ' webhook prediction' : ' webhook predictions') +
+            ' without a price. Check usage counters and the current rate card.',
         );
     console.log('');
   }
