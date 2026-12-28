@@ -1,3 +1,4 @@
+import { reconcileCaptures } from '../meter-reconciliation.ts';
 import { type ModelStore, syncModels } from '../model-usage.ts';
 import { type Access, interval, refresh, type Snapshot } from '../provider-costs.ts';
 
@@ -35,6 +36,7 @@ export default {
       await kv.put('attempt', String(current.checkedAt), { expirationTtl: 3600 });
       try {
         const stats = await syncModels(kv, env.REPLICATE_READ, current);
+        await reconcileCaptures(kv, env.REPLICATE_READ, current.checkedAt);
         await kv.put('last', JSON.stringify(stats), { expirationTtl: 86400 });
         await env.VESUNA_COSTS.put('model-health', JSON.stringify({ checkedAt: stats.checkedAt, ok: !stats.truncated && !stats.failures }));
       } catch (err) {

@@ -93,3 +93,40 @@ export function withChanges(current: ReturnType<typeof byModel>, previousRaw: st
     return current;
   }
 }
+
+export const grok = 'xai/grok-imagine-video';
+export const luna = 'openai/gpt-5.6-luna';
+export function meters(raw: string, id: string, checkedAt: number) {
+  const meta = monthly(raw, id, checkedAt);
+  const { invoice } = JSON.parse(raw);
+  const lines: { model: string; metric: string; quantity: number; unitNano: string; costNano: string }[] = [];
+  const unsupported = new Set<string>();
+  for (const row of invoice.items) {
+    if (row.model !== grok && row.model !== luna) continue;
+    const video = row.model === grok;
+    const resolution = typeof row.label === 'string' ? /grok-imagine-video-(480p|720p)$/i.exec(row.label)?.[1]?.toLowerCase() : undefined;
+    const metric = video ? resolution : row.type;
+    if (
+      row.mode !== 'predict' ||
+      row.instance_tenancy !== 'shared' ||
+      (video
+        ? row.unit !== 'second' || row.type !== 'video_output_duration_seconds' || !resolution
+        : row.unit !== 'token' || !['token_input_count', 'token_output_count'].includes(metric)) ||
+      typeof row.quantity !== 'string' ||
+      !/^\d+(?:\.0+)?$/.test(row.quantity) ||
+      !Number.isSafeInteger(Number(row.quantity))
+    ) {
+      unsupported.add(row.model);
+      continue;
+    }
+    try {
+      const unit = amount(row.unit_cost),
+        cost = amount(row.cost);
+      if (unit <= 0n || BigInt(Number(row.quantity)) * unit !== cost) throw Error('Inconsistent usage');
+      lines.push({ model: row.model, metric, quantity: Number(row.quantity), unitNano: String(unit), costNano: String(cost) });
+    } catch {
+      unsupported.add(row.model);
+    }
+  }
+  return { ...meta, invoiceId: id, lines, unsupported: [...unsupported] };
+}
