@@ -88,20 +88,20 @@
       <section id="frameworks">
         <p class="chapter">Agent frameworks · Node.js 24+</p>
         <h2>Give your tool <em>a spending limit.</em></h2>
-        <p>Install one Vesuna adapter in your backend. These npm commands use version 0.1.0 from GitHub Releases. Each package includes TypeScript declarations and works with its own SDK.</p>
+        <p>Install one Vesuna adapter in your backend. Choose your framework to get the npm command and see a budget decision. Each package includes TypeScript declarations.</p>
           <details class="sample" name="framework" id="sdk-langchain" open>
             <summary>LangChain</summary>
-            <pre><code>npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-langchain-0.1.0.tgz</code></pre>
+            <pre><code>npm install vesuna-langchain</code></pre>
             <div class="run-links"><a href="/proof?run=e283641f45ba45d996a14474f4266154#workspace-records">Inspect the LangChain run →</a></div>
           </details>
           <details class="sample" name="framework" id="sdk-openai">
             <summary>OpenAI Agents SDK</summary>
-            <pre><code>npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-openai-agents-0.1.0.tgz</code></pre>
+            <pre><code>npm install vesuna-openai-agents</code></pre>
             <div class="run-links"><a href="/proof?run=d91f3e05e86c4280b59a9094263377b1#workspace-records">Inspect the OpenAI Agents SDK run →</a></div>
           </details>
           <details class="sample" name="framework" id="sdk-vercel">
             <summary>Vercel AI SDK</summary>
-            <pre><code>npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-vercel-ai-0.1.0.tgz</code></pre>
+            <pre><code>npm install vesuna-vercel-ai</code></pre>
             <div class="run-links"><a href="/proof?run=61b87794ea4e47b68389991192a92062#workspace-records">Inspect the Vercel AI SDK run →</a></div>
           </details>
         <p>Import <code>createTool</code> from your package. Give each step a stable request ID and reuse the job ID across tools. The budget covers the wrapped callback. Model planning calls need separate checks.</p>

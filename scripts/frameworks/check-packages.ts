@@ -27,7 +27,7 @@ try {
     const dir = mkdtempSync(resolve(tmpdir(), 'vesuna-consumer-'));
     try {
       const file = name + '-0.1.0.tgz';
-      const src = process.argv[2] ? process.argv[2] + '/' + file : resolve('artifacts/sdk', file);
+      const src = process.argv[2] === 'registry' ? name : process.argv[2] ? process.argv[2] + '/' + file : resolve('artifacts/sdk', file);
       writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ type: 'module', private: true }));
       execFileSync('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', src], { cwd: dir, stdio: 'inherit' });
       const consumer = `import {createTool} from '${name}';

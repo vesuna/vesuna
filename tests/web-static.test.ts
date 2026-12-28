@@ -39,7 +39,7 @@ test('pages are served with a policy that allows only their own files', async ()
     if (hostedExample) {
       const packages = path === '/docs' ? ['vesuna-langchain'] : ['vesuna-langchain', 'vesuna-openai-agents', 'vesuna-vercel-ai'];
       for (const name of packages) {
-        const command = 'npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/' + name + '-0.1.0.tgz';
+        const command = 'npm install ' + name;
         assert.ok(checkedMarkup.includes(command));
         checkedMarkup = checkedMarkup.replace(command, '');
       }

@@ -110,7 +110,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="frameworks">
             <h2>Agent frameworks</h2>
-            <p>Use Node.js 24+ with ES modules. Choose LangChain, OpenAI Agents SDK or Vercel AI SDK. Install the matching 0.1.0 release in your app with npm.</p>
+            <p>Use Node.js 24+ with ES modules. Choose LangChain, OpenAI Agents SDK or Vercel AI SDK. Run the install command in your backend project.</p>
             <p><a href="/developers#frameworks">Choose an SDK and inspect its live run</a></p>
             <label for="package-choice">Framework</label>
             <select id="package-choice">
@@ -118,7 +118,7 @@ npm run replay -- --cap 0.53</code></pre></details>
               <option value="vesuna-openai-agents">OpenAI Agents SDK</option>
               <option value="vesuna-vercel-ai">Vercel AI SDK</option>
             </select>
-            <pre><code id="package-install">npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-langchain-0.1.0.tgz</code></pre>
+            <pre><code id="package-install">npm install vesuna-langchain</code></pre>
             <p>Check the import locally. This command prints <code>function</code> without calling a model or creating a job.</p>
             <pre><code id="package-test">node -e "import('vesuna-langchain').then(m => console.log(typeof m.createTool))"</code></pre>
             <p>Create a <a href="#workspace-api">workspace job</a> that allows the provider <code>data-api</code>. Set the operator token, job ID and request ID in your server environment. Replace <code>yourBackend.lookup</code> with your own service.</p>

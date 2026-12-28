@@ -2,27 +2,27 @@
 
 ## Install an adapter
 
-Choose one GitHub release archive. Each command installs the adapter, its SDK peer and Zod in a Node.js 24+ ESM app.
+Choose the npm package for your framework. Each command installs the adapter, its SDK peer and Zod in a Node.js 24+ ESM app.
 
 ### LangChain
 
 ```sh
-npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-langchain-0.1.0.tgz
+npm install vesuna-langchain
 ```
 
 ### OpenAI Agents SDK
 
 ```sh
-npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-openai-agents-0.1.0.tgz
+npm install vesuna-openai-agents
 ```
 
 ### Vercel AI SDK
 
 ```sh
-npm install https://github.com/vesuna/vesuna/releases/download/sdk-v0.1.0/vesuna-vercel-ai-0.1.0.tgz
+npm install vesuna-vercel-ai
 ```
 
-Use [the interactive guide](https://vesuna.app/docs#frameworks) for a custom tool with your own input schema. The package exports `createTool`, `withBudget` and a ticket classifier factory. We tested these archives in three clean projects with a local ledger and a simulated provider. The linked live statements below record earlier source integrations.
+Use [the interactive guide](https://vesuna.app/docs#frameworks) for a custom tool with your own input schema. The package exports `createTool`, `withBudget` and a ticket classifier factory. We tested the npm packages at version 0.1.0 in three clean projects with a local ledger and a simulated provider. The linked live statements below record earlier source integrations.
 
 ## Run the optional repository examples
 

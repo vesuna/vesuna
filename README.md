@@ -6,7 +6,7 @@ An agency quotes a fixed fee for a report. Producing it takes several paid reque
 
 ## Install a tool adapter
 
-[Choose a package](https://vesuna.app/developers#frameworks) for LangChain, OpenAI Agents SDK or Vercel AI SDK. Install the GitHub release with npm and [wrap your own tool](https://vesuna.app/docs#frameworks). Each package includes TypeScript declarations.
+[Choose a package](https://vesuna.app/developers#frameworks) for LangChain, OpenAI Agents SDK or Vercel AI SDK. Install it from npm and [wrap your own tool](https://vesuna.app/docs#frameworks). Each package includes TypeScript declarations.
 
 ## Test agent tools locally
 
