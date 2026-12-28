@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { resolve } from 'node:path';
 
 const root = resolve('artifacts/sdk');
-const version = '0.1.0';
+const version = '0.1.1';
 const adapters = [
   ['langchain', 'vesuna-langchain', 'LangChain', '@langchain/core'],
   ['openai', 'vesuna-openai-agents', 'OpenAI Agents SDK', '@openai/agents'],
@@ -18,6 +18,13 @@ for (const [entry, name, sdk, peer] of adapters) {
   for (const file of ['budget', 'adapter', entry]) {
     const out = file === entry ? 'index' : file;
     copyFileSync(resolve(root, 'js', file + '.js'), resolve(dir, out + '.js'));
+    if (file === 'budget') {
+      const path = resolve(dir, 'budget.js');
+      const source = readFileSync(path, 'utf8');
+      const tagged = source.replace("const packageTag = '';", 'const packageTag = ' + JSON.stringify(name + '/' + version) + ';');
+      if (source === tagged) throw Error('Missing package tag');
+      writeFileSync(path, tagged);
+    }
     const declarations = readFileSync(resolve(root, 'js', file + '.d.ts'), 'utf8').replace(/(\.\/(?:adapter|budget))\.ts/g, '$1.js');
     writeFileSync(resolve(dir, out + '.d.ts'), declarations);
   }
@@ -48,6 +55,10 @@ for (const [entry, name, sdk, peer] of adapters) {
     'Budget a server-side ' + sdk + ' tool with Vesuna. Requires Node.js 24+ and ESM. npm installs compatible ' + peer + ' and Zod peers automatically.',
     '',
     '## Quickstart',
+    '',
+    'Run the [first budget check](https://vesuna.app/docs#frameworks) with a local callback. No paid provider key is required.',
+    '',
+    'Version 0.1.1 sends the package name and version on budget reservations. Vesuna counts tagged decisions in [public aggregates](https://vesuna.app/proof#sdk-usage). Set reportSdk: false in budget to omit this header. There is no install hook or separate tracking request.',
     '',
     'Create a caller-reported job for provider data-api. Set VESUNA_TOKEN to its operator token, VESUNA_JOB_ID to the job ID and VESUNA_REQUEST_ID to a stable key for this logical step. Keep these values on the server.',
     '',

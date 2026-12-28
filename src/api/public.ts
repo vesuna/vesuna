@@ -7,6 +7,8 @@ import { compare, runs } from '../provider-costs.ts';
 import type { AppState } from './app.ts';
 import { type Context, HttpError, type Reply, type Route, route } from './http.ts';
 
+import { adapters, npmDownloads, tagFor } from './sdk.ts';
+
 const micros = (value: unknown): string => BigInt((value as number | bigint | null) ?? 0).toString();
 const count = (value: unknown): number => Number(value ?? 0);
 const instant = (value: unknown): string | null => (value instanceof Date ? value.toISOString() : typeof value === 'string' ? value : null);
@@ -138,6 +140,35 @@ async function usage(app: AppState, ctx: Context): Promise<Reply> {
      ) per_workspace GROUP BY cohort`,
     [CALLER_REPORTED],
   );
+  const since = new Date(ctx.now.getTime() - 30 * 86400000);
+  const tagged = await app.db.query(
+    `SELECT json_extract(e.payload, '$.sdk') AS sdk,
+            CASE WHEN w.name LIKE '${CHECK_NAME}' THEN 'checks' WHEN w.name LIKE 'Vesuna team%' THEN 'team'
+                 WHEN j.client_ref = 'vesuna-sdk-example' OR w.name LIKE 'SDK example%' THEN 'examples' ELSE 'unclassified' END AS cohort,
+            COUNT(DISTINCT w.id) AS workspaces, COUNT(DISTINCT j.id) AS jobs, COUNT(*) AS requests,
+            COUNT(DISTINCT CASE WHEN o.state = 'settled' THEN w.id END) AS activated,
+            SUM(CASE WHEN o.state = 'settled' THEN 1 ELSE 0 END) AS settled,
+            SUM(CASE WHEN o.state = 'denied' AND o.reason = 'over_limit' THEN 1 ELSE 0 END) AS blocked
+       FROM events e JOIN operations o ON o.id = e.operation_id JOIN jobs j ON j.id = o.job_id JOIN workspaces w ON w.id = j.workspace_id
+      WHERE e.type IN ('operation.reserved','operation.denied') AND e.created_at >= $1 AND j.policy_id = $2
+        AND json_extract(e.payload, '$.sdk') IS NOT NULL
+      GROUP BY 1, 2`,
+    [since, CALLER_REPORTED],
+  );
+  const packages = adapters.map((name) => {
+    const group = (cohort: string) => {
+      const r = tagged.rows.find((row) => row.sdk === tagFor(name) && row.cohort === cohort);
+      return {
+        workspaces: count(r?.workspaces),
+        activated: count(r?.activated),
+        jobs: count(r?.jobs),
+        requests: count(r?.requests),
+        settled: count(r?.settled),
+        blocked: count(r?.blocked),
+      };
+    };
+    return { name, unclassified: group('unclassified'), team: group('team'), checks: group('checks'), examples: group('examples') };
+  });
   const metrics = (group: string) => {
     const row = activity.rows.find((item) => item.cohort === group);
     return {
@@ -173,6 +204,12 @@ async function usage(app: AppState, ctx: Context): Promise<Reply> {
         'A workspace needs no identity, so a count of workspaces is not a count of people or companies.',
         'The "other" group is everything except the automated check, which includes the project team\'s own use.',
       ],
+      sdkUsage: {
+        since: since.toISOString(),
+        packages,
+        scope:
+          'Rolling 30 days of retained caller-reported reservations tagged by SDK 0.1.1. First decision per operation only. Activated means at least one settlement. Blocked counts budget denials only. Workspace name prefixes separate Vesuna team, Automated check and SDK example. Jobs with clientRef vesuna-sdk-example count as examples outside team and check workspaces. Tags and names are self-reported. Unclassified can include internal use.',
+      },
       activity: {
         scope:
           'Distinct workspaces with reservations, grouped by workspace name prefix. Automated check and Vesuna team labels are self-declared. Unclassified workspaces can include internal tests. No identity or invoice verification.',
@@ -240,6 +277,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'GET /api/example/ledger':
     'Totals read from the ledger tables for the example jobs of this deployment: jobs, operations by state, journal size and two invariant counts.',
   'GET /v1': 'This list again, for a caller that starts at the workspace API.',
+  'GET /api/npm-downloads': 'Public npm download counts for Vesuna SDKs. An unavailable reporting window returns null.',
   'GET /api/usage': 'Totals for workspace jobs on this deployment: workspaces, jobs, requests allowed and blocked, charges reported. No names or ids.',
   'GET /api/statements': 'Statements their owners made public.',
   'GET /api/statements/:publicId': 'One public statement, read from the ledger at request time.',
@@ -323,6 +361,11 @@ export function publicRoutes(app: AppState, routes: () => Route[]): Route[] {
   return [
     route('GET', '/api', async () => index(app, routes)),
     route('GET', '/v1', async () => index(app, routes)),
+    route('GET', '/api/npm-downloads', async () => ({
+      status: 200,
+      json: { packages: await npmDownloads() },
+      headers: { 'cache-control': 'public, max-age=300' },
+    })),
     route('GET', '/api/usage', (ctx) => usage(app, ctx)),
     route('GET', '/api/statements', () => statements(app)),
     route('GET', '/api/statements/:publicId', (ctx) => publishedStatement(app, ctx)),

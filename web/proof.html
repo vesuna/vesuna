@@ -46,6 +46,25 @@
     <main id="main">
       <div class="page records-page">
         <header class="records-head"><h1>Proof</h1><p>Inspect published jobs, compare each request with its budget and see which calls stopped before reaching a provider.</p></header>
+        <section id="sdk-usage" aria-labelledby="sdk-title">
+          <h2 id="sdk-title">SDK usage</h2>
+          <p class="run-source">Budget decisions over the last 30 days. Each request counts once, even if an agent retries it.</p>
+          <fieldset id="sdk-sources" aria-label="Workspace group">
+            <button type="button" data-source="unclassified" aria-pressed="true">Other workspaces</button>
+            <button type="button" data-source="examples" aria-pressed="false">Quickstarts</button>
+            <button type="button" data-source="team" aria-pressed="false">Vesuna team</button>
+            <button type="button" data-source="checks" aria-pressed="false">Automated checks</button>
+          </fieldset>
+          <div id="sdk-totals" aria-live="polite">Loading SDK activity…</div>
+          <p id="sdk-note" class="run-source"></p>
+          <details class="sample"><summary>How we count usage and npm downloads</summary>
+            <p>SDK 0.1.1 sends a package tag with each reservation unless you opt out. A workspace counts as active after its first settlement in this window. Blocked counts requests over budget. Team and check labels come from workspace names. Quickstarts use an example job reference. Other workspaces may include internal use. We cannot verify individual developers from these tags.</p>
+            <p>npm counts downloads across all groups, including repeat installs and CI. Its reporting dates can differ from the ledger.</p>
+            <div id="sdk-downloads">Loading npm data…</div>
+            <div class="run-links"><a href="/api/npm-downloads">npm data</a><a href="/api/usage">Ledger data</a></div>
+          </details>
+          <div class="run-links"><a href="/docs#frameworks">Run a budget check →</a><a href="/developers#frameworks">Choose a framework</a></div>
+        </section>
         <section id="workspace-records" aria-labelledby="history-title">
           <h2 id="history-title">Public run history</h2>
           <p class="run-source">These team runs used the original SDK tools with Workers AI. We installed each npm package (0.1.0) in a clean project and tested it separately with a local ledger and a simulated provider. <a href="/docs#frameworks">Install an adapter</a></p>

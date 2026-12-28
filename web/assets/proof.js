@@ -6,6 +6,94 @@
 
   const details = document.getElementById('proof-details');
 
+  const totals = document.getElementById('sdk-totals');
+  const sources = document.querySelectorAll('#sdk-sources button');
+  const labels = { 'vesuna-langchain': 'LangChain', 'vesuna-openai-agents': 'OpenAI Agents SDK', 'vesuna-vercel-ai': 'Vercel AI SDK' };
+  let selected = 'unclassified';
+  let snapshot;
+  function drawUsage() {
+    if (!snapshot) return;
+    const metrics = [
+      ['workspaces', 'Workspaces'],
+      ['activated', 'Active'],
+      ['jobs', 'Jobs'],
+      ['requests', 'Requests'],
+      ['settled', 'Settled'],
+      ['blocked', 'Blocked'],
+    ];
+    put(
+      totals,
+      snapshot.sdkUsage.packages.map((row) =>
+        el(
+          'div',
+          { class: 'sdk-line' },
+          el('div', null, el('strong', { text: labels[row.name] }), el('code', { text: row.name })),
+          el(
+            'dl',
+            null,
+            metrics.map(([key, label]) => el('div', null, el('dt', { text: label }), el('dd', { text: row[selected][key].toLocaleString('en-US') }))),
+          ),
+        ),
+      ),
+    );
+    const empty = snapshot.sdkUsage.packages.every((row) => !row[selected].requests);
+    put(
+      document.getElementById('sdk-note'),
+      (empty ? 'No tagged requests in this group yet. ' : '') +
+        (selected === 'unclassified' ? 'Other workspaces may include internal use. ' : '') +
+        'Active means at least one settlement. Updated ' +
+        utc(snapshot.readAt) +
+        '.',
+    );
+  }
+  for (const button of sources)
+    button.addEventListener('click', () => {
+      selected = button.dataset.source;
+      for (const item of sources) item.setAttribute('aria-pressed', String(item === button));
+      drawUsage();
+    });
+  async function readUsage() {
+    try {
+      const result = await getJson('/api/usage');
+      if (!result.ok || !result.body.sdkUsage) throw Error();
+      snapshot = result.body;
+      drawUsage();
+    } catch {
+      snapshot = null;
+      put(document.getElementById('sdk-note'));
+      put(totals, el('button', { type: 'button', class: 'secondary', text: 'Usage unavailable. Retry', onclick: readUsage }));
+    }
+  }
+  readUsage();
+  setInterval(() => {
+    if (!document.hidden) readUsage();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) readUsage();
+  });
+  const downloads = document.getElementById('sdk-downloads');
+  downloads.closest('details').addEventListener('toggle', async (event) => {
+    if (!event.target.open) return;
+    try {
+      const result = await getJson('/api/npm-downloads');
+      if (!result.ok) throw Error();
+      put(
+        downloads,
+        result.body.packages.map((row) =>
+          el('p', {
+            text:
+              labels[row.name] +
+              ' · ' +
+              (row.window
+                ? row.window.downloads.toLocaleString('en-US') + ' downloads, ' + row.window.start + ' to ' + row.window.end
+                : 'No npm report available yet'),
+          }),
+        ),
+      );
+    } catch {
+      put(downloads, 'npm data unavailable. Reopen to retry.');
+    }
+  });
   const activity = document.getElementById('activity');
   activity.addEventListener('toggle', async () => {
     if (!activity.open) return;

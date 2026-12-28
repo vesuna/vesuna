@@ -2,6 +2,10 @@
 
 ## Install an adapter
 
+[Run your first budget check](https://vesuna.app/docs#frameworks) in Node with a workspace operator token and a simulated callback. The job uses the reference `vesuna-sdk-example` so its activity appears separately in [Proof](https://vesuna.app/proof#sdk-usage). Expect one settlement, a replay and one block.
+
+Version 0.1.1 adds the package name and version in the `X-Vesuna-SDK` header on reservations. Set `reportSdk: false` in the budget to opt out. No install hook or tracking request is required. The public [usage endpoint](https://vesuna.app/api/usage) counts distinct workspaces and decisions over 30 days. A workspace can appear under several SDKs. Package tags are self-reported. Untagged requests still enforce the budget.
+
 Choose the npm package for your framework. Each command installs the adapter, its SDK peer and Zod in a Node.js 24+ ESM app.
 
 ### LangChain
