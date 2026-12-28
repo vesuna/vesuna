@@ -50,3 +50,29 @@ export function byModel(raw: string, id: string, checkedAt: number) {
     models: [...sums].map(([model, micros]) => ({ model, costMicros: String(micros) })),
   };
 }
+
+export function withChanges(current: ReturnType<typeof byModel>, previousRaw: string | null) {
+  if (!previousRaw) return current;
+  try {
+    const previous = JSON.parse(previousRaw) as ReturnType<typeof byModel>;
+    if (
+      previous.start !== current.start ||
+      previous.source !== current.source ||
+      previous.final ||
+      !(previous.checkedAt < current.checkedAt) ||
+      !Number.isSafeInteger(previous.checkedAt)
+    )
+      return current;
+    const old = new Map(previous.models.map((r) => [r.model, BigInt(r.costMicros)]));
+    if (old.size !== previous.models.length || [...old.values()].reduce((a, b) => a + b, 0n) !== BigInt(previous.beforeAdjustmentsMicros)) return current;
+    const changes = current.models.map((row) => {
+      const delta = BigInt(row.costMicros) - (old.get(row.model) ?? 0n);
+      old.delete(row.model);
+      return { model: row.model, deltaMicros: String(delta) };
+    });
+    for (const [model, cost] of old) changes.push({ model, deltaMicros: String(-cost) });
+    return { ...current, comparedAt: previous.checkedAt, changes: changes.filter((r) => r.deltaMicros !== '0') };
+  } catch {
+    return current;
+  }
+}

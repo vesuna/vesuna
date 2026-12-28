@@ -43,8 +43,9 @@ export function usage(row: Record<string, unknown>, saved?: Usage, proof?: Snaps
     )
       measures[key] = value;
   }
-  if (row.model === 'elevenlabs/v3' && typeof input.text === 'string' && input.text.length && metrics.character_input_count === undefined)
-    measures.character_input_count = Array.from(input.text).length;
+  const text = input.prompt ?? input.text;
+  if (row.model === 'elevenlabs/v3' && typeof text === 'string' && text.length && measures.character_input_count === undefined)
+    measures.character_input_count = Array.from(text).length;
   const resolution = metrics.resolution_target ?? billing.resolution_target ?? metrics.target_resolution ?? metrics.resolution ?? input.resolution;
   const variant = metrics.model_variant ?? billing.model_variant ?? (row.model === 'openai/gpt-image-2' ? input.quality : undefined);
   return {
@@ -167,7 +168,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
   const started = prev.resume && prev.started ? prev.started : now;
   if (prev.resume) next = prev.resume;
   const records = new Map(Object.entries(prev.records));
-  let captured = 0;
+  const capturedIds = new Set<string>();
   if (kv.list) {
     const prefix = 'capture:' + period + ':';
     let cursor: string | undefined;
@@ -181,7 +182,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
         const facts = metadata.facts;
         if (!facts || !slug.test(facts.model) || (old && old.model !== facts.model)) continue;
         records.set(id, { ...old, ...facts, measures: { ...old?.measures, ...facts.measures } });
-        captured++;
+        capturedIds.add(id);
       }
       if (batch.list_complete) break;
       if (!batch.cursor || batch.cursor === cursor) throw Error('Unexpected pagination');
@@ -216,8 +217,10 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
       if (!['created_after', 'created_before', 'cursor', 'page', 'limit', 'offset'].includes(k)) throw Error('Unexpected pagination');
     next = cursor.href;
   }
+  const webhookRows = new Set<Usage>();
   const groups = new Map<string, Usage[]>();
-  for (const row of records.values()) {
+  for (const [id, row] of records) {
+    if (capturedIds.has(id)) webhookRows.add(row);
     if (!groups.has(row.model)) groups.set(row.model, []);
     groups.get(row.model)?.push(row);
   }
@@ -255,9 +258,12 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
     let ranged = 0,
       lowNanoUSD = 0,
       highNanoUSD = 0;
+    let webhookPriced = 0,
+      webhookRuns = 0;
     let priced = 0,
       estimatedNanoUSD = 0;
     for (const row of rows) {
+      if (webhookRows.has(row)) webhookRuns++;
       const amount = estimateNano(row, prices);
       if (amount === null) {
         const range = tierRange(row, prices);
@@ -269,16 +275,28 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
         continue;
       }
       if (!Number.isSafeInteger(amount + estimatedNanoUSD)) continue;
+      if (webhookRows.has(row)) webhookPriced++;
       estimatedNanoUSD += amount;
       priced++;
     }
-    results.push({ model, runs: rows.length, priced, ranged, lowNanoUSD, highNanoUSD, estimatedNanoUSD: priced ? estimatedNanoUSD : null });
+    results.push({
+      model,
+      runs: rows.length,
+      webhookPriced,
+      webhookRuns,
+      priced,
+      ranged,
+      lowNanoUSD,
+      highNanoUSD,
+      estimatedNanoUSD: priced ? estimatedNanoUSD : null,
+    });
   }
   const stats = {
     checkedAt: now,
     models: results.length,
     predictions: records.size,
-    captured,
+    captured: capturedIds.size,
+    capturedPriced: results.reduce((s, r) => s + r.webhookPriced, 0),
     priced: results.reduce((s, r) => s + r.priced, 0),
     ranged: results.reduce((s, r) => s + r.ranged, 0),
     truncated: Boolean(next),

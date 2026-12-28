@@ -104,3 +104,22 @@ test('monthly model breakdown sums repeated lines before credits', async () => {
   assert.deepEqual(result.models, [{ model: 'vendor/demo', costMicros: '2001' }]);
   assert.equal(result.final, false);
 });
+test('draft deltas compare only validated snapshots from the same period', async () => {
+  const { withChanges, byModel } = await import('../src/monthly-invoices.ts');
+  const current = byModel(JSON.stringify({ invoice: sample }), next, now);
+  const previous = { ...current, checkedAt: now - 3000, models: [{ model: 'old', costMicros: '2001' }] };
+  const diff = withChanges(current, JSON.stringify(previous));
+  assert.ok('changes' in diff);
+  assert.deepEqual(diff.changes, [
+    { model: 'unassigned', deltaMicros: '2001' },
+    { model: 'old', deltaMicros: '-2001' },
+  ]);
+  for (const bad of [
+    null,
+    'oops',
+    JSON.stringify({ ...previous, final: true }),
+    JSON.stringify({ ...previous, start: '2026-01-01' }),
+    JSON.stringify({ ...previous, beforeAdjustmentsMicros: '0' }),
+  ])
+    assert.equal(withChanges(current, bad), current);
+});
