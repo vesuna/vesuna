@@ -37,7 +37,7 @@ async function check(env: Env, setup: boolean, saved: string | null) {
   const store = env.VESUNA_INVOICE_PRIVATE;
   const target = new URL(env.BILLING_PAGE);
   if (target.origin !== 'https://replicate.com' || !/^\/users\/[\w-]+\/invoices\/[a-f0-9-]+$/.test(target.pathname)) throw Error('Invalid billing address');
-  const browser = await launch(env.BROWSER, { recording: false, keep_alive: setup ? 360000 : 60000 });
+  const browser = await launch(env.BROWSER, { recording: false, keep_alive: setup ? 600000 : 60000 });
   try {
     const context: BrowserContext = await browser.newContext({ storageState: saved && !setup ? openState(saved, env.LOGIN_KEY) : undefined });
     const page: Page = await context.newPage();
@@ -45,6 +45,12 @@ async function check(env: Env, setup: boolean, saved: string | null) {
     const ready = page.getByRole('button', { name: 'Download JSON', exact: true });
     if (setup) {
       await store.put('status', 'waiting-for-login');
+      if (new URL(page.url()).pathname === '/signin') {
+        await page
+          .getByText('Sign in with GitHub', { exact: true })
+          .click({ timeout: 6000 })
+          .catch(() => undefined);
+      }
       page.on('framenavigated', (frame) => {
         if (frame === page.mainFrame() && /^https:\/\/replicate\.com\/(home)?(\?.*)?$/.test(frame.url())) {
           void page.goto(target.href, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
@@ -52,7 +58,7 @@ async function check(env: Env, setup: boolean, saved: string | null) {
       });
     }
     try {
-      await ready.waitFor({ timeout: setup ? 300000 : 18000 });
+      await ready.waitFor({ timeout: setup ? 540000 : 18000 });
     } catch {
       return 'login-required';
     }
@@ -78,13 +84,14 @@ export default {
   async scheduled(event: { scheduledTime: number }, env: Env) {
     const store = env.VESUNA_INVOICE_PRIVATE;
     const setup = (await store.get('start')) === 'login';
-    if (!setup && new Date(event.scheduledTime).getUTCMinutes() !== 0) return;
+    const last = await store.get('status');
+    if (!setup && last !== 'draft-initial' && new Date(event.scheduledTime).getUTCMinutes() !== 0) return;
     if ((await env.VESUNA_COSTS.get(finalKey)) || event.scheduledTime >= Date.parse('2027-02-01T00:00:00Z')) {
       await store.delete('state');
       return;
     }
     const previous = await store.get('state');
-    if (!setup && (!previous || (await store.get('status')) === 'login-required')) return;
+    if (!setup && (!previous || last === 'login-required' || last === 'waiting-for-login')) return;
     if (setup) await store.delete('start');
     let status = 'export-failed';
     try {
@@ -92,7 +99,10 @@ export default {
     } catch {
       /* Browser errors can include private URLs. */
     }
+    if (setup && status === 'draft') status = 'draft-initial';
+    const result = JSON.stringify({ status, setup, checkedAt: Date.now() });
+    await store.put(setup ? 'lastSetup' : 'lastAutomatic', result);
     await store.put('status', status);
-    console.log(JSON.stringify({ status, checkedAt: Date.now() }));
+    console.log(result);
   },
 };
