@@ -61,3 +61,9 @@ Bind VESUNA_MODEL_USAGE to the same private KV namespace on the cost and invoice
 Run `node scripts/model-report.ts` with Cloudflare access to read the current calendar month. Use `node scripts/model-report.ts estimates:2026-12` for a specific UTC month. Old predictions may lack output counts. Unsupported units, missing counts and ambiguous price tiers stay unpriced. Estimates apply current rates only to covered runs. A price change can revalue prior runs.
 
 For provider totals use `node scripts/model-report.ts invoice:2026-12-02:draft`, replacing the start date and state with the billing period and draft or final. This separate export still needs a valid Replicate billing session. Totals exclude credits and adjustments. Keep these reports private. Public statements show only the approved job outputs, current rate and any applicable invoice rate. Draft rates expire after two hours.
+
+### Interpreting coverage
+
+The collector reads numeric billing metrics, including character counts, output duration, input and output megapixels, and token counts. It matches resolution and model variant before applying a tier. Hardware estimates use prediction time rounded up to whole seconds only when the same public model lists a per-second rate. Output duration and prediction time are distinct. Actual invoice periods, rounding and credits can change the amount due.
+
+The private report separates single estimates from ranges and missing data. A range requires a calculable amount for every listed tier. Missing token or image counts never default to one or zero. An archived FLUX Schnell output count can be restored from the private `archived-flux:YYYY-MM` map keyed by exact prediction ID. Only import counts verified against successful provider records. Keep all prediction IDs and reports out of the public repository.
