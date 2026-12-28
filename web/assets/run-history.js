@@ -440,7 +440,7 @@
             'Team run · The ' +
               sdk.label +
               ' tool called Gemma 4 once through Cloudflare Workers AI. The next reservation exceeded the remaining budget. The app reported token costs at list price before credits. ',
-            el('a', { href: '/developers#sdk-' + sdk.sdk, text: 'Try the ' + sdk.label + ' tool →' }),
+            el('a', { href: '/developers#sdk-' + sdk.sdk, text: 'Install the ' + sdk.label + ' adapter →' }),
           )
         : null,
       inference

@@ -3761,3 +3761,19 @@ body.inner-coast main + .site-footer .engraving {
     width: 32%;
   }
 }
+#frameworks #package-choice {
+  display: block;
+  min-height: 46px;
+  max-width: 100%;
+  margin: 0.45rem 0 1rem;
+  border: 1px solid #deb68761;
+  border-radius: 0.4rem;
+  background: #171913;
+  padding: 0.5rem 1rem;
+  color: var(--heading);
+  font: inherit;
+}
+#frameworks pre code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

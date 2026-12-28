@@ -705,3 +705,22 @@ test('SDK links select the matching Proof record and never substitute another wi
     await context.close();
   }
 });
+
+test('the Docs selector keeps the package, import and tool registration together', async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const { page, context, errors } = await open({ width: 320, path: '/docs#frameworks', reducedMotion: 'reduce' });
+  try {
+    for (const name of ['vesuna-openai-agents', 'vesuna-vercel-ai', 'vesuna-langchain']) {
+      await page.selectOption('#package-choice', name);
+      const code = await page.locator('#package-example').innerText();
+      assert.ok(code.includes("from '" + name + "'"));
+      assert.ok(code.includes(name === 'vesuna-vercel-ai' ? 'const tools = { lookup };' : 'const tools = [lookup];'));
+      assert.ok((await page.locator('#package-install').innerText()).includes(name));
+      assert.ok((await page.locator('#package-test').innerText()).includes(name));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

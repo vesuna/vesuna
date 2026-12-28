@@ -1,4 +1,19 @@
 (() => {
+  const choice = document.getElementById('package-choice');
+  const install = document.getElementById('package-install');
+  const check = document.getElementById('package-test');
+  const sample = document.getElementById('package-example');
+  const templates = [install, check, sample].map((node) => node.textContent);
+  function selectPackage() {
+    const name = choice.value;
+    [install, check, sample].forEach((node, index) => {
+      node.textContent = templates[index]
+        .replaceAll('vesuna-langchain', name)
+        .replace('const tools = [lookup];', name === 'vesuna-vercel-ai' ? 'const tools = { lookup };' : 'const tools = [lookup];');
+    });
+  }
+  choice.addEventListener('change', selectPackage);
+  selectPackage();
   const search = document.getElementById('manual-search');
   const count = document.getElementById('manual-count');
   const entries = [...document.querySelectorAll('.manual-index a')].map((link) => {
