@@ -53,3 +53,11 @@ Cloudflare Email Routing delivers the dedicated billing mailbox to vesuna-invoic
 Deploy with wrangler.mail.jsonc. OWNER is the verified original recipient and ARCHIVE_KEY is a separate random 32-byte base64 secret. Preserve it across deployments. The first Authentication-Results field must come from the receiving Cloudflare MX and report DMARC pass. The Worker checks sender, recipient, subject and PDF format. It never opens invoice links. Duplicate PDFs share a content hash. Private KV retains the encrypted files for 365 days. Values contain a 12-byte nonce, 16-byte GCM tag and AES-256-GCM ciphertext, with the full KV key as associated data.
 
 Credit purchases use the credit prefix. Other PDFs use invoice. Neither changes public usage rates. Check last-mail for the latest new PDF processed through routing. Processing errors on authenticated invoice messages trigger an owner email at most once per day. A missing forward cannot be detected from this mailbox alone. To investigate, compare Gmail originals with the archive and Email Routing activity.
+
+## Private model costs
+
+Bind VESUNA_MODEL_USAGE to the same private KV namespace on the cost and invoice Workers. Keep this binding off the public site. The cost Worker uses REPLICATE_READ to list successful predictions every 15 minutes. It retains counts and identifiers for 45 days and checks public price cards every six hours. It stores no prompts, files or output URLs in this namespace.
+
+Run `node scripts/model-report.ts` with Cloudflare access to read the current calendar month. Use `node scripts/model-report.ts estimates:2026-12` for a specific UTC month. Old predictions may lack output counts. Unsupported units, missing counts and ambiguous price tiers stay unpriced. Estimates apply current rates only to covered runs. A price change can revalue prior runs.
+
+For provider totals use `node scripts/model-report.ts invoice:2026-12-02:draft`, replacing the start date and state with the billing period and draft or final. This separate export still needs a valid Replicate billing session. Totals exclude credits and adjustments. Keep these reports private. Public statements show only the approved job outputs, current rate and any applicable invoice rate. Draft rates expire after two hours.

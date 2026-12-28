@@ -1,0 +1,168 @@
+import type { Snapshot } from './provider-costs.ts';
+export type ModelStore = { get(key: string): Promise<string | null>; put(key: string, value: string, options: { expirationTtl: number }): Promise<void> };
+interface Usage {
+  model: string;
+  images?: number;
+  audio?: number;
+  input?: number;
+  output?: number;
+  resolution?: string;
+}
+type Price = { metric: string; title: string; price: string; type: string };
+type Tier = { criteria: { title: string; type: string; value: string }[]; prices: Price[] };
+const endpoint = 'https://api.replicate.com/v1/predictions';
+const slug = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_.-]*$/i;
+const count = (value: unknown) => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined);
+export function usage(row: Record<string, unknown>, saved?: Usage, proof?: Snapshot['records'][string]): Usage | undefined {
+  if (row.status !== 'succeeded' || typeof row.model !== 'string' || !slug.test(row.model)) return;
+  const metrics = (row.metrics ?? {}) as Record<string, unknown>;
+  const input = (row.input ?? {}) as Record<string, unknown>;
+  const files = typeof row.output === 'string' ? [row.output] : row.output;
+  const n = Array.isArray(files) && files.length && files.every((f) => typeof f === 'string' && f.startsWith('https://')) ? files.length : undefined;
+  const old = saved?.model === row.model ? saved : undefined;
+  return {
+    model: row.model,
+    images:
+      count(metrics.image_output_count) ?? n ?? old?.images ?? (row.model === 'black-forest-labs/flux-schnell' ? (proof?.images ?? undefined) : undefined),
+    audio: count(metrics.audio_output_count) ?? n ?? old?.audio,
+    input: count(metrics.input_token_count ?? metrics.token_input_count) ?? old?.input,
+    output: count(metrics.output_token_count ?? metrics.token_output_count) ?? old?.output,
+    resolution: typeof input.resolution === 'string' && /^\d+(?:\.\d+)?K$/i.test(input.resolution) ? input.resolution : old?.resolution,
+  };
+}
+export function tiers(html: string, model: string): Tier[] {
+  for (const [, text] of html.matchAll(/<script[^>]+type="application\/json"[^>]*>([^<]+)<\/script>/g)) {
+    if (!text?.includes(model)) continue;
+    const data = JSON.parse(text);
+    if (data.modelName === model && Array.isArray(data.billingConfig?.current_tiers)) return data.billingConfig.current_tiers;
+  }
+  return [];
+}
+export function estimateNano(u: Usage, prices: Tier[]) {
+  const hits = prices.filter((t) =>
+    t.criteria?.length === 0
+      ? prices.length === 1
+      : t.criteria?.length === 1 &&
+        t.criteria[0]?.title === 'target resolution' &&
+        t.criteria[0].type === 'equals' &&
+        u.resolution &&
+        t.criteria[0].value === u.resolution,
+  );
+  const [tier] = hits;
+  if (hits.length !== 1 || !tier?.prices?.length) return null;
+  let total = 0;
+  const seen = new Set<string>();
+  for (const p of tier.prices) {
+    if (p.type !== 'per-unit' || !/^\$\d+(?:\.\d{1,9})?$/.test(p.price) || seen.has(p.metric)) return null;
+    seen.add(p.metric);
+    const pair = (
+      {
+        image_output_count: [u.images, 'output image'],
+        audio_output_count: [u.audio, 'output audio file'],
+        token_input_count: [u.input, 'input token'],
+        token_output_count: [u.output, 'output token'],
+        run_count: [1, 'run'],
+      } as Record<string, [number | undefined, string]>
+    )[p.metric];
+    if (!pair || pair[0] === undefined) return null;
+    const [n, label] = pair;
+    const divisor = p.title === `per ${label}` ? 1 : p.title === `per thousand ${label}s` ? 1000 : p.title === `per million ${label}s` ? 1000000 : 0;
+    const nano = Math.round(Number(p.price.slice(1)) * 1e9);
+    if (!divisor || nano <= 0 || nano % divisor !== 0) return null;
+    total += n * (nano / divisor);
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  return total;
+}
+export async function syncModels(kv: ModelStore, token: string, proof: Snapshot, get: typeof fetch = fetch) {
+  const now = proof.checkedAt;
+  const period = new Date(now).toISOString().slice(0, 7);
+  const key = `predictions:${period}`;
+  const prev: { until?: number; resume?: string; started?: number; records: Record<string, Usage> } = JSON.parse((await kv.get(key)) ?? '{"records":{}}');
+  const since = Math.max(Date.parse(`${period}-01T00:00:00Z`), (prev.until ?? 0) - 21600000);
+  let next: string | null =
+    `${endpoint}?${new URLSearchParams({ created_after: new Date(since).toISOString().split('.')[0] + 'Z', created_before: new Date(now).toISOString().split('.')[0] + 'Z' })}`;
+  const started = prev.resume && prev.started ? prev.started : now;
+  if (prev.resume) next = prev.resume;
+  const records = new Map(Object.entries(prev.records));
+  for (let page = 0; next && page < 12; page++) {
+    const url: URL = new URL(next, endpoint);
+    if (url.pathname === '/v1/predictions/') url.pathname = '/v1/predictions';
+    if (url.origin + url.pathname !== endpoint || url.username || url.password) throw Error('Unexpected pagination');
+    const list = (url: string) => get(url, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { authorization: `Bearer ${token}` } });
+    let res: Response = await list(url.href);
+    if (page === 0 && [400, 422].includes(res.status)) res = await list(endpoint);
+    if (!res.ok) throw Error('Prediction list unavailable ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data.results)) throw Error('Missing prediction list');
+    for (const row of data.results) {
+      const at = Date.parse(row.created_at);
+      if (!Number.isFinite(at) || at < since || at >= now || typeof row.id !== 'string' || !/^[a-z0-9_-]{6,100}$/i.test(row.id)) continue;
+      const value = usage(row, records.get(row.id), proof.records[row.id]);
+      if (value) records.set(row.id, value);
+    }
+    next = data.results.length && data.results.every((row: { created_at: string }) => Date.parse(row.created_at) < since) ? null : (data.next ?? null);
+  }
+  if (next) {
+    const cursor = new URL(next, endpoint);
+    if (cursor.origin + cursor.pathname.replace(/\/$/, '') !== endpoint || cursor.username || cursor.password) throw Error('Unexpected pagination');
+    for (const k of cursor.searchParams.keys())
+      if (!['created_after', 'created_before', 'cursor', 'page', 'limit', 'offset'].includes(k)) throw Error('Unexpected pagination');
+    next = cursor.href;
+  }
+  const groups = new Map<string, Usage[]>();
+  for (const row of records.values()) {
+    if (!groups.has(row.model)) groups.set(row.model, []);
+    groups.get(row.model)?.push(row);
+  }
+  const ttl = { expirationTtl: 45 * 86400 };
+  await kv.put(
+    key,
+    JSON.stringify({
+      records: Object.fromEntries(records),
+      until: next ? prev.until : started,
+      resume: next || undefined,
+      started: next ? started : undefined,
+    }),
+    ttl,
+  );
+  const results = [];
+  let failures = 0,
+    requests = 0;
+  for (const [model, rows] of groups) {
+    let prices: Tier[] = [];
+    const cache = `rates:${model}`;
+    try {
+      const cached = await kv.get(cache);
+      if (cached) prices = JSON.parse(cached);
+      else if (requests < 32) {
+        requests++;
+        const resp = await get(`https://replicate.com/${model}`, { redirect: 'error', signal: AbortSignal.timeout(6500) });
+        if (!resp.ok && resp.status !== 404) throw Error();
+        prices = resp.ok ? tiers(await resp.text(), model) : [];
+        await kv.put(cache, JSON.stringify(prices), { expirationTtl: 21600 });
+      }
+    } catch {
+      failures++;
+    }
+    let priced = 0,
+      estimatedNanoUSD = 0;
+    for (const row of rows) {
+      const amount = estimateNano(row, prices);
+      if (amount === null || !Number.isSafeInteger(amount + estimatedNanoUSD)) continue;
+      estimatedNanoUSD += amount;
+      priced++;
+    }
+    results.push({ model, runs: rows.length, priced, estimatedNanoUSD: priced ? estimatedNanoUSD : null });
+  }
+  const stats = {
+    checkedAt: now,
+    models: results.length,
+    predictions: records.size,
+    priced: results.reduce((s, r) => s + r.priced, 0),
+    truncated: Boolean(next),
+    failures,
+  };
+  await kv.put(`estimates:${period}`, JSON.stringify({ ...stats, results }), { expirationTtl: 365 * 86400 });
+  return stats;
+}

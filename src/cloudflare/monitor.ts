@@ -47,6 +47,10 @@ export default {
         if (draft) health = { status: 'draft', checkedAt: draft.downloadedAt };
       }
       reason = issue(now, health, JSON.parse((await kv.get('cloud-v1')) ?? 'null'));
+      const models = JSON.parse((await kv.get('model-health')) ?? 'null');
+      if (!models?.ok || !(models.checkedAt >= now - 30 * 60000)) {
+        reason = [reason, 'Replicate model usage sync is incomplete or overdue. Check the cost sync Worker.'].filter(Boolean).join(' ');
+      }
     } catch {
       reason = 'Sync status could not be read. Check Cloudflare KV.';
     }

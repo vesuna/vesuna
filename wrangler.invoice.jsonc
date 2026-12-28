@@ -10,6 +10,7 @@
   "observability": { "enabled": true },
   "kv_namespaces": [
     { "binding": "VESUNA_COSTS", "id": "556305708e694a4fa430830459e12e07" },
+    { "binding": "VESUNA_MODEL_USAGE", "id": "67d9641d854146cf8cf752d53c888301" },
     { "binding": "VESUNA_INVOICE_PRIVATE", "id": "c3053029772b48e880cabbb92ee0b4a0" }
   ]
 }

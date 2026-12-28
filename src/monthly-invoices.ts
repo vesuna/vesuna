@@ -34,3 +34,19 @@ export function monthly(raw: string, id: string, now: number) {
   if (sum !== amount(i.total_cost_before_adjustments) || sum + amount(i.total_adjustments) !== amount(i.total_cost)) throw Error('Inconsistent invoice totals');
   return { start, final: i.status !== 'DRAFT', checkedAt: now };
 }
+
+export function byModel(raw: string, id: string, checkedAt: number) {
+  const meta = monthly(raw, id, checkedAt);
+  const { invoice } = JSON.parse(raw);
+  const sums = new Map<string, bigint>();
+  for (const item of invoice.items) {
+    const model = typeof item.model === 'string' && item.model.length ? item.model : 'unassigned';
+    sums.set(model, (sums.get(model) ?? 0n) + amount(item.cost));
+  }
+  return {
+    ...meta,
+    source: 'monthly-usage',
+    beforeAdjustmentsMicros: String(amount(invoice.total_cost_before_adjustments)),
+    models: [...sums].map(([model, micros]) => ({ model, costMicros: String(micros) })),
+  };
+}
