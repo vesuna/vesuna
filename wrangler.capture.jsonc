@@ -1,0 +1,10 @@
+{
+  "name": "vesuna-replicate-capture",
+  "main": "src/cloudflare/replicate-capture.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "hooks.vesuna.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "kv_namespaces": [{ "binding": "VESUNA_MODEL_USAGE", "id": "67d9641d854146cf8cf752d53c888301" }],
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}

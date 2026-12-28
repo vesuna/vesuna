@@ -1,7 +1,7 @@
-// One paid request to a real provider, budgeted by a running Vesuna server and published as a public statement.
+// One paid request to a real provider, budgeted by a running Vesuna server with optional private capture.
 //   REPLICATE_API_TOKEN=... node scripts/paid-run.ts https://example.com [file for the workspace tokens]
 // This spends real money: one Replicate prediction at the model's published unit price. It runs once and never retries.
-// The provider token goes to Replicate only. Vesuna receives the label, the provider name, the amounts and the prediction id.
+// Team capture sends the completed prediction to Vesuna and skips publication.
 import { writeFileSync } from 'node:fs';
 
 const MODEL = 'black-forest-labs/flux-schnell';
@@ -9,9 +9,12 @@ const MODEL = 'black-forest-labs/flux-schnell';
 const UNIT_PRICE_MICROS = 3000;
 const LIMIT_MICROS = 5000;
 
-const given = process.argv[2] ?? '';
+const teamCapture = process.argv.includes('--team-capture');
+const args = process.argv.slice(2).filter((arg) => arg !== '--team-capture');
+const given = args[0] ?? '';
 const base = given.endsWith('/') ? given.slice(0, -1) : given;
-const tokenFile = process.argv[3];
+const tokenFile = args[1];
+if (teamCapture && base !== 'https://vesuna.app') throw Error('Team capture requires the production workspace.');
 const providerToken = process.env.REPLICATE_API_TOKEN;
 if (!base.startsWith('http://') && !base.startsWith('https://')) {
   console.error('Usage: REPLICATE_API_TOKEN=... node scripts/paid-run.ts <address of a running server> [file for the workspace tokens]');
@@ -59,7 +62,10 @@ if (first.decision !== 'allowed') throw new Error(`The first request was not all
 const response = await fetch(`https://api.replicate.com/v1/models/${MODEL}/predictions`, {
   method: 'POST',
   headers: { authorization: `Bearer ${providerToken}`, 'content-type': 'application/json', prefer: 'wait' },
-  body: JSON.stringify({ input: { prompt: 'A plain paper report cover with a small orange triangle, studio light', num_outputs: 1 } }),
+  body: JSON.stringify({
+    ...(teamCapture ? { webhook: 'https://hooks.vesuna.app/replicate', webhook_events_filter: ['completed'] } : {}),
+    input: { prompt: 'A plain paper report cover with a small orange triangle, studio light', num_outputs: 1 },
+  }),
 });
 const prediction = (await response.json()) as Body;
 
@@ -96,7 +102,7 @@ const second = await vesuna(
   `paid-run-${crypto.randomUUID()}`,
 );
 
-const publication = await vesuna('POST', `/v1/jobs/${job.jobId}/publication`, owner, {});
+const publication = teamCapture ? null : await vesuna('POST', `/v1/jobs/${job.jobId}/publication`, owner, {});
 
 console.log(
   JSON.stringify(
@@ -114,7 +120,9 @@ console.log(
       secondDecision: second.decision,
       secondReason: second.reason ?? null,
       secondRequestSentToProvider: false,
-      statement: `${base}${publication.url}`,
+      statement: publication ? base + publication.url : null,
+      teamCapture,
+      jobId: job.jobId,
     },
     null,
     2,

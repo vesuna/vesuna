@@ -1,8 +1,16 @@
 import type { Snapshot } from './provider-costs.ts';
-export type ModelStore = { get(key: string): Promise<string | null>; put(key: string, value: string, options: { expirationTtl: number }): Promise<void> };
-interface Usage {
+export type ModelStore = {
+  list?(options: {
+    prefix: string;
+    cursor?: string;
+  }): Promise<{ keys: { name: string; metadata?: { facts: Usage; createdAt: number } }[]; list_complete: boolean; cursor?: string }>;
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options: { expirationTtl: number; metadata?: { facts: Usage; createdAt: number } }): Promise<void>;
+};
+export interface Usage {
   model: string;
   images?: number;
+  files?: number;
   audio?: number;
   input?: number;
   output?: number;
@@ -21,6 +29,8 @@ export function usage(row: Record<string, unknown>, saved?: Usage, proof?: Snaps
   const input = (row.input ?? {}) as Record<string, unknown>;
   const files = typeof row.output === 'string' ? [row.output] : row.output;
   const n = Array.isArray(files) && files.length && files.every((f) => typeof f === 'string' && f.startsWith('https://')) ? files.length : undefined;
+  const tokenUsage = (metrics.usage ?? {}) as Record<string, unknown>;
+  const flux = row.model === 'black-forest-labs/flux-schnell';
   const old = saved?.model === row.model ? saved : undefined;
   const measures: Record<string, number> = {};
   const billing = (metrics.billing ?? {}) as Record<string, unknown>;
@@ -41,11 +51,15 @@ export function usage(row: Record<string, unknown>, saved?: Usage, proof?: Snaps
     model: row.model,
     measures,
     variant: typeof variant === 'string' && /^[a-z0-9_-]{1,32}$/i.test(variant) ? variant : old?.variant,
-    images:
-      count(metrics.image_output_count) ?? n ?? old?.images ?? (row.model === 'black-forest-labs/flux-schnell' ? (proof?.images ?? undefined) : undefined),
-    audio: count(metrics.audio_output_count) ?? n ?? old?.audio,
-    input: count(metrics.input_token_count ?? metrics.token_input_count) ?? old?.input,
-    output: count(metrics.output_token_count ?? metrics.token_output_count) ?? old?.output,
+    files: flux ? undefined : (n ?? old?.files),
+    images: count(metrics.image_output_count) ?? (flux ? n : undefined) ?? old?.images ?? (flux ? (proof?.images ?? undefined) : undefined),
+    audio: flux ? undefined : (count(metrics.audio_output_count) ?? old?.audio),
+    input:
+      count(metrics.input_token_count ?? metrics.token_input_count ?? metrics.input_tokens ?? tokenUsage.input_tokens ?? tokenUsage.prompt_tokens) ??
+      old?.input,
+    output:
+      count(metrics.output_token_count ?? metrics.token_output_count ?? metrics.output_tokens ?? tokenUsage.output_tokens ?? tokenUsage.completion_tokens) ??
+      old?.output,
     resolution: typeof resolution === 'string' && /^\d+(?:\.\d+)?(?:K|p|sq)?$/i.test(resolution) ? resolution : old?.resolution,
   };
 }
@@ -96,8 +110,8 @@ export function estimateNano(u: Usage, prices: Tier[]) {
     seen.add(p.metric);
     const pair = (
       {
-        image_output_count: [u.images, 'output image'],
-        audio_output_count: [u.audio, 'output audio file'],
+        image_output_count: [u.images ?? u.files, 'output image'],
+        audio_output_count: [u.audio ?? u.files, 'output audio file'],
         token_input_count: [u.input, 'input token'],
         token_output_count: [u.output, 'output token'],
         character_input_count: [u.measures?.character_input_count, 'input character'],
@@ -132,6 +146,9 @@ export function tierRange(u: Usage, prices: Tier[]) {
   }
   return { low: Math.min(...amounts), high: Math.max(...amounts) };
 }
+export function rateKey(model: string) {
+  return (model === 'firtoz/trellis' || model === 'chenxwh/depth-anything-v2' ? 'runtime:' : 'rates:') + model;
+}
 export async function syncModels(kv: ModelStore, token: string, proof: Snapshot, get: typeof fetch = fetch) {
   const now = proof.checkedAt;
   const period = new Date(now).toISOString().slice(0, 7);
@@ -150,6 +167,27 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
   const started = prev.resume && prev.started ? prev.started : now;
   if (prev.resume) next = prev.resume;
   const records = new Map(Object.entries(prev.records));
+  let captured = 0;
+  if (kv.list) {
+    const prefix = 'capture:' + period + ':';
+    let cursor: string | undefined;
+    do {
+      const batch = await kv.list({ prefix, cursor });
+      for (const { name, metadata } of batch.keys) {
+        if (!metadata || metadata.createdAt >= now || metadata.createdAt < Date.parse(period + '-01T00:00:00Z')) continue;
+        const id = name.slice(prefix.length);
+        if (!/^[a-z0-9_-]{6,100}$/i.test(id)) continue;
+        const old = records.get(id);
+        const facts = metadata.facts;
+        if (!facts || !slug.test(facts.model) || (old && old.model !== facts.model)) continue;
+        records.set(id, { ...old, ...facts, measures: { ...old?.measures, ...facts.measures } });
+        captured++;
+      }
+      if (batch.list_complete) break;
+      if (!batch.cursor || batch.cursor === cursor) throw Error('Unexpected pagination');
+      cursor = batch.cursor;
+    } while (cursor);
+  }
   const archived: Record<string, number> = JSON.parse((await kv.get('archived-flux:' + period)) ?? '{}');
   for (let page = 0; next && page < 12; page++) {
     const url: URL = new URL(next, endpoint);
@@ -200,7 +238,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
     requests = 0;
   for (const [model, rows] of groups) {
     let prices: Tier[] = [];
-    const cache = (model === 'firtoz/trellis' || model === 'chenxwh/depth-anything-v2' ? 'runtime:' : 'rates:') + model;
+    const cache = rateKey(model);
     try {
       const cached = await kv.get(cache);
       if (cached) prices = JSON.parse(cached);
@@ -240,6 +278,7 @@ export async function syncModels(kv: ModelStore, token: string, proof: Snapshot,
     checkedAt: now,
     models: results.length,
     predictions: records.size,
+    captured,
     priced: results.reduce((s, r) => s + r.priced, 0),
     ranged: results.reduce((s, r) => s + r.ranged, 0),
     truncated: Boolean(next),
