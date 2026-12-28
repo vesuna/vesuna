@@ -29,6 +29,14 @@ test('the cloud invoice reader handles a browser JSON download and rejects an un
     const raw = await downloadInvoice(page);
     assert.equal(JSON.parse(raw).invoice.id, 'other');
     assert.throws(() => reduceInvoice(raw, Date.now()), /Unexpected invoice/);
+    for (const url of [`data:application/json,${encodeURIComponent(raw)}`, `data:application/json;base64,${Buffer.from(raw).toString('base64')}`]) {
+      const fresh = await browser.newPage();
+      await fresh.setContent(
+        `<button onclick="const a=document.createElement('a');a.download='invoice.json';a.href='${url}';a.click()">Download JSON</button>`,
+      );
+      assert.equal(await downloadInvoice(fresh), raw);
+      await fresh.close();
+    }
   } finally {
     await browser.close();
   }
