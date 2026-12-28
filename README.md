@@ -15,6 +15,9 @@
 [![Robinhood Chain 4663](https://img.shields.io/badge/Robinhood%20Chain-4663-c5d779)](https://robinhoodchain.blockscout.com/tx/0x604593d2b3dabbf7eb6df7b36ad71bc36fd40d746e064b049f5596c290610a94)
 [![ERC-8004 agent 28834](https://img.shields.io/badge/ERC--8004-agent%20%2328834-7457a5)](https://vesuna.app/.well-known/agent-registration.json)
 
+[![Vesuna on Glama](https://glama.ai/mcp/connectors/app.vesuna/vesuna/badges/score.svg)](https://glama.ai/mcp/connectors/app.vesuna/vesuna)
+[![MCPtry live health and ranking](https://mcptry.com/badge/app.vesuna/vesuna)](https://mcptry.com/servers/app.vesuna/vesuna)
+
 **The spending control layer for AI agents.** Give each task a budget across providers. Before a tool runs, Vesuna reserves its maximum cost or blocks the request. A retry with the same request ID skips the callback.
 
 [Website](https://vesuna.app/) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)

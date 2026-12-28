@@ -12,6 +12,12 @@ Run `node scripts/check-identity.mjs` with Node.js 24+ to repeat these read-only
 
 The three npm badges show the packages’ latest versions independently of the MCP server version. [Vesuna Proof](https://vesuna.app/proof) reports the test evidence for the deployed build, which can differ from the latest commit on GitHub.
 
+## Where to try Vesuna
+
+[Glama](https://glama.ai/mcp/connectors/app.vesuna/vesuna) verifies control of the hosted connector and tests its connection. [MCPtry](https://mcptry.com/servers/app.vesuna/vesuna) checks the remote server and lists its verified maintainer. Its README badge shows the directory score. The security check has a separate grade.
+
+Try the [local budget skill](../skills/vesuna/SKILL.md) or call `check_job_budget` on the public MCP endpoint with `{"limitMicros":530000,"spentMicros":430000,"heldMicros":10000,"maxRequestMicros":100000}`. Expect `blocked` with a $0.01 shortfall. Set the limit to 540000 for `fits`. Both previews leave the ledger unchanged.
+
 ## Adding a registration
 
 1. Confirm the public record identifies Vesuna and links to its official domain or package.
