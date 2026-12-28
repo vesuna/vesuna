@@ -110,7 +110,7 @@ npm run replay -- --cap 0.53</code></pre></details>
           </section>
           <section id="frameworks">
             <h2>Agent frameworks</h2>
-            <p>Use Node.js 24+ with ES modules. Choose LangChain, OpenAI Agents SDK or Vercel AI SDK. Run the install command in your backend project.</p>
+            <p>Choose a framework. Start locally with Node.js 24+ and npm, or install the adapter in your existing backend.</p>
             <p><a href="/developers#frameworks">Choose an SDK and inspect its live run</a></p>
             <label for="package-choice">Framework</label>
             <select id="package-choice">
@@ -118,10 +118,22 @@ npm run replay -- --cap 0.53</code></pre></details>
               <option value="vesuna-openai-agents">OpenAI Agents SDK</option>
               <option value="vesuna-vercel-ai">Vercel AI SDK</option>
             </select>
+            <h3 id="project-title">Invoice status</h3>
+            <p id="project-desc">Look up an invoice before sending a reminder.</p>
+            <p>Run the MIT-licensed example locally with an in-memory ledger and simulated prices. No account or provider key required.</p>
+            <pre><code id="project-run">git clone --depth 1 https://github.com/vesuna/vesuna.git
+cd vesuna
+npm ci
+npm run example:langchain</code></pre>
+            <p>Look for <code>settled</code>, <code>replayed</code> and <code>blocked</code>. The first step uses 600 of 1,000 microdollars. Its retry skips the callback. The next step needs 600 and only 400 remain.</p>
+            <p>Try a new job with 1,200 microdollars. Both steps now fit.</p>
+            <pre><code id="project-raise">npm run example:langchain -- --raise</code></pre>
+            <div class="run-links"><a id="project-source" href="https://github.com/vesuna/vesuna/tree/main/examples/langchain">View source on GitHub</a><a href="https://github.com/vesuna/vesuna/issues/new?template=sdk-example.md">Report a setup issue</a></div>
+            <h3>Install in your own backend</h3>
             <pre><code id="package-install">npm install vesuna-langchain</code></pre>
             <p>Check the import locally. This command prints <code>function</code> without calling a model or creating a job.</p>
             <pre><code id="package-test">node -e "import('vesuna-langchain').then(m => console.log(typeof m.createTool))"</code></pre>
-            <h3>Run your first budget check</h3>
+            <h3>Check a hosted budget</h3>
             <p>Get an operator token from <a href="/dashboard">your workspace</a>. Set it as <code>VESUNA_TOKEN</code> on your server. Save this example as <code>check.mjs</code> and run <code>node check.mjs</code>. It creates a hosted job and reports a simulated cost. No paid model or provider key is needed.</p>
             <pre><code id="package-first">import { withBudget } from 'vesuna-langchain';
 

@@ -4,6 +4,18 @@ Job budgets for AI agents: a cost controller for one client job.
 
 An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
 
+## Try the SDKs without an account
+
+Run `npm ci` at the repo root with Node.js 24+. Choose a project and run its command.
+
+| Project | Command |
+| --- | --- |
+| [LangChain invoice lookup](examples/langchain/) | `npm run example:langchain` |
+| [OpenAI Agents ticket routing](examples/openai-agents/) | `npm run example:openai-agents` |
+| [Vercel AI delivery quotes](examples/vercel-ai/) | `npm run example:vercel-ai` |
+
+A duplicate request skips the callback. The next step exceeds the budget. Append `-- --raise` to see that step succeed in a new job. [How the examples work](examples/README.md).
+
 ## Install a tool adapter
 
 [Try a budget check](https://vesuna.app/docs#frameworks) with a local callback, then [see usage by SDK](https://vesuna.app/proof#sdk-usage).

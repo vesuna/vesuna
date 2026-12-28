@@ -682,14 +682,16 @@ test('SDK links select the matching Proof record and never substitute another wi
   const { page, context, errors } = await open({ width: 390, path: '/developers#sdk-vercel', reducedMotion: 'reduce' });
   try {
     await page.locator('#sdk-vercel[open] code').waitFor({ timeout: 3500 });
-    const links = await page.locator('#frameworks details a').evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).href));
+    const links = await page
+      .locator('#frameworks details a[href^="/proof?run="]')
+      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).href));
     assert.equal(links.length, 3);
     const ids = links.map((url) => new URL(url).searchParams.get('run'));
     const labels = ['LangChain', 'OpenAI Agents SDK', 'Vercel AI SDK'];
     let published = ids.slice();
     await page.route('**/api/statements', (route) => route.fulfill({ json: { statements: published.map((publicId) => ({ publicId })) } }));
     await page.route('**/api/statements/*', (route) => route.fulfill({ status: 200, json: {} }));
-    await page.locator('#sdk-vercel a').click();
+    await page.locator('#sdk-vercel a[href^="/proof?run="]').click();
     for (const i of [2, 0, 1]) {
       const choice = page.getByRole('button', { name: labels[i]!, exact: true });
       if (i !== 2) await choice.click();
@@ -712,6 +714,11 @@ test('the Docs selector keeps the package, import and tool registration together
   try {
     for (const name of ['vesuna-openai-agents', 'vesuna-vercel-ai', 'vesuna-langchain']) {
       await page.selectOption('#package-choice', name);
+      const slug = name.slice('vesuna-'.length);
+      assert.equal(new URL(page.url()).searchParams.get('sdk'), slug);
+      assert.ok((await page.locator('#project-run').textContent())?.endsWith('example:' + slug));
+      assert.equal(await page.locator('#project-raise').textContent(), 'npm run example:' + slug + ' -- --raise');
+      assert.equal(await page.locator('#project-source').getAttribute('href'), 'https://github.com/vesuna/vesuna/tree/main/examples/' + slug);
       const code = await page.locator('#package-example').innerText();
       assert.ok(code.includes("from '" + name + "'"));
       assert.ok(code.includes(name === 'vesuna-vercel-ai' ? 'const tools = { lookup };' : 'const tools = [lookup];'));

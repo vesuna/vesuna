@@ -37,6 +37,18 @@ test('pages are served with a policy that allows only their own files', async ()
     const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
     let checkedMarkup = hostedExample ? markup.replaceAll('https://vesuna.app/v1/jobs', '') : markup;
     if (hostedExample) {
+      const exampleLinks =
+        path === '/docs'
+          ? [
+              'git clone --depth 1 https://github.com/vesuna/vesuna.git',
+              'https://github.com/vesuna/vesuna/tree/main/examples/langchain',
+              'https://github.com/vesuna/vesuna/issues/new?template=sdk-example.md',
+            ]
+          : ['langchain', 'openai-agents', 'vercel-ai'].map((slug) => 'https://github.com/vesuna/vesuna/tree/main/examples/' + slug);
+      for (const link of exampleLinks) {
+        assert.ok(checkedMarkup.includes(link));
+        checkedMarkup = checkedMarkup.replace(link, '');
+      }
       const packages = path === '/docs' ? ['vesuna-langchain'] : ['vesuna-langchain', 'vesuna-openai-agents', 'vesuna-vercel-ai'];
       for (const name of packages) {
         const command = 'npm install ' + name;

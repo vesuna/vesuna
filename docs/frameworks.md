@@ -1,5 +1,9 @@
 # Budget a tool call with Vesuna
 
+## Start without a key
+
+Run [one of three open-source projects](../examples/README.md) locally using the published 0.1.1 packages. Compare limits of 1,000 and 1,200 microdollars before connecting your backend.
+
 ## Install an adapter
 
 [Run your first budget check](https://vesuna.app/docs#frameworks) in Node with a workspace operator token and a simulated callback. The job uses the reference `vesuna-sdk-example` so its activity appears separately in [Proof](https://vesuna.app/proof#sdk-usage). Expect one settlement, a replay and one block.

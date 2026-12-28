@@ -5,15 +5,36 @@
   const sample = document.getElementById('package-example');
   const first = document.getElementById('package-first');
   const templates = [install, check, sample, first].map((node) => node.textContent);
+  const projects = {
+    langchain: ['Invoice status', 'Look up an invoice before sending a reminder.'],
+    'openai-agents': ['Support triage', 'Route a ticket to billing or technical support.'],
+    'vercel-ai': ['Delivery quotes', 'Compare standard and express delivery for a parcel.'],
+  };
+  const requested = new URLSearchParams(location.search).get('sdk');
+  if (Object.hasOwn(projects, requested)) choice.value = 'vesuna-' + requested;
+  const clone = document.getElementById('project-run').textContent;
   function selectPackage() {
     const name = choice.value;
+    const slug = name.slice('vesuna-'.length);
+    const [title, description] = projects[slug];
+    document.getElementById('project-title').textContent = title;
+    document.getElementById('project-desc').textContent = description;
+    document.getElementById('project-run').textContent = clone.replace('example:langchain', 'example:' + slug);
+    document.getElementById('project-raise').textContent = 'npm run example:' + slug + ' -- --raise';
+    document.getElementById('project-source').href = 'https://github.com/vesuna/vesuna/tree/main/examples/' + slug;
     [install, check, sample, first].forEach((node, index) => {
       node.textContent = templates[index]
         .replaceAll('vesuna-langchain', name)
         .replace('const tools = [lookup];', name === 'vesuna-vercel-ai' ? 'const tools = { lookup };' : 'const tools = [lookup];');
     });
   }
-  choice.addEventListener('change', selectPackage);
+  choice.addEventListener('change', () => {
+    selectPackage();
+    const url = new URL(location.href);
+    url.searchParams.set('sdk', choice.value.slice('vesuna-'.length));
+    url.hash = 'frameworks';
+    history.replaceState(null, '', url);
+  });
   selectPackage();
   const search = document.getElementById('manual-search');
   const count = document.getElementById('manual-count');
