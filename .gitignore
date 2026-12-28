@@ -7,3 +7,4 @@ artifacts/
 !.env.example
 dist/
 .wrangler/
+voice-*.mp3

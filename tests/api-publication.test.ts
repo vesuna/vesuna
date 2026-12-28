@@ -160,3 +160,20 @@ test('a caller without a token is told where to get one, the workspace API lists
     assert.equal(proof.source, null);
   }
 });
+
+test('activity separates labelled team use, counts workspaces once and measures repeat jobs', async (t) => {
+  t.after(done);
+  const before = (await open('/api/usage')).activity;
+  const team = await workspace('Vesuna team: delivery');
+  const counts = async () => {
+    const a = (await open('/api/usage')).activity;
+    assert.deepEqual(a.unclassified, before.unclassified);
+    assert.deepEqual(a.checks, before.checks);
+    return ['requested', 'reportedCost', 'costAndBlockOnSameJob', 'multipleJobsWithCost'].map((k) => a.team[k] - before.team[k]);
+  };
+  assert.deepEqual(await counts(), [0, 0, 0, 0]);
+  await usedJob(team.operator);
+  assert.deepEqual(await counts(), [1, 1, 1, 0]);
+  await usedJob(team.operator);
+  assert.deepEqual(await counts(), [1, 1, 1, 1]);
+});

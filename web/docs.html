@@ -109,6 +109,7 @@ npm run replay -- --cap 0.53</code></pre></details>
             <div><dt>Block</dt><dd>When the quote exceeds the available amount, Vesuna records the decision. No provider call or charge occurs for that attempt.</dd></div></dl>
           </section>
           <section id="workspace-api"><h2>Connect your backend</h2>
+            <p>For a working Node.js integration, <a href="/developers#starters">run the Workers AI starter</a>. To test the budget without calling a provider, follow the steps below.</p>
 
             <p><a href="/dashboard">Open a workspace</a> and save its operator token as <code>VESUNA_TOKEN</code> on your backend. Keep the owner token for approvals. The command below creates a $0.50 budget on the hosted service. It makes no provider call.</p>
             <pre><code>curl --fail-with-body -sS https://vesuna.app/v1/jobs \
