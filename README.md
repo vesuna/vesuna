@@ -17,6 +17,7 @@
 
 [![Vesuna on Glama](https://glama.ai/mcp/connectors/app.vesuna/vesuna/badges/score.svg)](https://glama.ai/mcp/connectors/app.vesuna/vesuna)
 [![MCPtry live health and ranking](https://mcptry.com/badge/app.vesuna/vesuna)](https://mcptry.com/servers/app.vesuna/vesuna)
+[![Vesuna publisher on ClawHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fclawhub.ai%2Fapi%2Fv1%2Fskills%2Fvesuna&query=%24.owner.handle&label=ClawHub&color=305d4f)](https://clawhub.ai/vesuna/skills/vesuna)
 
 **The spending control layer for AI agents.** Give each task a budget across providers. Before a tool runs, Vesuna reserves its maximum cost or blocks the request. A retry with the same request ID skips the callback.
 

@@ -63,3 +63,9 @@ async function checkChain(endpoint) {
 for (const endpoint of ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood.rpc.pinax.network']) {
   await checkChain(endpoint);
 }
+
+const clawHubSkill = await read('https://clawhub.ai/api/v1/skills/vesuna');
+assert.equal(clawHubSkill.skill.slug, 'vesuna');
+assert.equal(clawHubSkill.owner.handle, 'vesuna');
+assert.ok(clawHubSkill.latestVersion.version);
+console.log('ClawHub publisher confirmed: @vesuna', clawHubSkill.latestVersion.version);

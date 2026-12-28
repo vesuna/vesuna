@@ -16,6 +16,8 @@ The three npm badges show the packages’ latest versions independently of the M
 
 [Glama](https://glama.ai/mcp/connectors/app.vesuna/vesuna) verifies control of the hosted connector and tests its connection. [MCPtry](https://mcptry.com/servers/app.vesuna/vesuna) checks the remote server and lists its verified maintainer. Its README badge shows the directory score. The security check has a separate grade.
 
+The [ClawHub listing](https://clawhub.ai/vesuna/skills/vesuna) publishes the skill under the Vesuna organization. The badge reads the publisher handle from the [public skill record](https://clawhub.ai/api/v1/skills/vesuna).
+
 Try the [local budget skill](../skills/vesuna/SKILL.md) or call `check_job_budget` on the public MCP endpoint with `{"limitMicros":530000,"spentMicros":430000,"heldMicros":10000,"maxRequestMicros":100000}`. Expect `blocked` with a $0.01 shortfall. Set the limit to 540000 for `fits`. Both previews leave the ledger unchanged.
 
 ## Adding a registration
