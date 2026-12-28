@@ -22,6 +22,7 @@ const RULES: { name: string; pattern: RegExp; skip?: RegExp }[] = [
 // Binary files cannot be read line by line, so each one is looked at by hand and recorded here by content hash.
 // A changed or new binary is a finding again until it has been reviewed.
 const REVIEWED_BINARIES: Record<string, string> = {
+  'docs/assets/vesuna-banner.png': '775979de96f43d6ebc7a3540bb546068af0819cb98f4f48153ec74dfc72fbfec',
   'web/assets/report.mp4': 'd82bdda4b0158ea7ad1b5c6e996665281b9b6b0701627db8b7d0e966508d9b2d',
   'web/assets/veil.mp4': '5fe5f4143854ac11778ce368e46a19af1d9768e9d7205c76e9ac432292f45f37',
   'web/assets/lighthouse-alternate.webp': '865d2d5d2b577713966e8a3f799ffcebae5fdbb96eadfca1cf0e5c87a12fc419',

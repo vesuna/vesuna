@@ -1,8 +1,23 @@
+[![Vesuna. Give AI autonomy. Keep the authority.](docs/assets/vesuna-banner.png)](https://vesuna.app/)
+
 # Vesuna
 
-Job budgets for AI agents: a cost controller for one client job.
+[![CI](https://github.com/vesuna/vesuna/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vesuna/vesuna/actions/workflows/ci.yml)
+[![Registry checks](https://github.com/vesuna/vesuna/actions/workflows/identity.yml/badge.svg?branch=main)](https://github.com/vesuna/vesuna/actions/workflows/identity.yml)
+[![Deployment checks](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fvesuna.app%2Fapi%2Fproof&query=%24.status&label=Vesuna%20Proof&color=316e79)](https://vesuna.app/proof)
+[![MIT license](https://img.shields.io/github/license/vesuna/vesuna?label=license&color=637358)](LICENSE)
 
-An agency quotes a fixed fee for a report. Producing it takes several paid requests: model calls and data lookups. Vesuna gives the job one spending limit and checks every request against it before the request is sent. Each request either reserves its full quoted maximum or is blocked. Confirmed charges, amounts on hold, released amounts and blocked requests are kept apart in the statement.
+[![LangChain on npm](https://img.shields.io/npm/v/vesuna-langchain?label=LangChain&logo=npm&color=b95937)](https://www.npmjs.com/package/vesuna-langchain)
+[![OpenAI Agents on npm](https://img.shields.io/npm/v/vesuna-openai-agents?label=OpenAI%20Agents&logo=npm&color=b95937)](https://www.npmjs.com/package/vesuna-openai-agents)
+[![Vercel AI on npm](https://img.shields.io/npm/v/vesuna-vercel-ai?label=Vercel%20AI&logo=npm&color=b95937)](https://www.npmjs.com/package/vesuna-vercel-ai)
+
+[![Official MCP Registry listing for app.vesuna/vesuna](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0.1%2Fservers%2Fapp.vesuna%252Fvesuna%2Fversions%2Flatest&query=%24.server.name&label=MCP%20Registry&color=426b9a)](https://registry.modelcontextprotocol.io/v0.1/servers/app.vesuna%2Fvesuna/versions/latest)
+[![Robinhood Chain 4663](https://img.shields.io/badge/Robinhood%20Chain-4663-c5d779)](https://robinhoodchain.blockscout.com/tx/0x604593d2b3dabbf7eb6df7b36ad71bc36fd40d746e064b049f5596c290610a94)
+[![ERC-8004 agent 28834](https://img.shields.io/badge/ERC--8004-agent%20%2328834-7457a5)](https://vesuna.app/.well-known/agent-registration.json)
+
+**The spending control layer for AI agents.** Give each task a budget across providers. Before a tool runs, Vesuna reserves its maximum cost or blocks the request. A retry with the same request ID skips the callback.
+
+[Website](https://vesuna.app/) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)
 
 ## Try the SDKs without an account
 

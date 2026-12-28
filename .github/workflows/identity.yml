@@ -1,0 +1,28 @@
+name: Registry checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/identity.yml
+      - scripts/check-identity.mjs
+      - README.md
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/check-identity.mjs
