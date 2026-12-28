@@ -33,13 +33,11 @@
       <a class="home" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28" />Vesuna</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Site">
-        <a href="/example">Example</a>
-        <a href="/review">Review</a>
-        <a href="/dashboard">Workspace</a>
+        <a href="/#product">Product</a>
         <a href="/developers">Developers</a>
         <a href="/docs">Docs</a>
         <a href="/proof">Proof</a>
-        <a href="/status">Status</a>
+        <a class="nav-account nav-start" href="/dashboard">Get started</a>
         <button type="button" class="nav-signin" id="nav-signin" hidden>Sign in</button>
         <a class="nav-account" id="nav-account" href="/dashboard" hidden>Your account</a>
       </nav>
@@ -54,41 +52,78 @@
         <h1>Autonomous agents. <em>Controlled spending.</em></h1>
         <p class="lede">Give every AI task a budget. Enforce spending limits across models, APIs, and supported paid tools before costs occur.</p>
         <div class="launch-links">
-          <a class="primary" href="/dashboard">Open workspace</a>
+          <a class="primary" href="/dashboard">Get started</a>
           <a href="/example">Try a budget example</a>
         </div>
       </section>
       <div class="story coastal-story">
-        <section class="split cost-risk" id="replicate" aria-labelledby="replicate-title">
+        <section class="split task-story" id="product" aria-labelledby="task-title">
           <div>
-            <p class="chapter">Live provider tests</p>
-            <h2 id="replicate-title">Two providers. <em>You set the limit.</em></h2>
-            <p id="test-description">After a voice clip and a cover image, the owner approved $0.001 more for an alternate cover. When the owner declined another $0.003, Vesuna blocked the next image even on retry.</p>
-            <a id="open-run" href="/proof#workspace-records">View this run on Proof →</a>
+            <p class="chapter">Task budgets</p>
+            <h2 id="task-title">What stops one task <em>from spending it all?</em></h2>
+            <p>An account cap covers all your work. One looping agent can still use it up. Vesuna gives each task its own limit across providers.</p>
+            <p>A report with a $10 limit has spent $8 across two services. Can the agent make another call?</p>
           </div>
-          <div id="provider-tests">
-            <fieldset id="run-choices" aria-label="Choose a live test"></fieldset>
-            <div id="run-proof" aria-live="polite"><noscript>Open Proof to inspect the public workspace statements.</noscript></div>
-          </div>
+          <figure class="task-meter" aria-labelledby="meter-title">
+            <figcaption id="meter-title">Example · Research report <strong>$10 limit</strong></figcaption>
+            <div class="task-track" aria-hidden="true"><span></span><span></span><span></span></div>
+            <ul>
+              <li>Data API <strong>$5</strong></li>
+              <li>Language model <strong>$3</strong></li>
+              <li>Remaining <strong>$2</strong></li>
+            </ul>
+            <fieldset hidden>
+              <legend>Try a new request</legend>
+              <label><input type="radio" name="quote" value="1" />$1</label>
+              <label><input type="radio" name="quote" value="2" />$2</label>
+              <label><input type="radio" name="quote" value="3" checked />$3</label>
+            </fieldset>
+            <output aria-live="polite"><strong>Blocked</strong> The $3 request exceeds the remaining $2.</output>
+          </figure>
         </section>
         <section id="how" aria-labelledby="flow-title">
           <p class="chapter">How Vesuna works</p>
           <h2 id="flow-title">One budget <em>across every step.</em></h2>
           <ol class="control-steps">
-            <li><h3>Set a task limit</h3><p>Choose the most you’ll spend on a report, ticket, or batch of images.</p></li>
-            <li><h3>Check before spending</h3><p>Your app asks Vesuna to reserve the maximum cost. It sends the request only if the amount fits.</p></li>
-            <li><h3>Track the total</h3><p>Your app reports the actual charge. Vesuna returns any unused amount to the task budget.</p></li>
+            <li>
+              <div class="flow-node"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m10 9-7 7 7 7m12-14 7 7-7 7M19 5l-6 22"/></svg>Your app</div>
+              <h3>Set a task limit</h3><p>Give each report, ticket or image batch a budget. Send Vesuna the maximum cost of the next call.</p>
+            </li>
+            <li>
+              <div class="flow-node"><img src="/assets/mark.svg" width="30" height="30" alt="" />Vesuna</div>
+              <h3>Check before spending</h3><p>Vesuna reserves the amount if it fits. If it doesn’t, your app stops before calling the provider.</p>
+            </li>
+            <li>
+              <div class="flow-node"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 10 14-7 14 7-14 7zM2 16l14 7 14-7M2 22l14 7 14-7"/></svg>Provider</div>
+              <h3>Track the charge</h3><p>Your app calls the provider and reports the charge. Vesuna releases any unused funds for the next step.</p>
+            </li>
           </ol>
         </section>
         <section class="split use-story">
           <div>
             <p class="chapter">Spending controls</p>
-            <h2>Know when to stop <em>and who can approve more.</em></h2>
+            <h2>Control retries, <em>approvals and costs.</em></h2>
           </div>
           <div class="questions">
             <details open><summary>Prevent runaway retries</summary><p>Each approved request holds its share of the budget. Parallel calls and retries can use only what remains.</p></details>
             <details><summary>Keep increases in the owner’s hands</summary><p>When a step costs too much, the operator can request a higher limit. The owner decides whether to grant it.</p><a href="/review">Try an owner decision</a></details>
             <details><summary>Trace costs back to a task</summary><p>Check the statement for confirmed charges, pending amounts and blocked calls. Export it as CSV for a margin review.</p><a href="/docs#statements">Read a statement</a></details>
+          </div>
+        </section>
+        <section class="split cost-risk" id="replicate" aria-labelledby="replicate-title">
+          <div>
+            <p class="chapter">Live provider proof</p>
+            <h2 id="replicate-title">Two providers. <em>One task budget.</em></h2>
+            <p>We asked an agent to narrate a story and create its cover. Both services drew from the same budget.</p>
+            <a id="open-run" href="/proof#workspace-records">See the full run on Proof →</a>
+          </div>
+          <div id="provider-tests">
+            <p id="proof-state">Open Proof to inspect the published results.</p>
+            <ol class="provider-path" hidden>
+              <li>Deepgram voice clip <strong>Completed</strong></li>
+              <li>Replicate cover image <strong>Completed</strong></li>
+              <li>First extra cover <strong>Blocked</strong></li>
+            </ol>
           </div>
         </section>
         <section class="split build-story" aria-labelledby="who">

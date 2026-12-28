@@ -2364,7 +2364,7 @@ h4 {
     box-shadow: 0 12px 24px #0009;
   }
 }
-/* Seven links fit the bar down to the menu breakpoint only with tighter spacing. */
+
 @media (min-width: 721px) and (max-width: 779px) {
   .site-header .site-nav a {
     padding: 0 0.4rem;
@@ -2429,13 +2429,6 @@ h4 {
   .site-header .site-nav .nav-account {
     padding: 0 0.75rem;
     font-size: 0.82rem;
-  }
-}
-/* Between the phone menu and 940px the bar has no room for a ninth item. Sign in stays on the Workspace page there. */
-@media (min-width: 721px) and (max-width: 939px) {
-  .site-nav .nav-signin,
-  .site-header .site-nav .nav-account {
-    display: none;
   }
 }
 /* The wallet picker opens from the header of every page. */

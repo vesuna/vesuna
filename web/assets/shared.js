@@ -95,6 +95,9 @@
     nav.closest('header').addEventListener('focusout', (event) => {
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) set(false);
     });
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) set(false);
+    });
     compact.addEventListener('change', () => set(false));
     button.addEventListener('click', () => set(!nav.classList.contains('open')));
     document.addEventListener('keydown', (event) => {
