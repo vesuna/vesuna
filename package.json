@@ -25,7 +25,9 @@
     "scan": "node scripts/scan.ts",
     "check": "npm run lint && npm run scan && npm run typecheck && npm test",
     "cf:build": "node scripts/cloudflare-build.ts",
-    "cf:check": "node scripts/cloudflare-check.ts"
+    "cf:check": "node scripts/cloudflare-check.ts",
+    "sdk:pack": "node scripts/frameworks/pack.ts",
+    "sdk:check": "node scripts/frameworks/check-packages.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.23.0",
