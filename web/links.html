@@ -57,7 +57,7 @@
         </section>
         <section id="token" aria-live="polite">
           <h2>Project token</h2>
-          <p id="token-state">Loading the token record.</p>
+          <p id="token-state">{{contractLink}}</p>
           <div id="token-body"></div>
           <p class="token-note">You can use Vesuna without holding a project token. Workspace API tokens are private credentials for managing budgets and reporting charges.</p>
         </section>
@@ -65,7 +65,7 @@
           <h2>For scripts</h2>
           <p>The same record is served as JSON from <a href="/.well-known/vesuna.json">/.well-known/vesuna.json</a>. A contract address is ours only if it appears there.</p>
         </section>
-        <noscript><p>The token record on this page needs JavaScript. The same data is served as JSON from /.well-known/vesuna.json.</p></noscript>
+        <noscript><p>The full record is available at /.well-known/vesuna.json.</p></noscript>
       </div>
     </main>
     <footer class="site-footer">

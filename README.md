@@ -19,7 +19,11 @@
 [![MCPtry live health and ranking](https://mcptry.com/badge/app.vesuna/vesuna)](https://mcptry.com/servers/app.vesuna/vesuna)
 [![Vesuna publisher on ClawHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fclawhub.ai%2Fapi%2Fv1%2Fskills%2Fvesuna&query=%24.owner.handle&label=ClawHub&color=305d4f)](https://clawhub.ai/vesuna/skills/vesuna)
 
+[![Vesuna on HEY Research Lab](https://heyresearch.xyz/api/badge/vesuna)](https://heyresearch.xyz/project/vesuna?utm_source=badge&utm_medium=readme)
+
 **The spending control layer for AI agents.** Give each task a budget across providers. Before a tool runs, Vesuna reserves its maximum cost or blocks the request. A retry with the same request ID skips the callback.
+
+**$VESUNA on Robinhood Chain (4663)** · [`0x1989286455d0a3b338419d61402fe30d80cc4239`](https://robinhoodchain.blockscout.com/address/0x1989286455d0a3b338419d61402fe30d80cc4239) · [Official links](https://vesuna.app/links)
 
 [Website](https://vesuna.app/) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)
 

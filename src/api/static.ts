@@ -83,7 +83,26 @@ async function video(files: Files, name: 'veil' | 'report', range?: string): Pro
 
 /** Link-preview tags need full addresses. The origin comes from configuration only, never from the request. */
 async function page(files: Files, name: string, origin: string): Promise<Reply> {
-  const text = new TextDecoder().decode(await files.read(name)).replaceAll('{{origin}}', origin);
+  let text = new TextDecoder().decode(await files.read(name)).replaceAll('{{origin}}', origin);
+  if (text.includes('{{contractLink}}')) {
+    let link = '';
+    try {
+      const record = JSON.parse(new TextDecoder().decode(await files.read('official.json')));
+      const ca = record.token?.ca;
+      if (
+        record.token?.ticker === 'VESUNA' &&
+        typeof ca === 'string' &&
+        /^0x[0-9a-f]{40}$/.test(ca) &&
+        record.contracts?.length === 1 &&
+        record.contracts[0] === ca
+      ) {
+        link = `<a href="https://robinhoodchain.blockscout.com/address/${ca}" title="Robinhood Chain contract ${ca}" rel="noreferrer">$VESUNA ${ca.slice(0, 6)}…${ca.slice(-4)}</a>`;
+      }
+    } catch {
+      link = '';
+    }
+    text = text.replace('{{contractLink}}', link);
+  }
   return { status: 200, text, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-cache', 'content-security-policy': PAGE_CSP } };
 }
 

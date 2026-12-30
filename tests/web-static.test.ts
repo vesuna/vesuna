@@ -36,6 +36,9 @@ test('pages are served with a policy that allows only their own files', async ()
     const hostedExample = path === '/docs' || path === '/developers';
     const profiles = ['https://github.com/vesuna/vesuna', 'https://x.com/useVesuna'];
     let checkedMarkup = hostedExample ? markup.replaceAll('https://vesuna.app/v1/jobs', '') : markup;
+    if (path === '/' || path === '/links') {
+      checkedMarkup = checkedMarkup.replace(/<a href="https:\/\/robinhoodchain\.blockscout\.com\/address\/0x[0-9a-f]{40}"/, '<a');
+    }
     if (hostedExample) {
       const exampleLinks =
         path === '/docs'
@@ -254,6 +257,11 @@ test('the official record is served as JSON and the links page names it', async 
   const body = await record.json();
   assert.equal(body.website, 'https://vesuna.app');
   assert.ok('token' in body);
+  for (const path of ['/', '/links']) {
+    const source = await (await fetch(`${app.url}${path}`)).text();
+    assert.ok(!source.includes('{{contractLink}}'));
+    if (body.token?.ticker === 'VESUNA') assert.ok(source.includes(`https://robinhoodchain.blockscout.com/address/${body.token.ca}`));
+  }
   const html = await (await fetch(`${app.url}/links`, { headers: { accept: 'text/html' } })).text();
   assert.ok(html.includes('href="/.well-known/vesuna.json"'));
   assert.ok(html.includes('You can use Vesuna without holding a project token.'));
