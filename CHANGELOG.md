@@ -1,6 +1,14 @@
 # Changelog
 
-Nothing has been released. Entries describe local work in the order it was done.
+[Subscribe to releases](https://vesuna.app/releases.xml)
+
+## 2026-12-28
+
+- [Runnable examples for three agent frameworks](https://github.com/vesuna/vesuna/commit/10fe5ad676ad07a90985e637737c2a4fac6e59da). Run a task budget locally or with the hosted API using LangChain, OpenAI Agents SDK or Vercel AI SDK.
+
+- [Vesuna tool adapters 0.1.1](https://github.com/vesuna/vesuna/releases/tag/sdk-v0.1.1). The hosted example shows how a retry reuses the first result and how Vesuna blocks a call that exceeds the remaining budget.
+
+- [Vesuna tool adapters 0.1.0](https://github.com/vesuna/vesuna/releases/tag/sdk-v0.1.0). Install a standalone npm adapter to check a task budget before a tool runs. Each package includes TypeScript declarations and a withBudget wrapper.
 
 ## Unreleased
 

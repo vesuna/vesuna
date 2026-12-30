@@ -250,6 +250,15 @@ test('the ink mark for the statement is served as a plain one-color SVG', async 
   assert.deepEqual([...new Set(svg.match(/fill="[^"]+"/g))], ['fill="#100F0E"']);
 });
 
+test('the homepage links to a public RSS feed with release evidence', async () => {
+  const home = await (await fetch(app.url)).text();
+  assert.ok(home.includes('href="/releases.xml"'));
+  const feed = await fetch(`${app.url}/releases.xml`);
+  assert.equal(feed.status, 200);
+  assert.ok(feed.headers.get('content-type')?.startsWith('application/rss+xml'));
+  assert.ok((await feed.text()).includes('https://github.com/vesuna/vesuna/releases/tag/sdk-v0.1.1'));
+});
+
 test('the official record is served as JSON and the links page names it', async () => {
   const record = await fetch(`${app.url}/.well-known/vesuna.json`);
   assert.equal(record.status, 200);

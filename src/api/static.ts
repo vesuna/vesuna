@@ -133,7 +133,7 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
     // The dashboard lived at /app before. Links to the old address still arrive.
     route('GET', '/app', async () => ({ status: 308, json: { moved: '/dashboard' }, headers: { location: '/dashboard' } })),
     route('GET', '/links', () => page(files, 'links.html', origin)),
-    // The one place a contract address is published. The links page and outside checkers read the same file.
+    route('GET', '/releases\\.xml', () => file(files, 'releases.xml', 'application/rss+xml; charset=utf-8')),
     route('GET', '/\\.well-known/vesuna\\.json', () => file(files, 'official.json', 'application/json; charset=utf-8')),
     ...Object.entries(ASSETS).map(([name, type]) => route('GET', `/assets/${name.replace('.', '\\.')}`, () => file(files, `assets/${name}`, type))),
   ];
