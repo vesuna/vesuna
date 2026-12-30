@@ -6,6 +6,35 @@
   const ADDRESS = /^0x[0-9a-f]{40}$/;
   const fact = (term, ...value) => [el('dt', { text: term }), el('dd', null, ...value)];
 
+  const compact = document.getElementById('token-short');
+  if (compact) {
+    getJson('/.well-known/vesuna.json')
+      .then(({ ok, body: record }) => {
+        const token = record?.token;
+        if (!ok || token?.ticker !== 'VESUNA' || typeof token.ca !== 'string' || !ADDRESS.test(token.ca)) return;
+        if (record.contracts?.length !== 1 || record.contracts[0] !== token.ca) return;
+        const address = token.ca;
+        compact.querySelector('code').textContent = `${address.slice(0, 6)}…${address.slice(-4)}`;
+        const feedback = compact.querySelector('[role="status"]');
+        let timer;
+        compact.querySelector('button').onclick = async () => {
+          clearTimeout(timer);
+          try {
+            await navigator.clipboard.writeText(address);
+            feedback.textContent = 'Copied';
+            timer = setTimeout(() => {
+              feedback.textContent = '';
+            }, 2200);
+          } catch {
+            feedback.textContent = 'Copy failed. Open $VESUNA to copy manually.';
+          }
+        };
+        compact.hidden = false;
+      })
+      .catch(() => {});
+    return;
+  }
+
   getJson('/status')
     .then((answer) => answer.ok && setBuild(answer.body.build))
     .catch(() => {});

@@ -3846,3 +3846,47 @@ body.inner-coast main + .site-footer .engraving {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+#token-short:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+  color: #ffe0c2;
+  font-size: 0.875rem;
+}
+#token-short a,
+#token-short button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  gap: 0.65rem;
+  text-decoration: none;
+}
+#token-short code {
+  color: #fff;
+  background: transparent;
+  padding: 0;
+}
+#token-short button {
+  min-width: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+#token-short a:hover,
+#token-short button:hover {
+  color: white;
+}
+#token-short :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+#token-short [role="status"] {
+  flex-basis: 100%;
+  min-height: 1.5em;
+}

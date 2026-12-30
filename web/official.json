@@ -3,6 +3,13 @@
   "website": "https://vesuna.app",
   "x": "https://x.com/useVesuna",
   "github": "https://github.com/vesuna/vesuna",
-  "token": null,
-  "contracts": []
+  "token": {
+    "ca": "0x1989286455d0a3b338419d61402fe30d80cc4239",
+    "ticker": "VESUNA",
+    "chart": null,
+    "added": "2026-12-30T15:19:28Z"
+  },
+  "contracts": [
+    "0x1989286455d0a3b338419d61402fe30d80cc4239"
+  ]
 }
