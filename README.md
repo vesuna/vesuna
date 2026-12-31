@@ -25,7 +25,7 @@
 
 **$VESUNA on Robinhood Chain (4663)** · [`0x1989286455d0a3b338419d61402fe30d80cc4239`](https://robinhoodchain.blockscout.com/address/0x1989286455d0a3b338419d61402fe30d80cc4239) · [Official links](https://vesuna.app/links)
 
-[Website](https://vesuna.app/) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)
+[Website](https://vesuna.app/) · [Agent spend simulator](https://vesuna.app/simulator) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)
 
 ## Try the SDKs without an account
 

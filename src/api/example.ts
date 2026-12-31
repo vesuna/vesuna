@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { buildExport, exportToCsv, publicReason, SIMULATED_NOTICE, toJson } from '../core/export.ts';
 import { parseMicros } from '../core/money.ts';
-import { MARKET_BRIEF, minimumLimitToComplete, type Replay, replayMarketBrief } from '../fixtures/market-brief.ts';
+import { MARKET_BRIEF, minimumLimitToComplete, parallelPlans, type Replay, replayMarketBrief } from '../fixtures/market-brief.ts';
 import { tx } from '../ledger/db.ts';
 import { getStatement } from '../ledger/ledger.ts';
 import type { AppState } from './app.ts';
@@ -87,6 +87,7 @@ async function openSession(app: AppState, ctx: Context): Promise<Reply> {
 
 function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
   const s = replay.statement;
+  const plan = parallelPlans.find((p) => p.id === replay.scenario);
   const blocked = replay.steps.find((step) => step.outcome === 'denied');
   const completed = replay.steps.every((step) => step.outcome === 'settled');
   const stopped = replay.steps.find((step) => step.outcome !== 'settled');
@@ -119,7 +120,8 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
     createdAt: replay.startedAt,
     build: app.build,
     schemaVersion: app.schemaVersion,
-    scenario: { id: MARKET_BRIEF.id, name: MARKET_BRIEF.name },
+    scenario: { id: replay.scenario, name: plan?.name ?? MARKET_BRIEF.name },
+    ...(plan ? { events: replay.events } : {}),
     currency: s.currency,
     limitMicros,
     decision,
@@ -143,7 +145,7 @@ function runResponse(app: AppState, replay: Replay, limitMicros: bigint) {
       rejectedCount: s.rejectedCount,
     },
     // Known only because the simulated charges are fixed. Left out when the run already completed.
-    ...(completed ? {} : { minimumLimitToCompleteMicros: minimumLimitToComplete() }),
+    ...(completed ? {} : { minimumLimitToCompleteMicros: plan?.minimum ?? minimumLimitToComplete() }),
     statementUrl: `/api/example/jobs/${replay.jobId}/statement`,
   };
 }
@@ -177,7 +179,8 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   requireCsrf(app, ctx, session);
   const key = idempotencyKey(ctx.req);
   const body = shape(await readJson(ctx.req), { scenarioId: 'string', limitMicros: 'string' });
-  if (body.scenarioId !== MARKET_BRIEF.id) throw new HttpError(422, 'scenario_unknown', 'Unknown scenario.');
+  const plan = parallelPlans.find((p) => p.id === body.scenarioId);
+  if (!plan && body.scenarioId !== MARKET_BRIEF.id) throw new HttpError(422, 'scenario_unknown', 'Unknown scenario.');
   const limitMicros = parseMicros(body.limitMicros);
   if (limitMicros > app.limits.exampleMaxLimitMicros) {
     throw new HttpError(422, 'limit_above_example_maximum', `This example accepts limits up to ${app.limits.exampleMaxLimitMicros} microdollars.`);
@@ -201,7 +204,7 @@ async function createRun(app: AppState, ctx: Context): Promise<Reply> {
   if (!claimed) return (await earlier())!;
 
   try {
-    const replay = await replayMarketBrief(app.db, limitMicros, ctx.now);
+    const replay = await replayMarketBrief(app.db, limitMicros, ctx.now, plan);
     const response = JSON.parse(toJson(runResponse(app, replay, limitMicros)));
     const dispatches = Object.fromEntries(replay.steps.filter((step) => step.operationId).map((step) => [step.operationId, step.dispatches]));
     await app.db.query(
@@ -278,6 +281,18 @@ async function scenario(app: AppState): Promise<Reply> {
 
 export function exampleRoutes(app: AppState): Route[] {
   return [
+    route('GET', '/api/example/plans', async () => ({
+      status: 200,
+      json: {
+        max: app.limits.exampleMaxLimitMicros,
+        plans: parallelPlans.map((p) => ({
+          id: p.id,
+          name: p.name,
+          minimum: p.minimum,
+          steps: p.batches.flat().map((s) => ({ label: s.label, max: s.maxMicros })),
+        })),
+      },
+    })),
     route('GET', '/api/example/scenario', () => scenario(app)),
     route('GET', '/api/example/session', (ctx) => openSession(app, ctx)),
     route('POST', '/api/example/jobs', (ctx) => createRun(app, ctx)),

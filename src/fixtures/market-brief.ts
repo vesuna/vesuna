@@ -4,7 +4,7 @@ import { CURRENCY } from '../core/money.ts';
 import type { Statement } from '../core/statement.ts';
 import type { Actor } from '../core/types.ts';
 import type { Db } from '../ledger/db.ts';
-import { createJob, createWorkspace, getStatement } from '../ledger/ledger.ts';
+import { createJob, createWorkspace, getStatement, listEvents } from '../ledger/ledger.ts';
 import { type RunOutcome, runOperation } from '../runner.ts';
 
 export interface PlannedStep {
@@ -77,13 +77,21 @@ export interface Replay {
   steps: ReplayStep[];
   statement: Statement;
   totalDispatches: number;
+  events?: { operationId: string | null; type: string }[];
 }
 
-/**
- * Runs the scenario once against a fresh job with the given limit. Steps run in order and the job stops at the
- * first request the ledger does not complete, which leaves a partial result instead of skipping ahead.
- */
-export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new Date()): Promise<Replay> {
+const [summary, data, follow] = MARKET_BRIEF.steps as [PlannedStep, PlannedStep, PlannedStep];
+export const parallelPlans = [
+  { id: 'parallel-brief', name: 'Market brief', batches: [[summary, data], [follow]], minimum: minimumLimitToComplete() },
+  {
+    id: 'worker-race',
+    name: 'Worker race',
+    batches: [['A', 'B'].map((worker) => ({ ...follow, key: `worker-${worker}`, label: `Worker ${worker}` }))],
+    minimum: 2n * follow.maxMicros,
+  },
+];
+
+export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new Date(), plan?: (typeof parallelPlans)[number]): Promise<Replay> {
   const workspaceId = `example-${randomUUID()}`;
   const actor: Actor = { workspaceId, actorId: 'example-operator' };
   await createWorkspace(
@@ -117,25 +125,8 @@ export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new D
 
   const quoteExpiresAt = new Date(now.getTime() + 15 * 60_000);
   const steps: ReplayStep[] = [];
-  let stopped = false;
-  for (const step of MARKET_BRIEF.steps) {
+  async function execute(step: PlannedStep): Promise<ReplayStep> {
     const double = doubles.get(step.provider)!;
-    if (stopped) {
-      steps.push({
-        key: step.key,
-        label: step.label,
-        provider: step.provider,
-        outcome: 'not_attempted',
-        reason: 'earlier_step_stopped',
-        operationId: null,
-        quotedMaxMicros: step.maxMicros,
-        confirmedMicros: null,
-        releasedMicros: 0n,
-        dispatches: 0,
-        availableAfterDecisionMicros: null,
-      });
-      continue;
-    }
     const result = await runOperation(
       db,
       actor,
@@ -152,7 +143,7 @@ export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new D
       double,
       () => now,
     );
-    steps.push({
+    return {
       key: step.key,
       label: step.label,
       provider: step.provider,
@@ -164,13 +155,42 @@ export async function replayMarketBrief(db: Db, limitMicros: bigint, now = new D
       releasedMicros: result.operation.releasedMicros,
       dispatches: double.callsFor(result.operation.id),
       availableAfterDecisionMicros: result.availableAfterDecisionMicros,
-    });
-    if (result.outcome !== 'settled') stopped = true;
+    };
   }
-
+  const batches = plan?.batches ?? MARKET_BRIEF.steps.map((step) => [step]);
+  let stopped = false;
+  for (const batch of batches) {
+    if (stopped) {
+      for (const step of batch) {
+        steps.push({
+          key: step.key,
+          label: step.label,
+          provider: step.provider,
+          outcome: 'not_attempted',
+          reason: 'earlier_step_stopped',
+          operationId: null,
+          quotedMaxMicros: step.maxMicros,
+          confirmedMicros: null,
+          releasedMicros: 0n,
+          dispatches: 0,
+          availableAfterDecisionMicros: null,
+        });
+      }
+      continue;
+    }
+    const results = await Promise.all(batch.map(execute));
+    steps.push(...results);
+    stopped = results.some((step) => step.outcome !== 'settled');
+  }
+  const events = plan
+    ? (await listEvents(db, actor, job.id))
+        .filter((e) => e.operationId && ['operation.reserved', 'operation.denied', 'operation.settled'].includes(e.type))
+        .map((e) => ({ operationId: e.operationId, type: e.type.slice(10) }))
+    : undefined;
   return {
     mode: 'simulated',
-    scenario: MARKET_BRIEF.id,
+    scenario: plan?.id ?? MARKET_BRIEF.id,
+    ...(events ? { events } : {}),
     workspaceId,
     jobId: job.id,
     startedAt: now.toISOString(),

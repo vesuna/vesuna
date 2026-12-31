@@ -34,6 +34,8 @@ const ASSETS: Record<string, string> = {
   'motion.js': 'text/javascript; charset=utf-8',
   'shared.js': 'text/javascript; charset=utf-8',
   'budget.js': 'text/javascript; charset=utf-8',
+  'simulator.js': 'text/javascript; charset=utf-8',
+  'simulator.css': 'text/css; charset=utf-8',
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
   'run-history.js': 'text/javascript; charset=utf-8',
@@ -123,6 +125,7 @@ export function staticRoutes(files: Files, configuredOrigin?: string): { routes:
   const routes = [
     route('GET', '/', () => page(files, 'index.html', origin)),
     route('GET', '/example', () => page(files, 'example.html', origin)),
+    route('GET', '/simulator', () => page(files, 'simulator.html', origin)),
     route('GET', '/review', () => page(files, 'review.html', origin)),
     route('GET', '/proof', () => page(files, 'proof.html', origin)),
     route('GET', '/assets/veil\\.mp4', ({ req }) => video(files, 'veil', req.headers.range)),

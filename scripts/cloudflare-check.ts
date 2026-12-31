@@ -52,6 +52,34 @@ try {
   // address, so this run is told to keep its own and to accept writes from it.
   const local = '127.0.0.1:8794';
   running.push(await serve(['--var', `BUILD_ID:${build}`, '--var', `PUBLIC_ORIGIN:http://${local}`, '--local-upstream', local], 8794));
+  const origin = `http://${local}`;
+  const session = await fetch(`${origin}/api/example/session`);
+  const { csrfToken } = await session.json();
+  for (const [scenarioId, limitMicros, expected] of [
+    ['parallel-brief', '500000', 2],
+    ['parallel-brief', '530000', 3],
+    ['worker-race', '100000', 1],
+  ] as const) {
+    const response = await fetch(`${origin}/api/example/jobs`, {
+      method: 'POST',
+      headers: {
+        origin,
+        cookie: session.headers.getSetCookie()[0]!.split(';')[0]!,
+        'x-csrf-token': csrfToken,
+        'content-type': 'application/json',
+        'idempotency-key': crypto.randomUUID(),
+      },
+      body: JSON.stringify({ scenarioId, limitMicros }),
+    });
+    const result = await response.json();
+    if (
+      response.status !== 201 ||
+      result.events.filter((event: { type: string }) => event.type === 'settled').length !== expected ||
+      result.totals.heldMicros !== '0'
+    )
+      throw new Error(`Simulator failed for ${scenarioId} at ${limitMicros} (${response.status})`);
+    console.log(`ok  ${scenarioId} at ${limitMicros} micros`);
+  }
   console.log(`\nExample job served by the Worker, build ${build}:`);
   try {
     execFileSync(process.execPath, ['scripts/example-check.ts', 'http://127.0.0.1:8794'], { cwd: root, stdio: 'inherit' });

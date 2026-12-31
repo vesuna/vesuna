@@ -9,7 +9,5 @@
     "chart": null,
     "added": "2026-12-30T15:19:28Z"
   },
-  "contracts": [
-    "0x1989286455d0a3b338419d61402fe30d80cc4239"
-  ]
+  "contracts": ["0x1989286455d0a3b338419d61402fe30d80cc4239"]
 }

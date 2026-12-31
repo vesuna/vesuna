@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent spend simulator | Vesuna</title>
+<meta name="description" content="Set a budget for parallel AI requests. Replay each hold, charge and blocked request in Vesuna’s sandbox.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/simulator.css">
+<script defer src="/assets/simulator.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="/"><img src="/assets/mark.svg" width="32" height="32" alt="">Vesuna</a><a href="/example">Example</a><a href="/proof">Test results</a><a href="/docs">Docs ↗</a></nav></header>
+<main>
+<section class="coast">
+<h1>Agent spend <em>simulator</em></h1>
+<p>Give two AI workers a shared budget. See which requests go through and where the money goes.</p>
+</section>
+<div class="desk">
+<section class="controls">
+<h2>Set up a run</h2>
+<fieldset class="switch"><legend class="visually-hidden">Scenario</legend><button type="button" aria-pressed="true" disabled>Market brief</button><button type="button" aria-pressed="false" disabled>Worker race</button></fieldset>
+<p id="about">Two workers start together. A follow-up runs only if both finish and enough money remains.</p>
+<label for="budget">Job budget <span>USD</span></label>
+<div class="money"><button type="button" id="minus" aria-label="Subtract one cent" disabled>−</button><span>$</span><input id="budget" type="text" inputmode="decimal" value="0.50" maxlength="5" autocomplete="off" disabled><button type="button" id="plus" aria-label="Add one cent" disabled>+</button></div>
+<div class="presets"></div>
+<button type="button" id="run" disabled>Run simulation</button>
+<p class="fine">Simulated prices. No funds move and no external AI services are called.</p>
+</section>
+<section class="ledger">
+<div class="top"><h2>Job ledger</h2><span id="stage">Ready</span></div>
+<div class="numbers">
+<div>Available<strong id="left">$0.50</strong></div><div>On hold<strong id="held">$0.00</strong></div><div>Spent<strong id="spent">$0.00</strong></div>
+</div>
+<svg class="meter" viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true">
+<defs><pattern id="ticks" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="7" height="12" rx="1" fill="white"/></pattern><mask id="stripes"><rect width="1000" height="12" fill="url(#ticks)"/></mask></defs>
+<g mask="url(#stripes)"><rect width="1000" height="12" fill="#80c6ac"/><rect id="reserved" width="0" height="12" fill="#edc177"/><rect id="used" width="0" height="12" fill="#d78655"/></g>
+</svg>
+<div class="heads"><span>Request</span><span>Max cost</span><span>Decision</span></div>
+<div id="steps"></div>
+<p id="message" role="status">Loading the simulation…</p>
+<div id="actions"><button type="button" hidden id="compare"></button><button type="button" hidden id="play">Replay</button><a hidden id="report" href="/example" download>Download CSV ↓</a></div>
+<noscript>Enable JavaScript to run the simulator.</noscript>
+</section>
+</div>
+<footer>Vesuna sandbox <a href="/review">Try an owner decision ↗</a></footer>
+</main>
+</body></html>

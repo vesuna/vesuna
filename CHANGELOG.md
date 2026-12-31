@@ -2,6 +2,10 @@
 
 [Subscribe to releases](https://vesuna.app/releases.xml)
 
+## 2026-12-31
+
+The [agent spend simulator](https://vesuna.app/simulator) runs two workers against one job budget. Compare a $0.50 market brief with a $0.53 run, or give two workers just enough for a single request. Replay the ledger decisions and download the statement without signing in. Prices and provider responses are simulated.
+
 ## 2026-12-28
 
 - [Runnable examples for three agent frameworks](https://github.com/vesuna/vesuna/commit/10fe5ad676ad07a90985e637737c2a4fac6e59da). Run a task budget locally or with the hosted API using LangChain, OpenAI Agents SDK or Vercel AI SDK.
