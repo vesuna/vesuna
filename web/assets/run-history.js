@@ -2,6 +2,63 @@
   const { usd, utc, el, put, getJson } = window.JobBudget;
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
   const pairedId = 'f565d22303f54c35abd86636f90d5582';
+  const octioId = 'b3673313256b4e149ac13ab28fbfeb06';
+  const octio = document.getElementById('octio-check');
+  async function showOctio(runs) {
+    if (!octio || !runs.some((item) => item.publicId === octioId)) return;
+    const path = `/api/statements/${octioId}`;
+    const { ok, body } = await getJson(path);
+    if (!ok || body.publication?.publicId !== octioId || body.operations?.length !== 2) return;
+    const [first, second] = body.operations;
+    if (
+      first.provider !== 'octio' ||
+      second.provider !== 'octio' ||
+      first.state !== 'released' ||
+      first.releasedMicros !== first.quotedMaxMicros ||
+      second.state !== 'denied' ||
+      second.reason !== 'over_limit' ||
+      second.dispatches !== 0 ||
+      second.providerRequestId ||
+      first.providerRequestId ||
+      BigInt(body.totals.confirmedMicros) !== 0n ||
+      BigInt(body.totals.heldMicros) !== 0n ||
+      BigInt(first.quotedMaxMicros) + BigInt(second.quotedMaxMicros) <= BigInt(body.limitMicros)
+    )
+      return;
+    const detail = location.pathname.startsWith('/proof');
+    const units = (v) => (Number(v) / 1e6).toFixed(6);
+    put(
+      octio,
+      el(
+        'div',
+        {},
+        el('p', { class: 'chapter', text: 'Octio · Robinhood Chain · x402' }),
+        el('h2', { text: 'One hold blocked a second request.' }),
+        el('p', {
+          text: 'Vesuna reserved part of a $0.01 task budget for market hours. The next quote exceeded what was left. We released the hold without paying.',
+        }),
+        el('a', { href: detail ? path : `/proof?run=${octioId}#workspace-records`, text: detail ? 'Inspect the ledger JSON' : 'See the reservation on Proof' }),
+      ),
+      el(
+        'div',
+        {},
+        el(
+          'ol',
+          { class: 'provider-path' },
+          el('li', {}, `${units(first.quotedMaxMicros)} USDG`, el('strong', { text: 'Held, then released' })),
+          el('li', {}, `${units(second.quotedMaxMicros)} USDG`, el('strong', { text: 'Blocked' })),
+        ),
+        el('p', { text: 'Reservation test only · 0 USDG spent' }),
+        detail
+          ? el('p', {
+              text: `Each request fetched a new quote. At 1 USDG per dollar, ${units(Number(body.limitMicros) - Number(first.quotedMaxMicros))} remained during the hold. Neither request was signed.`,
+            })
+          : null,
+      ),
+    );
+    octio.hidden = false;
+  }
+
   const homeLink = document.getElementById('open-run');
   if (homeLink) {
     const meter = document.querySelector('.task-meter');
@@ -29,6 +86,7 @@
       loading = true;
       try {
         const listed = await getJson('/api/statements');
+        if (listed.ok) showOctio(listed.body.statements).catch(() => {});
         if (!listed.ok || !listed.body.statements.some((item) => item.publicId === pairedId)) throw Error();
         const { ok, body } = await getJson('/api/statements/' + pairedId);
         if (!ok || body.mode !== 'live' || body.publication?.publicId !== pairedId) throw Error();
@@ -69,6 +127,7 @@
   ]);
   const featured = new Map([
     ...frameworks,
+    [octioId, { label: 'Octio · No payment' }],
     [inferenceId, { label: 'Workers AI' }],
     [
       pairedId,
@@ -505,6 +564,7 @@
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
       const runs = result.body.statements;
+      showOctio(runs).catch(() => {});
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
         return;
