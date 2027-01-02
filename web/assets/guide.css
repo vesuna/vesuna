@@ -3924,7 +3924,7 @@ body.inner-coast main + .site-footer .engraving {
   }
 }
 
-#moth-check {
+:is(#moth-check, #octio-check) {
   scroll-margin-top: 90px;
 }
 #moth-check dl {
@@ -3946,11 +3946,27 @@ body.inner-coast main + .site-footer .engraving {
   color: #ffcb9f;
   padding-left: 8px;
 }
-#moth-check .run-links {
+:is(#moth-check, #octio-check) .run-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.2rem;
 }
-#moth-check a {
+:is(#moth-check, #octio-check) a {
   min-height: 44px;
+}
+
+#octio-check .provider-path li {
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+@media (max-width: 480px) {
+  #octio-check .provider-path li {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding-block: 0.7rem;
+  }
+  #octio-check .provider-path strong {
+    text-align: left;
+    margin: 0;
+  }
 }

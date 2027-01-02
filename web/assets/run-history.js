@@ -172,42 +172,67 @@
     );
     zolva.hidden = false;
   }
-  const octioId = 'b3673313256b4e149ac13ab28fbfeb06';
+  const octioId = '4afe2bba0a2e4e18a7b1b756abb42337';
+  const octioHash = '0x2950f687107afb3bc1bbf8a813472673e6f74b7ac09d7fcd565c4e6f8f64a51c';
+  const octioReceipt = 'https://robinhoodchain.blockscout.com/tx/' + octioHash;
   const octio = document.getElementById('octio-check');
-  async function showOctio(runs) {
-    if (!octio || !runs.some((item) => item.publicId === octioId)) return;
-    const path = `/api/statements/${octioId}`;
-    const { ok, body } = await getJson(path);
-    if (!ok || body.publication?.publicId !== octioId || body.operations?.length !== 2) return;
+  function matchesOctio(body) {
+    if (body.publication?.publicId !== octioId || body.mode !== 'live' || body.operations?.length !== 2 || body.limitMicros !== '10000') return false;
     const [first, second] = body.operations;
-    if (
-      first.provider !== 'octio' ||
-      second.provider !== 'octio' ||
-      first.state !== 'released' ||
-      first.releasedMicros !== first.quotedMaxMicros ||
-      second.state !== 'denied' ||
-      second.reason !== 'over_limit' ||
-      second.dispatches !== 0 ||
-      second.providerRequestId ||
-      first.providerRequestId ||
-      BigInt(body.totals.confirmedMicros) !== 0n ||
-      BigInt(body.totals.heldMicros) !== 0n ||
-      BigInt(first.quotedMaxMicros) + BigInt(second.quotedMaxMicros) <= BigInt(body.limitMicros)
-    )
+    return (
+      first.provider === 'octio' &&
+      first.state === 'settled' &&
+      first.dispatches === 1 &&
+      first.providerRequestId === octioHash &&
+      first.confirmedMicros === '5813' &&
+      first.quotedMaxMicros === first.confirmedMicros &&
+      second.provider === 'octio' &&
+      second.state === 'denied' &&
+      second.reason === 'over_limit' &&
+      second.quotedMaxMicros === '5813' &&
+      second.dispatches === 0 &&
+      second.providerRequestId === null &&
+      second.confirmedMicros === null &&
+      body.totals.confirmedMicros === first.confirmedMicros &&
+      body.totals.heldMicros === '0' &&
+      body.totals.availableMicros === '4187' &&
+      body.totals.rejectedCount === 1
+    );
+  }
+  async function showOctio(runs) {
+    if (!octio) return;
+    if (!runs.some((item) => item.publicId === octioId)) {
+      octio.hidden = true;
       return;
+    }
+    const path = '/api/statements/' + octioId;
+    const { ok, body } = await getJson(path);
+    if (!ok || !matchesOctio(body)) {
+      octio.hidden = true;
+      return;
+    }
+    const [first, second] = body.operations;
     const detail = location.pathname.startsWith('/proof');
-    const units = (v) => (Number(v) / 1e6).toFixed(6);
+    const wasHidden = octio.hidden;
+    const paid = usd(first.confirmedMicros).slice(1);
+    const quote = usd(second.quotedMaxMicros).slice(1);
+    const left = usd(body.totals.availableMicros);
     put(
       octio,
       el(
         'div',
         {},
         el('p', { class: 'chapter', text: 'Octio · Robinhood Chain · x402' }),
-        el('h2', { text: 'One hold blocked a second request.' }),
+        el('h2', { text: 'One cent covered one lookup.' }),
         el('p', {
-          text: 'Vesuna reserved part of a $0.01 task budget for market hours. The next quote exceeded what was left. We released the hold without paying.',
+          text: `One market-hours check left ${left} of our ${usd(body.limitMicros)} budget. Vesuna blocked the next payment before signing.`,
         }),
-        el('a', { href: detail ? path : `/proof?run=${octioId}#workspace-records`, text: detail ? 'Inspect the ledger JSON' : 'See the reservation on Proof' }),
+        el(
+          'div',
+          { class: 'run-links' },
+          el('a', { href: octioReceipt, rel: 'noreferrer', text: 'View payment on Blockscout' }),
+          el('a', { href: detail ? path : `/proof?run=${octioId}#octio-check`, text: detail ? 'Inspect both requests (JSON)' : 'See why Vesuna blocked it' }),
+        ),
       ),
       el(
         'div',
@@ -215,20 +240,23 @@
         el(
           'ol',
           { class: 'provider-path' },
-          el('li', {}, `${units(first.quotedMaxMicros)} USDG`, el('strong', { text: 'Held, then released' })),
-          el('li', {}, `${units(second.quotedMaxMicros)} USDG`, el('strong', { text: 'Blocked' })),
+          el('li', {}, 'First lookup', el('strong', { text: `Paid ${paid} USDG` })),
+          el('li', {}, 'Second lookup', el('strong', { text: 'Blocked · $0 charged' })),
         ),
-        el('p', { text: 'Reservation test only · 0 USDG spent' }),
+        el('p', {
+          text: `The next quote of ${quote} USDG exceeded the budget by ${usd(BigInt(second.quotedMaxMicros) - BigInt(body.totals.availableMicros))}.`,
+        }),
         detail
           ? el('p', {
-              text: `Each request fetched a new quote. At 1 USDG per dollar, ${units(Number(body.limitMicros) - Number(first.quotedMaxMicros))} remained during the hold. Neither request was signed.`,
+              text: 'Block 151806767 confirms payment. The second entry shows over_limit and zero dispatches. No second paid call went out.',
             })
           : null,
+        detail ? el('a', { href: `/proof?run=${octioId}#workspace-records`, text: 'Open the budget timeline' }) : null,
       ),
     );
     octio.hidden = false;
+    if (wasHidden && location.hash === '#octio-check') octio.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
-
   const homeLink = document.getElementById('open-run');
   if (homeLink) {
     const meter = document.querySelector('.task-meter');
@@ -262,7 +290,9 @@
             zolva.hidden = true;
           });
         else zolva.hidden = true;
-        if (listed.ok) showOctio(listed.body.statements).catch(() => {});
+        showOctio(listed.ok ? listed.body.statements : []).catch(() => {
+          if (octio) octio.hidden = true;
+        });
         if (!listed.ok || !listed.body.statements.some((item) => item.publicId === pairedId)) throw Error();
         const { ok, body } = await getJson('/api/statements/' + pairedId);
         if (!ok || body.mode !== 'live' || body.publication?.publicId !== pairedId) throw Error();
@@ -305,7 +335,8 @@
     ...frameworks,
     [mothId, { label: 'Moth · Sonnet' }],
     [quoteId, { label: 'Zolva · No payment' }],
-    [octioId, { label: 'Octio · No payment' }],
+    [octioId, { label: 'Octio · Paid' }],
+    ['b3673313256b4e149ac13ab28fbfeb06', { label: 'Octio · No payment' }],
     [inferenceId, { label: 'Workers AI' }],
     [
       pairedId,
@@ -689,6 +720,9 @@
             el('a', { href: '/developers#starters', text: 'Run the Node.js example →' }),
           )
         : null,
+      matchesOctio(job)
+        ? el('div', { class: 'run-links' }, el('a', { href: octioReceipt, rel: 'noreferrer', text: 'Check the USDG transfer on Blockscout' }))
+        : null,
       billing,
       image && retry ? el('div', { class: 'run-covers' }, cover(image, 'Original', true), cover(retry, 'After approval', true)) : null,
       voice
@@ -765,7 +799,7 @@
           return button;
         }),
       );
-      const requested = new URLSearchParams(location.search).get('run') ?? pairedId;
+      const requested = new URLSearchParams(location.search).get('run') ?? (location.hash === '#octio-check' ? octioId : pairedId);
       if (new URLSearchParams(location.search).has('run') && !runs.some((item) => item.publicId === requested)) {
         put(proof, 'This statement is unavailable. Choose another published job.');
         return;
