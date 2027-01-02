@@ -50,7 +50,7 @@
     "vesuna-langchain": "0.1.1",
     "vesuna-openai-agents": "0.1.1",
     "vesuna-vercel-ai": "0.1.1",
-    "wrangler": "4.176.1",
+    "wrangler": "4.177.0",
     "zod": "4.6.7"
   },
   "overrides": {
