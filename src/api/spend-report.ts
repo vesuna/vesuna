@@ -36,11 +36,11 @@ export async function spendReport(app: AppState, ctx: Context): Promise<Reply> {
   } catch {
     throw new HttpError(503, 'balance_unavailable', 'Robinhood Chain did not return a valid balance. Try again later.');
   }
-  if (balance < 10_000n * 10n ** 18n)
+  if (balance < 100_000n * 10n ** 18n)
     throw new HttpError(
       403,
       'balance_required',
-      'This report requires at least 10,000 $VESUNA on Robinhood Chain. Individual job statements remain available.',
+      'This report requires at least 100,000 $VESUNA on Robinhood Chain. Individual job statements remain available.',
     );
   const from = new Date(ctx.now.getTime() - 90 * 86400000);
   await walletCaller(app, ctx);

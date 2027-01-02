@@ -29,7 +29,7 @@
 
 ## Compare spending across live jobs
 
-Open **Jobs** with a linked owner wallet and select **90-day spending by provider**. The [optional report](https://vesuna.app/docs#holder-report) checks for at least 10,000 $VESUNA on Robinhood Chain each time you request it. It shows charges reported by your backend, request counts and blocked requests. Budget controls and individual job statements work at any balance.
+Open **Jobs** with a linked owner wallet and select **90-day spending by provider**. The [optional report](https://vesuna.app/docs#holder-report) checks for at least 100,000 $VESUNA on Robinhood Chain each time you request it. It shows charges reported by your backend, request counts and blocked requests. Budget controls and individual job statements work at any balance.
 
 ## Try the SDKs without an account
 

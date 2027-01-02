@@ -249,7 +249,7 @@ test('a server without open workspaces has no wallet sign-in and says so', async
 });
 
 test('the 90-day report checks the linked owner and current balance before returning private charges', async () => {
-  let balance = 10_000n * 10n ** 18n;
+  let balance = 100_000n * 10n ** 18n;
   app = await open({
     readHolderBalance: async (address) => {
       assert.equal(address, A);
