@@ -345,7 +345,40 @@
   const short = (address) => `${address.slice(0, 6)}...${address.slice(-4)}`;
   const linked = (id) => wallet?.workspaces?.some((item) => item.workspaceId === id) === true;
 
+  $('report-check').addEventListener('click', () => {
+    const current = workspace;
+    const output = $('report-result');
+    output.replaceChildren();
+    act($('report-check'), $('report-error'), async () => {
+      const data = await api('GET', '/v1/wallet/spend-report');
+      if (workspace !== current || data.workspaceId !== walletWorkspace) return;
+      if (!data.providers.length) {
+        output.textContent = 'No live requests in the last 90 days. Sandbox activity is excluded.';
+        return;
+      }
+      const list = el('ul');
+      for (const item of data.providers) {
+        list.append(
+          el(
+            'li',
+            null,
+            el('strong', { text: item.provider }),
+            el('span', { text: usd(item.confirmedMicros) }),
+            el('small', {
+              text: `${item.jobs} ${item.jobs === 1 ? 'job' : 'jobs'} · ${item.requests} ${item.requests === 1 ? 'request' : 'requests'} · ${item.blocked} blocked`,
+            }),
+          ),
+        );
+      }
+      output.replaceChildren(el('p', { text: `${usd(data.confirmedMicros)} reported across live jobs through ${utc(data.through)}` }), list);
+    });
+  });
+
   function setWalletWorkspace(id) {
+    $('report').hidden = !id;
+    $('report').open = false;
+    $('report-error').textContent = '';
+    $('report-result').replaceChildren();
     walletWorkspace = id;
     try {
       if (id) sessionStorage.setItem(WALLET_STORE, id);

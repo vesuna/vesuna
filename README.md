@@ -27,6 +27,10 @@
 
 [Website](https://vesuna.app/) · [Agent spend simulator](https://vesuna.app/simulator) · [Docs](https://vesuna.app/docs) · [Developers](https://vesuna.app/developers) · [Examples](examples/) · [Proof](https://vesuna.app/proof) · [Registration records](docs/identity.md)
 
+## Compare spending across live jobs
+
+Open **Jobs** with a linked owner wallet and select **90-day spending by provider**. The [optional report](https://vesuna.app/docs#holder-report) checks for at least 10,000 $VESUNA on Robinhood Chain each time you request it. It shows charges reported by your backend, request counts and blocked requests. Budget controls and individual job statements work at any balance.
+
 ## Try the SDKs without an account
 
 Run `npm ci` at the repo root with Node.js 24+. Choose a project and run its command.

@@ -4,6 +4,7 @@ import type { Db, Queryable } from '../ledger/db.ts';
 import type { AppState } from './app.ts';
 import { authenticate, randomToken, sha256 } from './auth.ts';
 import { type Context, HttpError, type Reply, type Route, readJson, route, shape } from './http.ts';
+import { spendReport } from './spend-report.ts';
 import { PRIVATE } from './v1.ts';
 import { WALLET_COOKIE, type WalletSession, walletCookie, walletCsrf, walletSession } from './wallet-session.ts';
 
@@ -189,6 +190,7 @@ export function walletRoutes(app: AppState): Route[] {
     route('POST', '/v1/wallet/sessions', (ctx) => postSession(app, ctx)),
     session,
     route('POST', '/v1/wallet/sign-out', (ctx) => postSignOut(app, ctx)),
+    route('GET', '/v1/wallet/spend-report', (ctx) => spendReport(app, ctx)),
     route('GET', '/v1/wallet/links', (ctx) => getLinks(app, ctx)),
     route('POST', '/v1/wallet/links', (ctx) => postLink(app, ctx)),
     route('POST', '/v1/wallet/links/:workspaceId/removal', (ctx) => postUnlink(app, ctx)),

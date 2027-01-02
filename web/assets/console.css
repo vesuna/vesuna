@@ -781,3 +781,41 @@ body.dash .console .console-block + .console-block {
     grid-column: 1 / -1;
   }
 }
+
+.console #report {
+  border-block: 1px solid var(--line);
+  padding-block: 0.8rem;
+  margin-block: 1rem;
+}
+.console #report summary {
+  cursor: pointer;
+  padding-block: 0.75rem;
+  font-weight: 600;
+}
+.console #report-check {
+  white-space: normal;
+  min-height: 44px;
+}
+.console #report-result ul {
+  list-style: none;
+  padding: 0;
+}
+.console #report-result li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.console #report-result small {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+}
+.console #report-check {
+  margin-block: 1rem;
+}
+.console #report-result ul {
+  margin-top: 0.75rem;
+}

@@ -247,3 +247,58 @@ test('a server without open workspaces has no wallet sign-in and says so', async
   assert.equal((await call('POST', '/v1/wallet/sessions', { nonce: '0'.repeat(32), signature: '0x' }, {}, closed)).status, 404);
   assert.deepEqual((await call('GET', '/v1/wallet/session', undefined, {}, closed)).json, { available: false, signedIn: false });
 });
+
+test('the 90-day report checks the linked owner and current balance before returning private charges', async () => {
+  let balance = 10_000n * 10n ** 18n;
+  app = await open({
+    readHolderBalance: async (address) => {
+      assert.equal(address, A);
+      if (balance < 0n) throw new Error('offline');
+      return balance;
+    },
+  });
+  const wallet = await signIn(KEY_A);
+  const ws = (await signUp(wallet.headers)).json;
+  const headers = { ...wallet.headers, 'x-workspace-id': ws.workspaceId };
+  const report = (h: Record<string, string> = headers) => call('GET', '/v1/wallet/spend-report', undefined, h);
+  assert.equal((await report(bearer(ws.tokens.owner))).status, 401);
+  assert.equal((await report({ ...headers, 'x-csrf-token': 'invalid' })).status, 403);
+  assert.equal((await report({ ...headers, 'x-workspace-id': (await signUp()).json.workspaceId })).status, 404);
+  assert.deepEqual((await report()).json.providers, []);
+  for (const clientRef of ['first', 'second', 'old']) {
+    const job = await call('POST', '/v1/jobs', { policyId: 'caller-reported', clientRef, limitMicros: '10000' }, headers);
+    const base = `/v1/jobs/${job.json.jobId}`;
+    for (const key of ['first-request', 'next-request']) {
+      const r = await call('POST', `${base}/reservations`, { label: 'Lookup', provider: 'octio', maxMicros: '5813' }, { ...headers, 'idempotency-key': key });
+      if (key === 'first-request')
+        assert.equal((await call('POST', `${base}/operations/${r.json.operationId}/settlement`, { chargedMicros: '5813' }, headers)).status, 200);
+    }
+    if (clientRef === 'old')
+      await db.query('UPDATE operations SET created_at=$1 WHERE job_id=$2', [new Date(app.time.now.getTime() - 91 * 86400000), job.json.jobId]);
+  }
+  const result = await report();
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.equal(result.json.confirmedMicros, '11626');
+  assert.deepEqual(result.json.providers, [{ provider: 'octio', jobs: 2, requests: 4, blocked: 2, confirmedMicros: '11626' }]);
+  balance--;
+  assert.equal((await report()).status, 403);
+  balance = -1n;
+  assert.equal((await report()).status, 503);
+});
+
+test('the holder check reads the official contract on Robinhood Chain and rejects malformed balances', async () => {
+  const { holderBalance } = await import('../src/api/spend-report.ts');
+  const rpc =
+    (chain: string, value: string): typeof fetch =>
+    async (_url, init) => {
+      const { method, params } = JSON.parse(String(init?.body));
+      if (method === 'eth_call') {
+        assert.deepEqual(params, [{ to: '0x1989286455d0a3b338419d61402fe30d80cc4239', data: `0x70a08231${A.slice(2).padStart(64, '0')}` }, 'latest']);
+      } else assert.equal(method, 'eth_chainId');
+      return Response.json({ id: 1, result: method === 'eth_call' ? value : chain });
+    };
+  const one = `0x${(10n ** 18n).toString(16).padStart(64, '0')}`;
+  assert.equal(await holderBalance(A, rpc('0x1237', one)), 10n ** 18n);
+  await assert.rejects(holderBalance(A, rpc('0x1', one)), /network/);
+  await assert.rejects(holderBalance(A, rpc('0x1237', '0x01')), /balance/);
+});
