@@ -323,6 +323,16 @@ test('the holder check reads the official contract on Robinhood Chain and reject
     };
   const one = `0x${(10n ** 18n).toString(16).padStart(64, '0')}`;
   assert.equal(await holderBalance(A, rpc('0x1237', one)), 10n ** 18n);
+  const attempts: string[] = [];
+  assert.equal(
+    await holderBalance(A, async (url, init) => {
+      attempts.push(new URL(String(url)).hostname);
+      if (attempts.length === 1) return new Response(null, { status: 503 });
+      return rpc('0x1237', one)(url, init);
+    }),
+    10n ** 18n,
+  );
+  assert.deepEqual(attempts, ['rpc.mainnet.chain.robinhood.com', 'robinhood.rpc.pinax.network', 'robinhood.rpc.pinax.network']);
   await assert.rejects(holderBalance(A, rpc('0x1', one)), /network/);
   await assert.rejects(holderBalance(A, rpc('0x1237', '0x01')), /balance/);
 });

@@ -4,14 +4,22 @@ import { type Context, HttpError, type Reply } from './http.ts';
 import { PRIVATE } from './v1.ts';
 import { walletCaller, walletSession } from './wallet-session.ts';
 
-export async function holderBalance(address: string, request = fetch): Promise<bigint> {
-  const signal = AbortSignal.timeout(5500);
+export async function holderBalance(address: string, request: typeof fetch = (url, init) => fetch(url, init)): Promise<bigint> {
+  try {
+    return await readBalance('https://rpc.mainnet.chain.robinhood.com', address, request);
+  } catch {
+    return readBalance('https://robinhood.rpc.pinax.network', address, request);
+  }
+}
+
+async function readBalance(endpoint: string, address: string, request: typeof fetch): Promise<bigint> {
+  const signal = AbortSignal.timeout(4000);
   async function rpc(method: string, params: unknown[]) {
-    const response = await request('https://rpc.mainnet.chain.robinhood.com', {
+    const response = await request(endpoint, {
       method: 'POST',
       signal,
       redirect: 'error',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'user-agent': 'Vesuna/1.0 (+https://vesuna.app)' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     });
     if (!response.ok) throw new Error('RPC unavailable');
