@@ -1,6 +1,24 @@
 # Can the agent afford a summary?
 
-Review draft for the Vesuna LangChain SDK. The example checks a fixed prompt against a task budget before sending a paid request to Moth. It uses a real model catalog and simulated chat responses in tests. A paid Moth run is still pending.
+Review draft for the Vesuna LangChain SDK. The example checks a fixed prompt against a task budget before sending a paid request to Moth. It uses a real model catalog and simulated chat responses in tests. The paid check below used a separate production job.
+
+## One paid completion on January 2, 2027
+
+At 13:43:37 UTC, the Vesuna team called claude-sonnet-4.6 through Moth with streaming off and a 50-token output cap. Moth returned 46 input tokens and 28 output tokens. The job started with 1,725 microdollars.
+
+| Observation | USD |
+| --- | ---: |
+| Reserved before the call | $0.001275 |
+| Moth response header | $0.000200 |
+| Decrease in Moth balance | $0.000200 |
+| Increase in Moth usage spend | $0.000200 |
+| Vesuna settlement | $0.000200 |
+| Released from the hold | $0.001075 |
+| Remaining job budget | $0.001525 |
+
+The application reported the charge to Vesuna. We compared the response with [Moth usage](https://docs.runmoth.ai/reference/usage) before and after the call. The request count increased by one and the token deltas matched. This check covers one call. It does not verify an invoice or an ongoing billing feed.
+
+[Inspect the recorded fields and usage changes](paid.json) or [read the public Vesuna statement](https://vesuna.app/api/statements/b71b2ea40db04895bffaeb33f7fd9556). The statement uses the completion ID. The recorded response also includes Moth's request ID. The file excludes credentials, account balances and message content.
 
 ## Try it without a key
 
