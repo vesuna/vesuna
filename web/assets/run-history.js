@@ -89,7 +89,11 @@
     moth.hidden = false;
     if (location.hash === '#moth-check') moth.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
-  showMoth().catch(() => {});
+  function syncMoth(runs) {
+    if (!moth) return;
+    if (!runs.some((item) => item.publicId === mothId)) moth.hidden = true;
+    else if (moth.hidden) showMoth().catch(() => {});
+  }
   const zolva = document.getElementById('zolva-check');
   async function showZolva(runs) {
     if (!zolva) return;
@@ -252,6 +256,7 @@
       loading = true;
       try {
         const listed = await getJson('/api/statements');
+        syncMoth(listed.ok ? listed.body.statements : []);
         if (listed.ok)
           showZolva(listed.body.statements).catch(() => {
             zolva.hidden = true;
@@ -738,6 +743,7 @@
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
       const runs = result.body.statements;
+      syncMoth(runs);
       showZolva(runs).catch(() => {});
       showOctio(runs).catch(() => {});
       if (!runs.length) {
