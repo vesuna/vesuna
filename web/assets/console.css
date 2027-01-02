@@ -819,3 +819,10 @@ body.dash .console .console-block + .console-block {
 .console #report-result ul {
   margin-top: 0.75rem;
 }
+.console #report-result h3 {
+  margin: 1rem 0 0.5rem;
+}
+.console #report-result button {
+  min-height: 44px;
+  white-space: normal;
+}

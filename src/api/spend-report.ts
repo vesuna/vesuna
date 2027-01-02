@@ -42,18 +42,44 @@ export async function spendReport(app: AppState, ctx: Context): Promise<Reply> {
       'balance_required',
       'This report requires at least 100,000 $VESUNA on Robinhood Chain. Individual job statements remain available.',
     );
-  const from = new Date(ctx.now.getTime() - 90 * 86400000);
+  const tier = balance >= 1_000_000n * 10n ** 18n ? 3 : balance >= 500_000n * 10n ** 18n ? 2 : 1;
+  const cutoff = (days: number) => new Date(ctx.now.getTime() - days * 86400000);
+  const from = cutoff(90);
   await walletCaller(app, ctx);
   const { rows } = await app.db.query(
-    `SELECT o.provider, COUNT(DISTINCT o.job_id) AS jobs, COUNT(*) AS requests,
-       SUM(CASE WHEN o.state='denied' THEN 1 ELSE 0 END) AS blocked,
+    `SELECT o.provider, o.job_id, j.client_ref,
+       CASE WHEN o.created_at >= $4 THEN 0 WHEN o.created_at >= $5 THEN 1 ELSE 2 END AS period,
+       COUNT(*) AS requests, SUM(CASE WHEN o.state='denied' THEN 1 ELSE 0 END) AS blocked,
        CAST(SUM(COALESCE(o.confirmed_micros,0)) AS TEXT) AS confirmed
      FROM operations o JOIN jobs j ON j.id=o.job_id AND j.workspace_id=o.workspace_id
      WHERE o.workspace_id=$1 AND j.mode='live' AND o.created_at >= $2 AND o.created_at <= $3
-     GROUP BY o.provider ORDER BY SUM(COALESCE(o.confirmed_micros,0)) DESC, o.provider`,
-    [owner.workspaceId, from, ctx.now],
+     GROUP BY o.provider,o.job_id,period ORDER BY o.provider,o.job_id,period`,
+    [owner.workspaceId, from, ctx.now, cutoff(30), cutoff(60)],
   );
-  const providers = rows.map(({ provider, jobs, requests, blocked, confirmed }) => ({ provider, jobs, requests, blocked, confirmedMicros: confirmed }));
+  const empty = () => ({ requests: 0, blocked: 0, confirmedMicros: '0' });
+  type Summary = ReturnType<typeof empty>;
+  const groups = new Map<string, Summary & { provider: string; ids: Set<string> }>();
+  const periods = [0, 1, 2].map((index) => ({ ...empty(), from: cutoff(30 * (index + 1)), through: cutoff(30 * index) }));
+  const jobs = new Map<string, Summary & { jobId: string; clientRef: string }>();
+  for (const row of rows) {
+    const provider = groups.get(row.provider) ?? { ...empty(), provider: row.provider, ids: new Set<string>() };
+    provider.ids.add(row.job_id);
+    groups.set(row.provider, provider);
+    const targets: Summary[] = [provider];
+    if (tier >= 2) targets.push(periods[row.period]!);
+    if (tier === 3) {
+      const job = jobs.get(row.job_id) ?? { ...empty(), jobId: row.job_id, clientRef: row.client_ref };
+      jobs.set(row.job_id, job);
+      targets.push(job);
+    }
+    for (const item of targets) {
+      item.requests += row.requests;
+      item.blocked += row.blocked;
+      item.confirmedMicros = (BigInt(item.confirmedMicros) + BigInt(row.confirmed)).toString();
+    }
+  }
+  const byCost = (a: Summary, b: Summary) => Math.sign(Number(BigInt(b.confirmedMicros) - BigInt(a.confirmedMicros)));
+  const providers = Array.from(groups.values(), ({ ids, ...item }) => ({ ...item, jobs: ids.size })).sort(byCost);
   return {
     status: 200,
     headers: PRIVATE,
@@ -61,7 +87,10 @@ export async function spendReport(app: AppState, ctx: Context): Promise<Reply> {
       workspaceId: owner.workspaceId,
       from,
       through: ctx.now,
+      tier,
       providers,
+      ...(tier >= 2 ? { periods } : {}),
+      ...(tier === 3 ? { jobs: Array.from(jobs.values()).sort(byCost) } : {}),
       confirmedMicros: providers.reduce((sum, row) => sum + BigInt(row.confirmedMicros), 0n).toString(),
     },
   };

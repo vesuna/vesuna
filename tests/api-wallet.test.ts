@@ -273,6 +273,8 @@ test('the 90-day report checks the linked owner and current balance before retur
       if (key === 'first-request')
         assert.equal((await call('POST', `${base}/operations/${r.json.operationId}/settlement`, { chargedMicros: '5813' }, headers)).status, 200);
     }
+    if (clientRef === 'second')
+      await db.query('UPDATE operations SET created_at=$1 WHERE job_id=$2', [new Date(app.time.now.getTime() - 30 * 86400000), job.json.jobId]);
     if (clientRef === 'old')
       await db.query('UPDATE operations SET created_at=$1 WHERE job_id=$2', [new Date(app.time.now.getTime() - 91 * 86400000), job.json.jobId]);
   }
@@ -280,8 +282,30 @@ test('the 90-day report checks the linked owner and current balance before retur
   assert.equal(result.status, 200, JSON.stringify(result.json));
   assert.equal(result.json.confirmedMicros, '11626');
   assert.deepEqual(result.json.providers, [{ provider: 'octio', jobs: 2, requests: 4, blocked: 2, confirmedMicros: '11626' }]);
+  assert.equal(result.json.tier, 1);
+  assert.equal(result.json.periods, undefined);
+  assert.equal(result.json.jobs, undefined);
   balance--;
   assert.equal((await report()).status, 403);
+  app.time.now = new Date(app.time.now.getTime() + 61000);
+  for (const [threshold, tier] of [
+    [500_000n, 2],
+    [1_000_000n, 3],
+  ] as const) {
+    balance = threshold * 10n ** 18n - 1n;
+    const lower = (await report()).json;
+    assert.equal(lower.tier, tier - 1);
+    assert.equal(lower.jobs, undefined);
+    balance++;
+    const full = (await report()).json;
+    assert.equal(full.tier, tier);
+    assert.deepEqual(
+      full.periods.map((p: { confirmedMicros: string }) => p.confirmedMicros),
+      ['5813', '5813', '0'],
+    );
+    if (tier === 3) assert.deepEqual(full.jobs.map((j: { clientRef: string }) => j.clientRef).sort(), ['first', 'second']);
+    else assert.equal(full.jobs, undefined);
+  }
   balance = -1n;
   assert.equal((await report()).status, 503);
 });

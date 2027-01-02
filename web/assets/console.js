@@ -352,25 +352,47 @@
     act($('report-check'), $('report-error'), async () => {
       const data = await api('GET', '/v1/wallet/spend-report');
       if (workspace !== current || data.workspaceId !== walletWorkspace) return;
+      output.append(el('p', { text: `Tier ${data.tier} · ${usd(data.confirmedMicros)} reported through ${utc(data.through)}` }));
       if (!data.providers.length) {
-        output.textContent = 'No live requests in the last 90 days. Sandbox activity is excluded.';
+        output.append(el('p', { text: 'No live requests in the last 90 days. Sandbox activity is excluded.' }));
         return;
       }
-      const list = el('ul');
-      for (const item of data.providers) {
-        list.append(
-          el(
-            'li',
-            null,
-            el('strong', { text: item.provider }),
-            el('span', { text: usd(item.confirmedMicros) }),
-            el('small', {
-              text: `${item.jobs} ${item.jobs === 1 ? 'job' : 'jobs'} · ${item.requests} ${item.requests === 1 ? 'request' : 'requests'} · ${item.blocked} blocked`,
-            }),
-          ),
+      function breakdown(title, items, label) {
+        const list = el('ul');
+        items.forEach((item, index) => {
+          const jobs = item.jobs ? `${item.jobs} ${item.jobs === 1 ? 'job' : 'jobs'} · ` : '';
+          list.append(
+            el(
+              'li',
+              null,
+              el('strong', { text: label(item, index) }),
+              el('span', { text: usd(item.confirmedMicros) }),
+              el('small', { text: `${jobs}${item.requests} ${item.requests === 1 ? 'request' : 'requests'} · ${item.blocked} blocked` }),
+            ),
+          );
+        });
+        output.append(el('h3', { text: title }), list);
+      }
+      breakdown('By provider', data.providers, (item) => item.provider);
+      if (data.periods) breakdown('30-day comparison', data.periods, (_, index) => ['Last 30 days', '31 to 60 days ago', '61 to 90 days ago'][index]);
+      if (data.jobs) {
+        breakdown(data.jobs.length > 5 ? 'Top 5 jobs by cost' : 'By job', data.jobs.slice(0, 5), (item) => item.clientRef);
+        output.append(
+          el('button', {
+            type: 'button',
+            class: 'secondary',
+            text: 'Export all jobs (JSON)',
+            onclick: () => {
+              const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+              const link = el('a', { href: url, download: `vesuna-report-${data.through.slice(0, 10)}.json`, hidden: true });
+              output.append(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 30000);
+            },
+          }),
         );
       }
-      output.replaceChildren(el('p', { text: `${usd(data.confirmedMicros)} reported across live jobs through ${utc(data.through)}` }), list);
     });
   });
 

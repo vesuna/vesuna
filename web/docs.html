@@ -226,6 +226,11 @@ const tools = [lookup];</code></pre>
           </section>
           <section id="holder-report"><h2>Compare 90 days of provider spending</h2>
             <p>Sign in to the <a href="/dashboard">dashboard</a> with a linked owner wallet. If you opened the workspace with an owner token, link your wallet under Access, then reopen the workspace with that wallet. Choose Jobs, then expand “90-day spending by provider”. Select “Check balance and show report”.</p>
+            <ul>
+              <li><strong>Tier 1 · 100,000 $VESUNA</strong> shows each provider’s charges, job count, requests and blocks.</li>
+              <li><strong>Tier 2 · 500,000 $VESUNA</strong> adds three consecutive 30-day periods across all providers, starting with the most recent.</li>
+              <li><strong>Tier 3 · 1,000,000 $VESUNA</strong> adds the five highest-cost jobs and a JSON export of all jobs with live requests in the window. Keep the file private. It includes client references and job IDs. Divide each confirmedMicros value by 1,000,000 to get USD.</li>
+            </ul>
             <p>Each check sends the signed-in address to Robinhood Chain’s public RPC to read the <a href="/links">$VESUNA balance</a>. The wallet needs at least 100,000 $VESUNA in one address. Balances across wallets are not combined. No approval or transfer is requested. Linking a wallet grants owner access, so only link a wallet you control.</p>
             <p>Vesuna groups live requests created in the last 90 days by provider. Charges come from your backend and may differ from invoices. A job that uses two providers counts once under each. You can still open and export individual statements at any balance.</p>
           </section>
