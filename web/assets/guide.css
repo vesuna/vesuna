@@ -3891,7 +3891,7 @@ body.inner-coast main + .site-footer .engraving {
   min-height: 1.5em;
 }
 
-:is(#octio-check, #zolva-check):not([hidden]) {
+:is(#octio-check, #zolva-check, #moth-check):not([hidden]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(24px, 5vw, 88px);
@@ -3901,25 +3901,56 @@ body.inner-coast main + .site-footer .engraving {
   padding: 2.2rem 5%;
   border-block: 1px solid rgb(243 205 172 / 20%);
 }
-:is(#octio-check, #zolva-check) h2 {
+:is(#octio-check, #zolva-check, #moth-check) h2 {
   font-size: clamp(1.7rem, 3vw, 2.6rem);
   line-height: 1.12;
   margin: 0.6em 0;
 }
-:is(#octio-check, #zolva-check) p:not(.chapter) {
+:is(#octio-check, #zolva-check, #moth-check) p:not(.chapter) {
   color: #c8d0d6;
   font-size: 1rem;
   line-height: 1.55;
   margin: 0.9rem 0;
 }
-:is(#octio-check, #zolva-check) a {
+:is(#octio-check, #zolva-check, #moth-check) a {
   color: #ffc89e;
   display: inline-block;
   padding-block: 12px;
 }
 @media (max-width: 800px) {
-  :is(#octio-check, #zolva-check):not([hidden]) {
+  :is(#octio-check, #zolva-check, #moth-check):not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
+}
+
+#moth-check {
+  scroll-margin-top: 90px;
+}
+#moth-check dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  margin: 0;
+  font-size: clamp(0.87rem, 1.3vw, 1rem);
+}
+#moth-check :is(dt, dd) {
+  line-height: 1.5;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgb(243 205 172 / 16%);
+}
+#moth-check dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  margin: 0;
+  color: #ffcb9f;
+  padding-left: 8px;
+}
+#moth-check .run-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+}
+#moth-check a {
+  min-height: 44px;
 }

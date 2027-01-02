@@ -1,0 +1,50 @@
+{
+  "result": "matched",
+  "currency": "USD",
+  "differenceMicros": 0,
+  "mothResponse": {
+    "status": 200,
+    "charged": "200",
+    "requestId": "req_BUzBXh7XyNu5aBy5rekM",
+    "id": "chatcmpl-BUzBXh7XyNu5aBy5rekM",
+    "model": "claude-sonnet-4.6",
+    "usage": {
+      "prompt_tokens": 46,
+      "completion_tokens": 28,
+      "total_tokens": 74
+    },
+    "at": "Sat, 02 Jan 2027 13:43:37 GMT"
+  },
+  "mothUsageChange": {
+    "requests": 1,
+    "balanceDecreaseMicros": 200,
+    "spentIncreaseMicros": 200,
+    "promptTokens": 46,
+    "completionTokens": 28
+  },
+  "vesuna": {
+    "operations": [
+      {
+        "operationId": "94bc262c-9d0a-4a12-9eb2-d14ef417c0dc",
+        "label": "Moth summary",
+        "provider": "moth",
+        "quotedMaxMicros": "1275",
+        "state": "settled",
+        "reconciliation": "reported_by_caller",
+        "confirmedMicros": "200",
+        "heldMicros": "0",
+        "releasedMicros": "1075",
+        "dispatches": 1,
+        "providerRequestId": "chatcmpl-BUzBXh7XyNu5aBy5rekM",
+        "reason": null
+      }
+    ],
+    "totals": {
+      "confirmedMicros": "200",
+      "heldMicros": "0",
+      "releasedMicros": "1075",
+      "availableMicros": "1525",
+      "rejectedCount": 0
+    }
+  }
+}

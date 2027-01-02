@@ -3,6 +3,93 @@
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
   const pairedId = 'f565d22303f54c35abd86636f90d5582';
   const quoteId = '3c8377be800048b5a6a7d24fbe4571e1';
+  const mothId = 'b71b2ea40db04895bffaeb33f7fd9556';
+  const moth = document.getElementById('moth-check');
+  async function showMoth() {
+    if (!moth) return;
+    const path = '/api/statements/' + mothId;
+    const snapshot = '/assets/moth-paid.json';
+    const [ledger, record] = await Promise.all([getJson(path), getJson(snapshot)]);
+    if (!ledger.ok || !record.ok || ledger.body.publication?.publicId !== mothId || ledger.body.mode !== 'live') return;
+    const { mothResponse: reply, mothUsageChange: change } = record.body;
+    const [op] = ledger.body.operations;
+    if (
+      ledger.body.operations.length !== 1 ||
+      op.provider !== 'moth' ||
+      op.state !== 'settled' ||
+      op.dispatches !== 1 ||
+      op.operationId !== record.body.vesuna.operations[0].operationId ||
+      op.quotedMaxMicros !== record.body.vesuna.operations[0].quotedMaxMicros ||
+      op.confirmedMicros !== record.body.vesuna.operations[0].confirmedMicros ||
+      op.confirmedMicros !== ledger.body.totals.confirmedMicros ||
+      op.providerRequestId !== reply.id ||
+      reply.status !== 200 ||
+      reply.model !== 'claude-sonnet-4.6' ||
+      change.requests !== 1 ||
+      change.promptTokens !== reply.usage.prompt_tokens ||
+      change.completionTokens !== reply.usage.completion_tokens ||
+      op.confirmedMicros !== reply.charged ||
+      Number(reply.charged) !== change.balanceDecreaseMicros ||
+      Number(reply.charged) !== change.spentIncreaseMicros ||
+      op.heldMicros !== '0' ||
+      BigInt(op.quotedMaxMicros) !== BigInt(op.confirmedMicros) + BigInt(op.releasedMicros)
+    )
+      return;
+    const detail = location.pathname.startsWith('/proof');
+    const amount = (micros) => '$' + (Number(micros) / 1000000).toFixed(6);
+    const rows = detail
+      ? [
+          ['Moth response', reply.charged],
+          ['Balance decrease', change.balanceDecreaseMicros],
+          ['Usage increase', change.spentIncreaseMicros],
+          ['Vesuna ledger', op.confirmedMicros],
+          ['Difference', change.balanceDecreaseMicros - Number(op.confirmedMicros)],
+        ]
+      : [
+          ['Reserved', op.quotedMaxMicros],
+          ['Moth charged', reply.charged],
+          ['Budget released', op.releasedMicros],
+        ];
+    put(
+      moth,
+      el(
+        'div',
+        {},
+        el('p', { class: 'chapter', text: 'Moth · Team test · Jan 2, 2027' }),
+        el('h2', { text: detail ? 'Moth and Vesuna recorded the same charge.' : 'A smaller charge frees up budget.' }),
+        el('p', {
+          text: detail
+            ? 'We checked one app-reported charge against Moth’s response, balance and usage history.'
+            : 'Vesuna reserved ' +
+              amount(op.quotedMaxMicros) +
+              ' for a summary. Moth charged ' +
+              amount(reply.charged) +
+              ', so Vesuna returned the rest to the task budget.',
+        }),
+        detail ? el('p', { text: 'Claude Sonnet 4.6 · ' + change.promptTokens + ' input tokens · ' + change.completionTokens + ' output tokens' }) : null,
+        el(
+          'div',
+          { class: 'run-links' },
+          detail
+            ? [el('a', { href: path, text: 'Vesuna statement' }), el('a', { href: snapshot, text: 'Moth test data' })]
+            : el('a', { href: '/proof#moth-check', text: 'Compare the charges on Proof' }),
+        ),
+      ),
+      el(
+        'div',
+        {},
+        el(
+          'dl',
+          {},
+          rows.map(([name, value]) => fact(name, amount(value))),
+        ),
+        detail ? el('p', { text: 'Vesuna released ' + amount(op.releasedMicros) + ' of the ' + amount(op.quotedMaxMicros) + ' hold.' }) : null,
+      ),
+    );
+    moth.hidden = false;
+    if (location.hash === '#moth-check') moth.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  showMoth().catch(() => {});
   const zolva = document.getElementById('zolva-check');
   async function showZolva(runs) {
     if (!zolva) return;
@@ -211,6 +298,7 @@
   ]);
   const featured = new Map([
     ...frameworks,
+    [mothId, { label: 'Moth · Sonnet' }],
     [quoteId, { label: 'Zolva · No payment' }],
     [octioId, { label: 'Octio · No payment' }],
     [inferenceId, { label: 'Workers AI' }],

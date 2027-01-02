@@ -38,6 +38,7 @@ const ASSETS: Record<string, string> = {
   'simulator.css': 'text/css; charset=utf-8',
   'review.js': 'text/javascript; charset=utf-8',
   'status.js': 'text/javascript; charset=utf-8',
+  'moth-paid.json': 'application/json; charset=utf-8',
   'run-history.js': 'text/javascript; charset=utf-8',
   'proof.js': 'text/javascript; charset=utf-8',
   'links.js': 'text/javascript; charset=utf-8',
