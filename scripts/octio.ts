@@ -119,7 +119,13 @@ export async function reserve(job: Job, key: string, http = fetch) {
 
 type Log = { address: string; topics: string[]; data: string; removed?: boolean };
 const transfer = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-export function checkTransfer(receipt: { transactionHash: string; status: string; logs: Log[] }, hash: string, from: string, amount: string) {
+export function checkTransfer(
+  receipt: { transactionHash: string; status: string; logs: Log[] },
+  hash: string,
+  from: string,
+  amount: string,
+  recipient = seller,
+) {
   const topic = (address: string) => `0x${address.toLowerCase().slice(2).padStart(64, '0')}`;
   const transfers = receipt.logs.filter(
     (log) => !log.removed && log.address.toLowerCase() === asset.toLowerCase() && log.topics[0] === transfer && log.topics[1]?.toLowerCase() === topic(from),
@@ -130,7 +136,7 @@ export function checkTransfer(receipt: { transactionHash: string; status: string
     receipt.status !== '0x1' ||
     transfers.length !== 1 ||
     !event ||
-    event.topics[2]?.toLowerCase() !== topic(seller) ||
+    event.topics[2]?.toLowerCase() !== topic(recipient) ||
     BigInt(event.data) !== BigInt(amount)
   )
     throw Error('USDG transfer not confirmed');

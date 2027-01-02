@@ -2,6 +2,85 @@
   const { usd, utc, el, put, getJson } = window.JobBudget;
   const fact = (term, value) => [el('dt', { text: term }), el('dd', { text: value })];
   const pairedId = 'f565d22303f54c35abd86636f90d5582';
+  const quoteId = '3c8377be800048b5a6a7d24fbe4571e1';
+  const zolva = document.getElementById('zolva-check');
+  async function showZolva(runs) {
+    if (!zolva) return;
+    const paid = runs.find((run) => run.example === 'zolva-research');
+    const id = paid?.publicId ?? quoteId;
+    if (!runs.some((run) => run.publicId === id)) {
+      zolva.hidden = true;
+      return;
+    }
+    const path = `/api/statements/${id}`;
+    const { ok, body } = await getJson(path);
+    const steps = body?.operations;
+    const valid =
+      ok &&
+      body.publication?.publicId === id &&
+      body.limitMicros === '100000' &&
+      steps?.length === 4 &&
+      steps.every(
+        (op, i) =>
+          op.provider === 'zolva' &&
+          op.quotedMaxMicros === (i ? '30000' : '20000') &&
+          (i === 3
+            ? op.state === 'denied' && op.reason === 'over_limit' && op.dispatches === 0 && !op.providerRequestId
+            : op.dispatches === 1 &&
+              (paid
+                ? op.state === 'settled' && op.confirmedMicros === op.quotedMaxMicros && /^0x[0-9a-f]{64}$/i.test(op.providerRequestId)
+                : op.state === 'released' && op.releasedMicros === op.quotedMaxMicros && !op.providerRequestId)),
+      ) &&
+      body.totals.confirmedMicros === (paid ? '80000' : '0') &&
+      body.totals.heldMicros === '0' &&
+      body.totals.availableMicros === (paid ? '20000' : '100000') &&
+      (!paid || new Set(steps.slice(0, 3).map((op) => op.providerRequestId)).size === 3);
+    if (!valid) {
+      zolva.hidden = true;
+      return;
+    }
+    const detail = location.pathname.startsWith('/proof');
+    const items = steps.map((op, index) =>
+      el(
+        'li',
+        {},
+        el('span', { text: `${op.label} · ${usd(op.quotedMaxMicros)}` }),
+        el('strong', { text: index === 3 ? 'Blocked' : paid ? 'Paid' : 'Released' }),
+      ),
+    );
+    const receipts =
+      paid && detail
+        ? steps
+            .slice(0, 3)
+            .map((op) => el('a', { href: `https://robinhoodchain.blockscout.com/tx/${op.providerRequestId}`, text: `${op.label} receipt`, rel: 'noreferrer' }))
+        : [];
+    put(
+      zolva,
+      el(
+        'div',
+        {},
+        el('p', { class: 'chapter', text: paid ? 'Zolva · USDG on Robinhood Chain' : 'Zolva · Live quotes · No payment' }),
+        el('h2', { text: 'Two backtests fit. The third didn’t.' }),
+        el('p', {
+          text: paid
+            ? 'A scan and two 30-day backtests used $0.08 of a $0.10 budget. Vesuna blocked the next $0.03 payment before signing.'
+            : 'We reserved $0.08 of a $0.10 budget using Zolva’s scan and backtest prices. With $0.02 left, Vesuna blocked the next $0.03 request.',
+        }),
+        el('a', {
+          href: detail ? path : `/proof?run=${id}#workspace-records`,
+          text: detail ? 'Inspect the statement (JSON)' : 'See the budget check on Proof',
+        }),
+      ),
+      el(
+        'div',
+        {},
+        el('ol', { class: 'provider-path' }, items),
+        el('p', { text: paid ? '0.08 USDG paid · $0.02 left' : 'All holds released. No scan or backtest ran. $0 spent.' }),
+        receipts.length ? el('div', { class: 'run-links' }, receipts) : null,
+      ),
+    );
+    zolva.hidden = false;
+  }
   const octioId = 'b3673313256b4e149ac13ab28fbfeb06';
   const octio = document.getElementById('octio-check');
   async function showOctio(runs) {
@@ -86,6 +165,11 @@
       loading = true;
       try {
         const listed = await getJson('/api/statements');
+        if (listed.ok)
+          showZolva(listed.body.statements).catch(() => {
+            zolva.hidden = true;
+          });
+        else zolva.hidden = true;
         if (listed.ok) showOctio(listed.body.statements).catch(() => {});
         if (!listed.ok || !listed.body.statements.some((item) => item.publicId === pairedId)) throw Error();
         const { ok, body } = await getJson('/api/statements/' + pairedId);
@@ -127,6 +211,7 @@
   ]);
   const featured = new Map([
     ...frameworks,
+    [quoteId, { label: 'Zolva · No payment' }],
     [octioId, { label: 'Octio · No payment' }],
     [inferenceId, { label: 'Workers AI' }],
     [
@@ -180,7 +265,7 @@
       if (op.reason === 'over_limit' && available !== null && BigInt(op.quotedMaxMicros) > BigInt(available)) {
         detail = usd(op.quotedMaxMicros) + ' needed, ' + usd(available) + ' left.';
       }
-      if (op.dispatches === 0) detail += ' Never sent.';
+      if (op.dispatches === 0) detail += op.provider === 'zolva' ? ' No payment signed.' : ' Never sent.';
     }
     return el(
       'li',
@@ -415,6 +500,7 @@
     const billing = billingCheck(job);
     const refusal = rejectedRetry(job);
     const timeline = operations.map((op, i) => {
+      if (job.publication.publicId === quoteId && i === 3) return decisionRow(op, 20000n, false);
       if (op === refusal?.first) return [decisionRow(op, 0n, true), refusal.row];
       if (op === refusal?.retry) return decisionRow({ ...op, label: op.label + ' (retry)' }, 0n, true);
       if (approval && op.operationId === '50a8b04c-1162-43bb-9629-4d1e60a55ee7' && op.state === 'denied') {
@@ -564,6 +650,7 @@
       const result = await getJson('/api/statements');
       if (!result.ok) throw new Error();
       const runs = result.body.statements;
+      showZolva(runs).catch(() => {});
       showOctio(runs).catch(() => {});
       if (!runs.length) {
         put(proof, 'No workspace statements have been published yet.');
@@ -572,7 +659,7 @@
       put(
         choices,
         runs.map((item) => {
-          const label = featured.get(item.publicId)?.label ?? utc(item.publishedAt);
+          const label = item.example === 'zolva-research' ? 'Zolva · USDG' : (featured.get(item.publicId)?.label ?? utc(item.publishedAt));
           const button = el('button', {
             type: 'button',
             text: label,

@@ -232,7 +232,12 @@ async function statements(app: AppState): Promise<Reply> {
     status: 200,
     json: {
       about: 'Statements a workspace owner chose to make public. Each one is read from the ledger at request time.',
-      statements: published.map((p) => ({ publicId: p.publicId, publishedAt: p.publishedAt, url: `/api/statements/${p.publicId}` })),
+      statements: published.map((p) => ({
+        publicId: p.publicId,
+        publishedAt: p.publishedAt,
+        url: `/api/statements/${p.publicId}`,
+        ...(p.jobId === 'c3943215-abc2-48e9-ac36-938f060f8d46' ? { example: 'zolva-research' } : {}),
+      })),
     },
     headers: { 'cache-control': 'no-store' },
   };
