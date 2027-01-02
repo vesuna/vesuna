@@ -33,7 +33,7 @@
     "sdk:check": "node scripts/frameworks/check-packages.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.23.0",
+    "@anthropic-ai/sdk": "1.25.0",
     "@cloudflare/playwright": "1.5.0",
     "@noble/curves": "2.5.2",
     "@noble/hashes": "2.5.1",
