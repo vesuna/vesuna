@@ -289,8 +289,8 @@ test('the 90-day report checks the linked owner and current balance before retur
   assert.equal((await report()).status, 403);
   app.time.now = new Date(app.time.now.getTime() + 61000);
   for (const [threshold, tier] of [
-    [500_000n, 2],
-    [1_000_000n, 3],
+    [1_000_000n, 2],
+    [10_000_000n, 3],
   ] as const) {
     balance = threshold * 10n ** 18n - 1n;
     const lower = (await report()).json;

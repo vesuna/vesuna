@@ -42,7 +42,7 @@ export async function spendReport(app: AppState, ctx: Context): Promise<Reply> {
       'balance_required',
       'This report requires at least 100,000 $VESUNA on Robinhood Chain. Individual job statements remain available.',
     );
-  const tier = balance >= 1_000_000n * 10n ** 18n ? 3 : balance >= 500_000n * 10n ** 18n ? 2 : 1;
+  const tier = balance >= 10_000_000n * 10n ** 18n ? 3 : balance >= 1_000_000n * 10n ** 18n ? 2 : 1;
   const cutoff = (days: number) => new Date(ctx.now.getTime() - days * 86400000);
   const from = cutoff(90);
   await walletCaller(app, ctx);

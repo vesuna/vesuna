@@ -52,5 +52,13 @@
     "vesuna-vercel-ai": "0.1.1",
     "wrangler": "4.176.1",
     "zod": "4.6.7"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    },
+    "@openai/agents-core": {
+      "tar": "8.2.4"
+    }
   }
 }
