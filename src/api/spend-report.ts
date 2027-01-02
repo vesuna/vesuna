@@ -18,7 +18,7 @@ async function readBalance(endpoint: string, address: string, request: typeof fe
     const response = await request(endpoint, {
       method: 'POST',
       signal,
-      redirect: 'error',
+      redirect: 'manual',
       headers: { 'content-type': 'application/json', 'user-agent': 'Vesuna/1.0 (+https://vesuna.app)' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     });

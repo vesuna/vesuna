@@ -315,6 +315,7 @@ test('the holder check reads the official contract on Robinhood Chain and reject
   const rpc =
     (chain: string, value: string): typeof fetch =>
     async (_url, init) => {
+      assert.equal(init?.redirect, 'manual');
       const { method, params } = JSON.parse(String(init?.body));
       if (method === 'eth_call') {
         assert.deepEqual(params, [{ to: '0x1989286455d0a3b338419d61402fe30d80cc4239', data: `0x70a08231${A.slice(2).padStart(64, '0')}` }, 'latest']);
